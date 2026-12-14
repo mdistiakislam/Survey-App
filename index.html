@@ -1621,10 +1621,16 @@ const surveysEverCount=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.counted!==fals
 const legacyCountedDrafts=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.counted!==false&&x.status==='draft'&&!x.deleted);
 const draftSurveyCount=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.status==='draft'&&!x.deleted).length;
 const surveysCreatedCount=u=>{
+  const ever=surveysEverCount(u);
   const n=u?u.surveysCreated:undefined;
-  if(!(typeof n==='number'&&Number.isFinite(n)&&n>=0)) return surveysEverCount(u);
-  const stored=Math.floor(n),excess=stored-surveysEverCount(u);
-  return excess>0?stored-Math.min(excess,legacyCountedDrafts(u).length):stored;
+  if(!(typeof n==='number'&&Number.isFinite(n)&&n>=0)) return ever;
+  /* Excess over visible published-ever may be permanently purged
+     published surveys, but drafts must never be part of it. Subtract
+     every current draft (counted or already flipped to counted:false
+     by an earlier correction whose counter write was blocked), so
+     1 draft + 1 live with a stale counter of 2 shows 1, not 2. */
+  const excess=Math.floor(n)-ever;
+  return ever+Math.max(0,excess-draftSurveyCount(u));
 };
 const surveyCreditLeft=u=>Math.max(0,planOf(u).surveys-surveysCreatedCount(u));
 function ensureSurveyCredit(u){

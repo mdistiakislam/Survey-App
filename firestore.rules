@@ -16,6 +16,11 @@ rules_version = '2';
 //   auditLogs/{id}         who did what, master reads only
 //   media/{id}             small images as dataUrl, capped below
 //   deleteRequests/{id}    visitor request to delete their response data
+//   notifications/{id}     master sent notices; audienceIds is resolved
+//                          at send time (all/selected/division/district),
+//                          readBy holds uids who marked it read
+//   reports/{id}           customer problem reports with optional
+//                          screenshot media id, status and admin reply
 //
 // Known limits of rules language, handled in the client instead:
 // 1. Survey start and end are stored as strings. Rules cannot parse and
@@ -203,7 +208,10 @@ service cloud.firestore {
         && (
           (request.resource.data.get('role', '') == 'customer'
            && request.resource.data.get('status', '') == 'pending'
-           && request.resource.data.get('plan', '') == 'free')
+           && (request.resource.data.get('plan', '') == 'free'
+               || (exists(settingsPath())
+                   && request.resource.data.get('plan', '')
+                      == get(settingsPath()).data.get('defaultPlanId', 'free'))))
           ||
           (request.resource.data.get('role', '') == 'super'
            && request.resource.data.get('status', '') == 'active'
@@ -222,7 +230,7 @@ service cloud.firestore {
             && userId == safeUid()
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['name', 'mobile', 'orgType', 'org', 'district',
-                           'purpose', 'prefs', 'photoMediaId',
+                           'division', 'purpose', 'prefs', 'photoMediaId',
                            'lastLoginAt']));
 
       allow delete: if isMaster();
@@ -407,6 +415,56 @@ service cloud.firestore {
         || (isOwnerOf(resource.data)
             && request.resource.data.get('ownerId', '')
                  == resource.data.get('ownerId', ''));
+    }
+
+
+    // ---------- Notifications ----------
+
+    match /notifications/{notificationId} {
+      // Master reads all. A customer reads a notice only when it was
+      // sent to everyone or their uid is in the resolved audience.
+      // List queries must use audienceIds array-contains uid or
+      // targetType == 'all' so Firestore can prove this rule.
+      allow read: if isMaster()
+        || (signedIn()
+            && (resource.data.get('targetType', '') == 'all'
+                || safeUid() in resource.data.get('audienceIds', [])));
+
+      // Only the master sends, edits or deletes notifications.
+      allow create, delete: if isMaster();
+
+      // Master edits anything. A customer may only change readBy,
+      // and only to add their own uid (mark as read).
+      allow update: if isMaster()
+        || (signedIn()
+            && (resource.data.get('targetType', '') == 'all'
+                || safeUid() in resource.data.get('audienceIds', []))
+            && request.resource.data.diff(resource.data)
+                 .affectedKeys().hasOnly(['readBy'])
+            && request.resource.data.get('readBy', []) is list
+            && safeUid() in request.resource.data.get('readBy', [])
+            && request.resource.data.get('readBy', []).size()
+                 <= resource.data.get('readBy', []).size() + 1);
+    }
+
+    // ---------- Problem reports ----------
+
+    match /reports/{reportId} {
+      // A signed in customer creates only their own report, starting
+      // as new with no admin reply.
+      allow create: if signedIn()
+        && request.resource.data.get('ownerId', '') == safeUid()
+        && request.resource.data.get('status', '') == 'new'
+        && request.resource.data.get('title', '') is string
+        && request.resource.data.get('title', '').size() > 0
+        && request.resource.data.get('desc', '') is string
+        && request.resource.data.get('desc', '').size() > 0;
+
+      // Owner reads their own reports; master reads all.
+      allow read: if isMaster() || isOwnerOf(resource.data);
+
+      // Only the master changes status/reply or deletes a report.
+      allow update, delete: if isMaster();
     }
 
     // ---------- Default deny ----------

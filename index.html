@@ -1610,7 +1610,7 @@ const liveCount=u=>mySurveys(u).filter(s=>surveyStatus(s)==='live').length;
    gives the credit back. user.surveysCreated is the counter; for
    accounts made before this rule it is seeded once from the surveys
    still on record (trash included), so nobody gets a free reset. */
-const surveysEverCount=u=>S.surveys.filter(x=>x.ownerId===u.id).length;
+const surveysEverCount=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.counted!==false).length;
 const surveysCreatedCount=u=>{
   const n=u?u.surveysCreated:undefined;
   return (typeof n==='number'&&Number.isFinite(n)&&n>=0)?Math.floor(n):surveysEverCount(u);
@@ -1624,12 +1624,12 @@ function ensureSurveyCredit(u){
 }
 function surveyLimitMsg(u){
   const pl=planOf(u),c=surveysCreatedCount(u);
-  return tx(`আপনার প্ল্যানে মোট ${bnNum(pl.surveys)}টি সার্ভে বানানো যাবে, ${bnNum(c)}টি বানানো হয়ে গেছে। আরও বানাতে প্ল্যান আপগ্রেড করুন। সার্ভে মুছে ফেললেও এই হিসাব কমবে না।`,
-    `Your plan lets you create ${pl.surveys} surveys in total, and you have already created ${c}. Upgrade your plan to make more. Deleting a survey does not give the credit back.`);
+  return tx(`আপনার প্ল্যানে মোট ${bnNum(pl.surveys)}টি সার্ভে প্রকাশ করা যাবে, ${bnNum(c)}টি প্রকাশ হয়ে গেছে। আরও প্রকাশ করতে প্ল্যান আপগ্রেড করুন। সার্ভে মুছে ফেললেও এই হিসাব কমবে না।`,
+    `Your plan lets you publish ${pl.surveys} surveys in total, and you have already published ${c}. Upgrade your plan to publish more. Deleting a survey does not give the credit back.`);
 }
 const canCreateSurvey=u=>isSuper(u)||surveysCreatedCount(u)<planOf(u).surveys;
 function surveyLimitAlert(u){
-  showPopup({icon:'🔒',title:tx('সার্ভে বানানোর সীমা শেষ','Survey limit reached'),
+  showPopup({icon:'🔒',title:tx('সার্ভে প্রকাশের সীমা শেষ','Survey publish limit reached'),
     body:surveyLimitMsg(u),btn:tx('পরে দেখব','Maybe later'),
     actionHref:'/pricing',actionLabel:tx('প্ল্যান আপগ্রেড করুন','Upgrade plan')});
 }
@@ -1948,7 +1948,7 @@ function newSurvey(ownerId,tpl){
   const pref=owner.prefs||{};
   const pal=(pref.brand&&pref.brand.color)?[pref.brand.color,pref.brand.accent||'#D63A16']:(PALETTES[pref.pal||0]||PALETTES[0]);
   const id=uid();
-  const s={id,ownerId,title:tpl?tplTitle(tpl):'',desc:'',slug:id.slice(0,8),status:'draft',counted:!!tpl,views:0,tag:'',webhook:'',brandName:(pref.brand&&pref.brand.orgName)||'',brandLogoMediaId:(pref.brand&&pref.brand.logoMediaId)||'',brandFooter:(pref.brand&&pref.brand.footer)||'',hideBranding:!!(pref.brand&&pref.brand.hideBranding),
+  const s={id,ownerId,title:tpl?tplTitle(tpl):'',desc:'',slug:id.slice(0,8),status:'draft',counted:false,views:0,tag:'',webhook:'',brandName:(pref.brand&&pref.brand.orgName)||'',brandLogoMediaId:(pref.brand&&pref.brand.logoMediaId)||'',brandFooter:(pref.brand&&pref.brand.footer)||'',hideBranding:!!(pref.brand&&pref.brand.hideBranding),
     templateId:tpl?tpl.id:'',lang:(pref.lang==='en'||pref.lang==='both')?pref.lang:'bn',bnDigits:false,layout:'one',p:pal[0],a:pal[1],shape:'round',
     fields:{name:'optional',mobile:'off',email:'off',age:'off',gender:'off',district:'off',upazila:'off',profession:'off',org:'off',country:'off'},
     dedupe:'off',limit:0,start:'',end:'',thanks:tx('সময় দিয়ে মতামত জানানোর জন্য অনেক ধন্যবাদ!','Thank you so much for taking the time to share your thoughts!'),
@@ -1981,7 +1981,7 @@ const fmtDMY=v=>{if(!v) return '-';const[a,b,c]=String(v).split('-');return c&&b
 const meaningfulSurvey=s=>!!s&&String(s.title||'').trim()&&!['নতুন সার্ভে','New survey'].includes(String(s.title).trim())&&(s.questions||[]).some(q=>q.type!=='section'&&String(q.text||'').trim());
 const surveyCounted=s=>!s||s.counted!==false;
 function maybeCountSurvey(s,announce){
-  if(!s||surveyCounted(s)||!meaningfulSurvey(s)) return true;
+  if(!s||surveyCounted(s)) return true; /* called only on publish/reactivate */
   const u=S.users.find(x=>x.id===s.ownerId)||me();
   if(!spendSurveyCredit(u)) return false;
   s.counted=true;
@@ -2013,7 +2013,7 @@ function publishChecklistHTML(s){
   return `<div class="card sec" id="publish-check"><h3>${tx('প্রকাশের আগে যাচাই','Before you publish')}</h3>
     <ul class="ans checklist">${rows.map(([l,ok])=>`<li class="${ok?'ok':'badtx'}">${ok?'✓':'✕'} ${esc(l)}</li>`).join('')}</ul>
     ${issues.length?`<p class="muted small">${esc(issues[0])}</p>`:`<p class="muted small">${tx('সব ঠিক আছে, প্রকাশ করা যাবে।','All set. You can publish.')}</p>`}
-    ${!surveyCounted(s)?`<p class="muted small">${tx('এটা এখনো খসড়া, প্ল্যানের হিসাবে ধরা হয়নি। শিরোনাম আর প্রশ্ন দিলেই হিসাবের মধ্যে যাবে।','This is still a draft and has not counted toward your plan. It will count once it has a title and a question.')}</p>`:''}
+    ${!surveyCounted(s)?`<p class="muted small">${tx('এটা এখনো খসড়া, প্ল্যানের হিসাবে ধরা হয়নি। প্রকাশ করলেই হিসাবের মধ্যে যাবে, আর তখনই শেয়ার করা যাবে।','This is still a draft and has not counted toward your plan. It will count when you publish it, and sharing opens then.')}</p>`:''}
   </div>`;
 }
 const isTopPlan=u=>{const p=planOf(u);return p.price>=Math.max(0,...planList().map(x=>x.price||0));};
@@ -2719,7 +2719,7 @@ async function pricingView(){
         :`<span class="btn" aria-disabled="true" style="opacity:.92;pointer-events:none">${tx('ফ্রি প্ল্যান','Free plan')}</span>`}
     </div>`;}).join('')}
     </div>
-    <p class="muted small" style="text-align:center;margin:18px 0 4px">${tx('সার্ভের সংখ্যাটা সারা জীবনের হিসাব। সার্ভে মুছে ফেললেও হিসাব কমবে না, বড় প্ল্যান নিলে সীমা বাড়বে।','The survey count is a lifetime total. Deleting a survey does not reduce it; a bigger plan raises the limit.')}</p>
+    <p class="muted small" style="text-align:center;margin:18px 0 4px">${tx('প্রকাশ করা সার্ভের সংখ্যাটা সারা জীবনের হিসাব। খসড়া হিসাবে ধরা হয় না। সার্ভে মুছে ফেললেও হিসাব কমবে না, বড় প্ল্যান নিলে সীমা বাড়বে।','Published surveys count toward a lifetime total. Drafts do not count. Deleting a survey does not reduce it; a bigger plan raises the limit.')}</p>
     <p class="muted small" style="text-align:center;margin:0 0 4px">${pt('pricing.note')}</p>
     <p class="small" style="text-align:center;margin:0 0 4px"><b>${tx('ফ্রি প্ল্যানে অনুমোদন আর টাকার প্ল্যানে পেমেন্ট যাচাই, দুটোই সাধারণত ২৪ ঘণ্টার মধ্যে হয়ে যায়।','Free-plan approval and paid-plan payment verification both usually happen within 24 hours.')}</b></p>
     ${S.site.support?`<p class="muted small" style="text-align:center;margin:0">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</p>`:''}
@@ -3395,7 +3395,7 @@ function renderEditor(s){
   <div class="card sec row">
     <span class="grow">${tx('অবস্থা:','Status:')} <span class="pill st-${st}">${STATUS_LABEL[st]()}</span></span>
     ${surveyActionsHTML(s)}
-    <a class="btn" href="/s/${encodeURIComponent(s.slug)}" target="_blank" rel="noopener">${tx('লাইভ দেখুন','Open')}</a>
+    ${s.status==='draft'?`<span class="muted small">${tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish')}</span>`:`<a class="btn" href="/s/${encodeURIComponent(s.slug)}" target="_blank" rel="noopener">${tx('লাইভ দেখুন','Open')}</a>`}
   </div>`;
 }
 function renderPreview(s){
@@ -3405,7 +3405,6 @@ function renderPreview(s){
 }
 function touch(s,structural){
   s.updatedAt=Date.now();
-  maybeCountSurvey(s,true);
   const ok=save();
   if(structural){renderEditor(s);enhanceSelects($('#ed'));}
   const el=$('#saveState'); if(el) el.textContent=ok?tx('সেভ হয়েছে','Saved')+' · '+fmtTime(Date.now()):tx('সেভ হয়নি, আবার চেষ্টা করুন','Not saved');
@@ -3534,15 +3533,18 @@ function viewToggleHTML(key,act){
 function surveyActionsHTML(s,o){
   o=o||{}; const st=surveyStatus(s), admin=!!o.admin;
   const btn=(act,icon,label,cls)=>`<button type="button" class="btn sm ${cls||''}" data-act="${act}" data-id="${s.id}" title="${label}" aria-label="${label}">${ic(icon)}${label}</button>`;
+  const shareBtn=st==='draft'
+    ?`<button type="button" class="btn sm" disabled title="${tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish')}" aria-label="${tx('শেয়ার','Share')}">${ic('share')}${tx('শেয়ার','Share')}</button>`
+    :btn('shareopen','share',tx('শেয়ার','Share'));
   const parts=[], more=[];
   if(!admin){
     parts.push(`<a class="btn sm" href="/app/builder/${s.id}">${ic('edit')}${tx('এডিট','Edit')}</a>`);
-    parts.push(btn('shareopen','share',tx('শেয়ার','Share')));
+    parts.push(shareBtn);
     parts.push(`<a class="btn sm" href="/app/responses/${s.id}">${ic('eye')}${tx('উত্তর','Responses')}</a>`);
     parts.push(`<a class="btn sm" href="/app/report/${s.id}">${ic('bar')}${tx('রিপোর্ট','Report')}</a>`);
     more.push(btn('dup','duplicate',tx('ডুপ্লিকেট','Duplicate')));
   }else{
-    parts.push(btn('shareopen','share',tx('শেয়ার','Share')));
+    parts.push(shareBtn);
     parts.push(`<a class="btn sm" href="/admin/survey/${s.id}/report">${ic('bar')}${tx('রিপোর্ট','Report')}</a>`);
     parts.push(`<a class="btn sm" href="/admin/survey/${s.id}/responses">${ic('eye')}${tx('উত্তর','Responses')}</a>`);
   }
@@ -3648,7 +3650,7 @@ function builder(s){
   CUR=s.id;
   shell('surveys',s.title||tx('নতুন সার্ভে','New survey'),`<div class="bld"><div id="ed"></div><div class="prev" id="pv" aria-label="${tx('সাথে সাথে দেখুন','See it live')}"></div></div>`,
     `<span id="saveState" class="muted small">${tx('সেভ হয়েছে','Saved')}</span>
-     <a class="btn sm" href="/app/share/${s.id}">${tx('শেয়ার','Share')}</a>
+     ${s.status==='draft'?`<button type="button" class="btn sm" disabled title="${tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish')}">${tx('শেয়ার','Share')}</button>`:`<a class="btn sm" href="/app/share/${s.id}">${tx('শেয়ার','Share')}</a>`}
      <a class="btn sm" href="/app/responses/${s.id}">${tx('উত্তর','Responses')}</a>`);
   renderEditor(s);
   enhanceSelects($('#ed'));
@@ -3657,6 +3659,10 @@ function builder(s){
 function shareView(s){
   const link=surveyLink(s), st=surveyStatus(s);
   const issues=publishIssues(s);
+  if(st==='draft'){
+    shell('surveys',tx('শেয়ার','Share'),`<div class="card stack"><h3>${tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish')}</h3><p class="muted" style="margin:0">${tx('এটা এখনো খসড়া। প্রকাশ করার পর লিংক, QR আর শেয়ারের সব অপশন চালু হবে।','This is still a draft. Publish it and the link, QR and every sharing option will turn on.')}</p><a class="btn primary" href="/app/builder/${s.id}">${tx('এডিটরে ফিরুন','Back to editor')}</a></div>`);
+    return;
+  }
   if(issues.length&&st!=='live'){
     shell('surveys',tx('শেয়ার','Share'),`<div class="card stack"><h3>${tx('শেয়ারের আগে এগুলো ঠিক করুন','Fix these before sharing')}</h3><ul class="ans checklist">${issues.map(i=>`<li class="badtx">✕ ${esc(i)}</li>`).join('')}</ul><a class="btn primary" href="/app/builder/${s.id}">${tx('এডিটরে ফিরুন','Back to editor')}</a></div>`);
     return;
@@ -5462,7 +5468,7 @@ const ACT={
     const u=me(); if(!u||u.status!=='active') return toast(tx('অনুমোদন পেলেই সার্ভে বানাতে পারবেন','You can make surveys once you are approved'));
     if(!beginCreate()) return;
     const s=newSurvey(u.id); S.surveys.push(s); audit('survey draft started',s.id); save(); go('/app/builder/'+s.id);
-    toast(tx('খসড়া শুরু হয়েছে। শিরোনাম আর প্রশ্ন দিলেই প্ল্যানের হিসাবে ধরা হবে।','Draft started. It counts toward your plan once it has a title and a question.'));
+    toast(tx('খসড়া শুরু হয়েছে। প্রকাশ না করা পর্যন্ত প্ল্যানের হিসাবে ধরা হবে না, শেয়ারও করা যাবে না।','Draft started. It will not count toward your plan, and cannot be shared, until you publish it.'));
   },
   tplpreview(el){
     const t=S.templates.find(x=>x.id===el.dataset.id); if(!t) return;
@@ -5482,26 +5488,22 @@ const ACT={
   async use(el){
     const u=me(); if(!u||u.status!=='active') return toast(tx('অনুমোদন পাওয়ার পর এটা ব্যবহার করতে পারবেন','You can use this after approval'));
     const t=S.templates.find(x=>x.id===el.dataset.id&&x.published); if(!t) return;
-    if(!canCreateSurvey(u)) return surveyLimitAlert(u);
     if(!await confirmDialog({icon:'🧩',title:tx('টেমপ্লেট দিয়ে শুরু করবেন?','Start from this template?'),
-      body:tx(`"${tplTitle(t)}" দিয়ে নতুন সার্ভে তৈরি হবে এবং প্ল্যানের হিসাবে একটি সার্ভে ধরা হবে। মুছে ফেললেও হিসাব কমবে না।`,`A new survey will be created from "${tplTitle(t)}" and will count as one survey in your plan. Deleting it will not give the credit back.`),
+      body:tx(`"${tplTitle(t)}" দিয়ে নতুন খসড়া তৈরি হবে। প্রকাশ না করা পর্যন্ত প্ল্যানের হিসাবে ধরা হবে না।`,`A new draft will be created from "${tplTitle(t)}". It will not count toward your plan until you publish it.`),
       ok:tx('শুরু করুন','Start')})) return;
     closeModal();
     if(!beginCreate()) return;
-    if(!spendSurveyCredit(u)) return;
     const s=newSurvey(u.id,t); t.uses=(t.uses||0)+1; S.surveys.push(s); audit('survey from template: '+t.title,s.id); save(); go('/app/builder/'+s.id);
   },
   async dup(el){
     const src=ownSurvey(el.dataset.id); if(!src) return;
-    if(!canCreateSurvey(me())) return surveyLimitAlert(me());
     if(!await confirmDialog({icon:'⧉',title:tx('সার্ভেটি ডুপ্লিকেট করবেন?','Duplicate this survey?'),
-      body:tx('কপিটা প্ল্যানের হিসাবে আরেকটি সার্ভে হিসেবে ধরা হবে। মুছে ফেললেও হিসাব কমবে না।','The copy will count as another survey in your plan. Deleting it will not give the credit back.'),
+      body:tx('কপিটা খসড়া হিসেবে তৈরি হবে। প্রকাশ না করা পর্যন্ত প্ল্যানের হিসাবে ধরা হবে না, শেয়ারও করা যাবে না।','The copy will be a draft. It will not count toward your plan, and cannot be shared, until you publish it.'),
       ok:tx('ডুপ্লিকেট করুন','Duplicate')})) return;
     if(!beginCreate()) return;
-    if(!spendSurveyCredit(me())) return;
     const c=JSON.parse(JSON.stringify(src));
     c.id=uid();c.slug=c.id.slice(0,8);c.title=src.title+' ('+tx('কপি','copy')+')';
-    c.status='draft';c.counted=true;c.starts=0;c.views=0;c.sources={};c.responseCount=0;c.ownerActive=true;c.start='';c.end='';c.deleted=false;delete c.deletedAt;
+    c.status='draft';c.counted=false;c.starts=0;c.views=0;c.sources={};c.responseCount=0;c.ownerActive=true;c.start='';c.end='';c.deleted=false;delete c.deletedAt;
     c.createdAt=Date.now();c.updatedAt=Date.now();
     c.questions=c.questions.map(q=>({...q,id:uid(),options:[...q.options]}));
     S.surveys.push(c);audit('survey duplicated',c.id);save();toast(tx('কপি তৈরি হয়ে গেছে','Copy made'));route();
@@ -5542,6 +5544,7 @@ const ACT={
   },
   pub(el){
     const s=ownSurvey(el.dataset.id||CUR); if(!s) return;
+    if(!surveyCounted(s)&&!canCreateSurvey(me())) return surveyLimitAlert(me());
     const issues=publishIssues(s);
     if(issues.length) return showPopup({icon:'📋',title:tx('প্রকাশের আগে এগুলো ঠিক করুন','Fix these before publishing'),body:issues.join(' '),btn:tx('ঠিক আছে','OK')});
     if(!maybeCountSurvey(s)) return;
@@ -5553,6 +5556,7 @@ const ACT={
   archive(el){const s=ownSurvey(el.dataset.id||CUR);if(!s) return;s.status='archived';audit('survey archived',s.id);save();toast(tx('আর্কাইভে রাখা হয়েছে','Moved to archive'));route();},
   svreactivate(el){
     const s=ownSurvey(el.dataset.id||CUR); if(!s) return;
+    if(!surveyCounted(s)&&!canCreateSurvey(me())) return surveyLimitAlert(me());
     const issues=publishIssues(s);
     if(issues.length) return showPopup({icon:'📋',title:tx('চালু করার আগে এগুলো ঠিক করুন','Fix these before turning it on'),body:issues.join(' '),btn:tx('ঠিক আছে','OK')});
     if(!maybeCountSurvey(s)) return;
@@ -5562,6 +5566,7 @@ const ACT={
     const s=S.surveys.find(x=>x.id===el.dataset.id&&!x.deleted);
     if(!s) return;
     if(!isSuper(me())&&s.ownerId!==me().id) return;
+    if(s.status==='draft') return showPopup({icon:'🔒',title:tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'),body:tx('এটা এখনো খসড়া। প্রকাশ করার পর লিংক, QR আর শেয়ারের সব অপশন চালু হবে।','This is still a draft. Publish it and the link, QR and every sharing option will turn on.'),btn:tx('ঠিক আছে','OK')});
     const issues=publishIssues(s);
     if(issues.length&&surveyStatus(s)!=='live') return showPopup({icon:'📋',title:tx('শেয়ারের আগে এগুলো ঠিক করুন','Fix these before sharing'),body:issues.join(' '),btn:tx('ঠিক আছে','OK')});
     openShareModal(s);
@@ -5575,7 +5580,7 @@ const ACT={
     }
   },
   async svqrdownload(el){
-    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
+    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s||s.status==='draft') return toast(tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'));
     const blob=await qrPngBlob(s).catch(()=>null);
     if(!blob) return toast(tx('QR কোডটা তৈরি করা গেল না','Could not make the QR code'));
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);
@@ -5583,7 +5588,7 @@ const ACT={
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
   },
   async svqrshare(el){
-    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
+    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s||s.status==='draft') return toast(tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'));
     const link=surveyLink(s);
     try{
       const blob=await qrPngBlob(s).catch(()=>null);

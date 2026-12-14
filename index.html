@@ -78,6 +78,7 @@ input[type=color]{width:44px;min-height:32px;padding:3px;min-width:44px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:99px;padding:3px 11px;font:inherit;font-size:12.5px;cursor:pointer}
 .chip.on{background:var(--p);border-color:var(--p);color:#fff}
+.pay-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:520px;margin:0 auto}.pay-plan{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;padding:10px 6px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer;text-align:center}.pay-plan b{font-size:16px;line-height:1.2}.pay-plan span{font-size:14px;color:var(--mut)}.pay-plan.on{background:var(--p);border-color:var(--p);color:#fff}.pay-plan.on span{color:#fff}
 .tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
@@ -2244,7 +2245,7 @@ function paymentView(){
       <h3 style="margin:0;text-align:center">${tx('২. ','2. ')}${pt('payment.verifyTitle')}</h3>
       <p class="muted small" style="margin:0;text-align:center">${pt('payment.verifyText')}</p>
       <p class="small" style="margin:0;text-align:center"><b>${pt('payment.verifyTime')}</b></p>
-      ${u&&paidPlans.length>1?`<div class="row" style="justify-content:center">${paidPlans.map(pl=>`<a class="chip ${pl.id===chosen?'on':''}" href="/payment?plan=${encodeURIComponent(pl.id)}">${esc(pl.name)} · ৳${N(pl.price)}</a>`).join('')}</div>`:''}
+      ${u&&paidPlans.length>1?`<div class="pay-plans">${paidPlans.map(pl=>`<button type="button" class="pay-plan ${pl.id===chosen?'on':''}" data-act="payplanpick" data-id="${esc(pl.id)}" aria-pressed="${pl.id===chosen}"><b>${esc(pl.name)}</b><span>৳${N(pl.price)}</span></button>`).join('')}</div>`:''}
       ${!u?`<div class="row" style="justify-content:center"><a class="btn primary" href="/register?plan=${encodeURIComponent(chosen)}">${tx('নিবন্ধন করে পেমেন্ট করুন','Register and pay')}</a>
              <a class="btn" href="/login">${tx('লগইন করুন','Log in')}</a></div>`
         :last&&last.status==='pending'?`<p class="small" style="margin:0;text-align:center">${tx('আপনার নাম আর ট্রানজেকশন আইডি পেয়ে গেছি, যাচাই চলছে। ফলাফল এই পেজেই দেখতে পারবেন।','We have your name and transaction ID and are checking them. The result will show on this page.')}</p>`
@@ -5009,6 +5010,7 @@ const ACT={
     $$('.nav-dd.open').forEach(x=>{x.classList.remove('open');const b=x.querySelector('.nav-dd-btn');if(b)b.setAttribute('aria-expanded','false');});
     if(!open){dd.classList.add('open');el.setAttribute('aria-expanded','true');}
   },
+  payplanpick(el){const y=window.scrollY;history.replaceState(null,'','/payment?plan='+encodeURIComponent(el.dataset.id));route();requestAnimationFrame(()=>window.scrollTo(0,y));},
   pubmenu(el){
     const nav=$('#pubnav');if(!nav) return;
     const open=nav.classList.toggle('open');

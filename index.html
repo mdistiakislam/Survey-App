@@ -515,7 +515,7 @@ function seedTemplates(){
   ];
 }
 function blankState(){
-  return {users:[],surveys:[],responses:[],guards:[],audit:[],deleteRequests:[],notifications:[],reports:[],session:null,templates:seedTemplates(),
+  return {users:[],surveys:[],responses:[],guards:[],audit:[],deleteRequests:[],notifications:[],reports:[],payments:[],session:null,templates:seedTemplates(),
     site:{name:'মতামত',tagline:'',logoMediaId:'',primary:'#6D4AFF',accent:'#FF7A59',
       heroTitle:'লিংক পাঠান, বাংলায় মতামত নিন, রিপোর্ট নিজে নিজেই তৈরি হয়ে যাবে।',
       heroSub:'কয়েক মিনিটেই নিজের সার্ভে বানিয়ে ফেলুন। যারা উত্তর দেবেন, তাঁদের কোনো অ্যাকাউন্ট লাগবে না। লিংক, QR কোড, WhatsApp বা Facebook থেকেই উত্তর দিতে পারবেন।',
@@ -524,7 +524,14 @@ function blankState(){
       support:'',passwordServerUrl:'',
       privacy:'আপনার তথ্য শুধু যে কাজের জন্য দিয়েছেন, সেই কাজেই ব্যবহার হবে।',
       terms:'মতামত ব্যবহারের সহজ কিছু নিয়ম নিচে দেওয়া আছে।'},
-    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free',seedTemplatesV2:false,seedPlansV2:false};
+    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free',seedTemplatesV2:false,seedPlansV2:false,
+    paymentMethods:[
+      {id:'bkash',name:'bKash Personal',type:'bkash',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
+      {id:'nagad',name:'Nagad Personal',type:'nagad',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
+      {id:'rocket',name:'Rocket',type:'rocket',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
+      {id:'bank',name:'Bank account',type:'bank',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
+      {id:'banglaqr',name:'Bangla QR',type:'banglaqr',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
+      {id:'personalqr',name:'Personal QR',type:'personalqr',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''}]};
 }
 let S=blankState();
 /* ---------- Firebase data layer ----------
@@ -533,7 +540,7 @@ let S=blankState();
    documents to Firestore, debounced. Visitor response submission
    and first-run setup use explicit atomic batches instead. */
 const FB={ready:false,configOk:false,auth:null,db:null,user:null,setupDone:false,masterUid:'',booted:false};
-let SYNCED={users:{},surveys:{},responses:{},templates:{},notifications:{},reports:{},settings:'',auditIds:new Set()};
+let SYNCED={users:{},surveys:{},responses:{},templates:{},notifications:{},reports:{},payments:{},settings:'',auditIds:new Set()};
 const MEDIA={};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const cleanDoc=o=>{const c=clone(o);Object.keys(c).forEach(k=>{if(c[k]===undefined) delete c[k];});return c;};
@@ -559,12 +566,12 @@ function authError(e){
   return m[code]||tx('দুঃখিত, কিছু একটা গণ্ডগোল হয়েছে। আরেকবার চেষ্টা করে দেখুন।','Sorry, something went wrong. Please try once more.');
 }
 function settingsJSON(){
-  return JSON.stringify({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedPlansV2:!!S.seedPlansV2,setupDone:FB.setupDone,masterUid:FB.masterUid});
+  return JSON.stringify({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedPlansV2:!!S.seedPlansV2,setupDone:FB.setupDone,masterUid:FB.masterUid});
 }
 function snapshotSynced(){
   const map=a=>{const o={};a.forEach(x=>{o[x.id]=JSON.stringify(cleanDoc(x));});return o;};
   SYNCED={users:map(S.users),surveys:map(S.surveys),responses:map(S.responses),
-    templates:map(S.templates),notifications:map(S.notifications||[]),reports:map(S.reports||[]),settings:settingsJSON(),
+    templates:map(S.templates),notifications:map(S.notifications||[]),reports:map(S.reports||[]),payments:map(S.payments||[]),settings:settingsJSON(),
     auditIds:new Set(S.audit.map(a=>a.id).filter(Boolean))};
 }
 let syncTimer=null,syncing=false,syncAgain=false;
@@ -596,6 +603,7 @@ async function runSync(){
     diff('responses',S.responses,SYNCED.responses);
     if(isSuper(me())) diff('templates',S.templates,SYNCED.templates);
     diff('reports',S.reports||[],SYNCED.reports);
+    diff('payments',S.payments||[],SYNCED.payments);
     if(isSuper(me())) diff('notifications',S.notifications||[],SYNCED.notifications);
     else (S.notifications||[]).forEach(n=>{
       const j=JSON.stringify(cleanDoc(n));
@@ -618,7 +626,7 @@ async function runSync(){
     });
     if(isSuper(me())&&SYNCED.settings!==settingsJSON()){
       ops.push({type:'set',ref:db.collection('settings').doc('site'),
-        data:cleanDoc({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedPlansV2:!!S.seedPlansV2,setupDone:FB.setupDone,masterUid:FB.masterUid}),
+        data:cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedPlansV2:!!S.seedPlansV2,setupDone:FB.setupDone,masterUid:FB.masterUid}),
         coll:'settings',id:'site',json:settingsJSON()});
     }
     S.audit.forEach(a=>{
@@ -670,6 +678,7 @@ async function loadPublic(){
       ['heroTitle','heroSub','heroTitleEn','heroSubEn','privacy','terms'].forEach(k=>{if(OLD_COPY[S.site[k]]) S.site[k]=OLD_COPY[S.site[k]];});
       if(d.plans) S.plans=normalizePlans(d.plans);
       if(d.defaultPlanId) S.defaultPlanId=d.defaultPlanId;
+      if(Array.isArray(d.paymentMethods)) S.paymentMethods=d.paymentMethods;
       S.seedTemplatesV2=!!d.seedTemplatesV2;
       S.seedPlansV2=!!d.seedPlansV2;
       FB.setupDone=!!d.setupDone;
@@ -684,11 +693,11 @@ async function loadPublic(){
 }
 async function loadRoleData(){
   const db=FB.db,u=me();
-  S.surveys=[];S.responses=[];S.deleteRequests=[];S.notifications=[];S.reports=[];
+  S.surveys=[];S.responses=[];S.deleteRequests=[];S.notifications=[];S.reports=[];S.payments=[];
   if(!u){snapshotSynced();return;}
   try{
     if(isSuper(u)){
-      const [users,surveys,responses,templates,audit,delReq,notifs,reports]=await Promise.all([
+      const [users,surveys,responses,templates,audit,delReq,notifs,reports,payments]=await Promise.all([
         db.collection('users').get(),
         db.collection('surveys').get(),
         db.collection('responses').limit(2000).get(),
@@ -696,7 +705,8 @@ async function loadRoleData(){
         db.collection('auditLogs').orderBy('at','desc').limit(300).get(),
         db.collection('deleteRequests').limit(200).get(),
         db.collection('notifications').limit(500).get().catch(()=>({docs:[]})),
-        db.collection('reports').limit(500).get().catch(()=>({docs:[]}))
+        db.collection('reports').limit(500).get().catch(()=>({docs:[]})),
+        db.collection('payments').limit(500).get().catch(()=>({docs:[]}))
       ]);
       S.users=users.docs.map(d=>Object.assign({id:d.id},d.data()));
       S.surveys=surveys.docs.map(d=>Object.assign({id:d.id},d.data()));
@@ -706,14 +716,16 @@ async function loadRoleData(){
       S.deleteRequests=delReq.docs.map(d=>Object.assign({id:d.id},d.data()));
       S.notifications=notifs.docs.map(d=>Object.assign({id:d.id},d.data()));
       S.reports=reports.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.payments=payments.docs.map(d=>Object.assign({id:d.id},d.data()));
     }else if(u.status==='active'||u.status==='pending'){
-      const [surveys,responses,delReq,notifMine,notifAll,reports]=await Promise.all([
+      const [surveys,responses,delReq,notifMine,notifAll,reports,payments]=await Promise.all([
         db.collection('surveys').where('ownerId','==',u.id).get(),
         db.collection('responses').where('ownerId','==',u.id).limit(2000).get(),
         db.collection('deleteRequests').where('ownerId','==',u.id).limit(200).get(),
         db.collection('notifications').where('audienceIds','array-contains',u.id).limit(300).get().catch(()=>({docs:[]})),
         db.collection('notifications').where('targetType','==','all').limit(300).get().catch(()=>({docs:[]})),
-        db.collection('reports').where('ownerId','==',u.id).limit(200).get().catch(()=>({docs:[]}))
+        db.collection('reports').where('ownerId','==',u.id).limit(200).get().catch(()=>({docs:[]})),
+        db.collection('payments').where('ownerId','==',u.id).limit(200).get().catch(()=>({docs:[]}))
       ]);
       S.surveys=surveys.docs.map(d=>Object.assign({id:d.id},d.data()));
       S.responses=responses.docs.map(d=>Object.assign({id:d.id},d.data()));
@@ -722,6 +734,7 @@ async function loadRoleData(){
       [...notifMine.docs,...notifAll.docs].forEach(d=>{nmap[d.id]=Object.assign({id:d.id},d.data());});
       S.notifications=Object.values(nmap);
       S.reports=reports.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.payments=payments.docs.map(d=>Object.assign({id:d.id},d.data()));
     }
   }catch(e){console.error('role data load',e);toast(authError(e));}
   snapshotSynced();
@@ -866,6 +879,28 @@ const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).joi
 const orgLabel=u=>{const o=ORG_TYPES.find(x=>x[0]===(u.orgType||'individual'));return o?tx(o[1],o[2]):'';};
 const catL=c=>{const x=CATS.find(k=>k[0]===c);return x?tx(x[1],x[2]):c;};
 const pendingUsers=()=>S.users.filter(u=>u.role!=='super'&&u.status==='pending');
+/* ---------- payments ---------- */
+const PAY_METHOD_TYPES=[['bkash','bKash Personal'],['nagad','Nagad Personal'],['rocket','Rocket'],
+  ['bank','Bank account'],['banglaqr','Bangla QR'],['personalqr','Personal QR'],['other','অন্যান্য / Other']];
+const payTypeLabel=t=>{const x=PAY_METHOD_TYPES.find(y=>y[0]===t);return x?x[1]:(t||'');};
+const payMethods=()=>Array.isArray(S.paymentMethods)?S.paymentMethods:[];
+const enabledPayMethods=()=>payMethods().filter(m=>m.enabled&&(String(m.account||'').trim()||m.qrMediaId));
+const pendingPayments=()=>(S.payments||[]).filter(x=>x.status==='pending');
+const myPayments=u=>(S.payments||[]).filter(x=>x.ownerId===u.id).sort((a,b)=>b.createdAt-a.createdAt);
+const latestPayment=u=>myPayments(u)[0]||null;
+const PAY_STATUS={pending:{bn:'যাচাই চলছে',en:'Under review',c:'st-pending'},
+  approved:{bn:'অনুমোদন হয়েছে',en:'Approved',c:'st-active'},
+  rejected:{bn:'গ্রহণ করা হয়নি',en:'Not accepted',c:'st-rejected'}};
+const waPhone=v=>{let d=String(v||'').replace(/\D/g,'');
+  if(d.startsWith('880')) return d;
+  if(d.startsWith('0')) return '880'+d.slice(1);
+  if(d.startsWith('1')&&d.length===10) return '880'+d;
+  return d;};
+const waLink=(u,msg)=>'https://wa.me/'+waPhone(u&&u.mobile)+'?text='+encodeURIComponent(msg);
+const waApprovedMsg=u=>tx('আসসালামু আলাইকুম '+((u&&u.name)||'')+', আপনার পেমেন্ট অনুমোদন হয়েছে। এখন ড্যাশবোর্ড ব্যবহার করতে পারবেন: '+location.origin+urlFor('/login'),
+  'Hello '+((u&&u.name)||'')+', your payment is approved. You can now use your dashboard: '+location.origin+urlFor('/login'));
+const waBtn=(u,msg)=>u&&waPhone(u.mobile).length>=11
+  ?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(waLink(u,msg||waApprovedMsg(u)))}">WhatsApp</a>`:'';
 const customers=()=>S.users.filter(u=>u.role!=='super');
 const mySurveys=u=>S.surveys.filter(s=>s.ownerId===u.id&&!s.deleted);
 const responsesOf=s=>S.responses.filter(r=>r.surveyId===s.id);
@@ -1289,6 +1324,7 @@ const NAV_SUPER=[
   {k:'overview',l:['ওভারভিউ','Overview'],ic:'home',h:'/admin'},
   {k:'customers',l:['গ্রাহক','Customers'],ic:'users',h:'/admin/customers'},
   {k:'approvals',l:['অনুমোদন','Approvals'],ic:'check',h:'/admin/approvals'},
+  {k:'payments',l:['পেমেন্ট যাচাই','Payment review'],ic:'bar',h:'/admin/payments'},
   {k:'surveys',l:['সব সার্ভে','All surveys'],ic:'file',h:'/admin/surveys'},
   {k:'templates',l:['টেমপ্লেট','Templates'],ic:'layers',h:'/admin/templates'},
   {k:'plans',l:['প্ল্যান ও সীমা','Plans & limits'],ic:'bar',h:'/admin/plans'},
@@ -1303,6 +1339,7 @@ const NAV_SUPER=[
 const navItems=(list,active,pendN)=>list.map(n=>{
   let badge=0;
   if(n.k==='approvals'&&pendN) badge=pendN;
+  if(n.k==='payments') badge=pendingPayments().length;
   if(n.k==='notifications') badge=unreadNotifCount();
   if(n.k==='reports'&&isSuper(me())) badge=(S.reports||[]).filter(r=>r.status==='new').length;
   return {...n,badge,on:n.k===active};
@@ -1333,7 +1370,7 @@ function shell(active,title,body,actions){
   const items=navItems(list,active,pendN);
   const nav=items.map(n=>`<a class="ni ${n.on?'on':''}" href="${n.h}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span>${n.badge?`<b class="nb">${N(n.badge)}</b>`:''}</a>`).join('');
   const bottom=items.slice(0,4).map(n=>`<a class="${n.on?'on':''}" href="${n.h}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span></a>`).join('');
-  const bellN=sup?(S.reports||[]).filter(r=>r.status==='new').length+pendN:unreadNotifCount();
+  const bellN=sup?(S.reports||[]).filter(r=>r.status==='new').length+pendN+pendingPayments().length:unreadNotifCount();
   const sheetLinks=items.map(n=>`<a href="${n.h}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span></a>`).join('');
   setRoot(`<div class="shell">
     <aside class="side">
@@ -1382,12 +1419,100 @@ function pubShell(body){
       <div class="foot-grid">
         <div class="foot-main"><a class="foot-brand" href="/"><span class="logo">${logoHTML()}</span><span><span class="foot-name">${esc(S.site.name)}</span><span class="foot-tag">${tx('বাংলা সার্ভের সহজ ঠিকানা','Surveys in Bangla, made simple')}</span></span></a>
           <p class="foot-intro">${tx('বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠান, আর উত্তর আসতে আসতেই ফলাফল দেখুন।','Make surveys easily in Bangla, share a link or QR code, and see results as answers come in.')}</p></div>
-        <div class="foot-col"><h4>${tx('লিংক','Links')}</h4><a href="/features">${tx('ফিচার','Features')}</a><a href="/pricing">${tx('দাম','Pricing')}</a><a href="/templates">${tx('টেমপ্লেট','Templates')}</a><a href="/register">${tx('নিবন্ধন','Register')}</a><a href="/login">${tx('লগইন','Log in')}</a></div>
+        <div class="foot-col"><h4>${tx('লিংক','Links')}</h4><a href="/features">${tx('ফিচার','Features')}</a><a href="/pricing">${tx('দাম','Pricing')}</a><a href="/templates">${tx('টেমপ্লেট','Templates')}</a><a href="/register">${tx('নিবন্ধন','Register')}</a><a href="/login">${tx('লগইন','Log in')}</a><a href="/payment">${tx('পেমেন্ট','Payment')}</a></div>
         <div class="foot-col"><h4>${tx('সহায়তা','Support')}</h4><a href="/privacy">${tx('গোপনীয়তা নীতি','Privacy policy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a>${S.site.support?`<span>${esc(S.site.support)}</span>`:''}</div>
       </div>
       <div class="foot-bottom"><span>© ${new Date().getFullYear()} ${esc(S.site.name)} · ${tx('সব অধিকার সংরক্ষিত','All rights reserved')}</span>
       <span>${tx('বানিয়েছেন','Developed by')} <span class="foot-credit">Md Istiak Islam</span></span></div>
     </div></footer>`);
+}
+function paymentStatusHTML(u){
+  const p=planOf(u), last=latestPayment(u);
+  if(p.price<=0&&!last) return '';
+  if(last&&last.status==='pending')
+    return `<div class="card stack" style="text-align:left;width:100%">
+      <b>${tx('পেমেন্ট যাচাই চলছে','Your payment is being checked')}</b>
+      <span class="small muted">${esc(last.planName||p.name)} · ৳${N(last.amount)} · ${esc(last.methodName||'')} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(last.trxId)} · ${fmtTime(last.createdAt)}</span>
+      <span class="small">${tx('যাচাই শেষ হলেই ড্যাশবোর্ড খুলে যাবে।','Your dashboard opens as soon as the check is done.')}</span>
+      <div class="row"><a class="btn sm" href="/payment">${tx('পেমেন্টের অবস্থা দেখুন','See payment status')}</a></div></div>`;
+  const rej=last&&last.status==='rejected';
+  return `<div class="card stack" style="text-align:left;width:100%">
+    <b>${rej?tx('আগের পেমেন্টটা গ্রহণ করা হয়নি','Your last payment was not accepted'):tx('পেমেন্ট বাকি আছে','Payment still needed')}</b>
+    ${rej&&last.rejectReason?`<span class="small"><b>${tx('কারণ:','Reason:')}</b> ${esc(last.rejectReason)}</span>`:''}
+    <span class="small muted">${esc(p.name)} · ৳${N(p.price)}${tx('/মাস','/month')}</span>
+    <div class="row"><a class="btn primary" href="/payment">${rej?tx('আবার পেমেন্টের তথ্য দিন','Send payment details again'):tx('পেমেন্ট করুন','Pay now')}</a></div></div>`;
+}
+function payMethodCard(m,i){
+  const qr=m.qrMediaId?mediaImg(m.qrMediaId,'up-prev'):'';
+  return `<div class="card stack">
+    <div class="row"><b class="grow">${esc(m.name)}</b><span class="pill">${esc(payTypeLabel(m.type))}</span></div>
+    ${qr?`<div>${qr}<div class="muted small">${tx('QR কোড স্ক্যান করে পেমেন্ট করুন','Scan the QR code to pay')}</div></div>`:''}
+    ${m.account?`<div class="field"><label class="lbl">${tx('নম্বর / অ্যাকাউন্ট','Number / account')}</label>
+      <div class="row"><input id="payacc${i}" readonly value="${esc(m.account)}" style="flex:1;min-width:140px">
+      <button type="button" class="btn sm" data-act="copy" data-target="payacc${i}">${ic('copy')}${tx('কপি','Copy')}</button></div></div>`:''}
+    ${m.accountName?`<div class="small"><span class="muted">${tx('অ্যাকাউন্টের নাম:','Account name:')}</span> <b>${esc(m.accountName)}</b></div>`:''}
+    ${m.instructions?`<p class="muted small" style="margin:0;white-space:pre-line">${esc(m.instructions)}</p>`:''}
+  </div>`;
+}
+function paymentView(){
+  const u=me();
+  const wanted=new URLSearchParams(location.search).get('plan')||'';
+  const chosen=(S.plans&&S.plans[wanted])?wanted:((u&&S.plans[u.plan])?u.plan:defaultPlanId());
+  const cp=Object.assign({id:chosen},S.plans[chosen]);
+  const methods=enabledPayMethods();
+  const last=u?latestPayment(u):null;
+  const paidPlans=planList().filter(pl=>pl.price>0);
+  pubShell(`<div class="wrap" style="padding-top:26px;max-width:920px">
+    <div style="text-align:center;max-width:640px;margin:0 auto 22px">
+      <span class="chip-s">${tx('পেমেন্ট','Payment')}</span>
+      <h2 style="font-size:26px;margin:10px 0 8px">${tx('পেমেন্ট করুন, তথ্য পাঠান, ড্যাশবোর্ড খুলবে','Pay, send the details, dashboard opens')}</h2>
+      <p class="muted" style="margin:0">${tx('নিচের যেকোনো একভাবে পেমেন্ট করে ট্রানজেকশন আইডিসহ তথ্যগুলো পাঠিয়ে দিন। আমরা যাচাই করে অনুমোদন দিলেই ড্যাশবোর্ড ব্যবহার করতে পারবেন।','Pay in any of the ways below, then send us the details with your transaction ID. Once we check and approve, your dashboard is yours.')}</p>
+    </div>
+    <div class="card stack" style="margin-bottom:14px;text-align:center">
+      <span class="muted small">${tx('আপনার প্ল্যান','Your plan')}</span>
+      <b style="font-size:19px">${esc(cp.name)} · ${cp.price>0?'৳'+N(cp.price)+tx('/মাস','/month'):tx('ফ্রি','Free')}</b>
+      ${u?`<span class="muted small">${esc(u.name)} · ${esc(u.email)}</span>`:''}
+    </div>
+    ${last?`<div class="card stack" style="margin-bottom:14px">
+      <div class="row"><b class="grow">${tx('আপনার সর্বশেষ পেমেন্ট','Your latest payment')}</b>
+        <span class="pill ${PAY_STATUS[last.status].c}">${tx(PAY_STATUS[last.status].bn,PAY_STATUS[last.status].en)}</span></div>
+      <span class="small muted">${esc(last.planName||'')} · ৳${N(last.amount)} · ${esc(last.methodName||'')} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(last.trxId)} · ${fmtTime(last.createdAt)}</span>
+      ${last.status==='rejected'&&last.rejectReason?`<span class="small"><b>${tx('কারণ:','Reason:')}</b> ${esc(last.rejectReason)}</span>`:''}
+      ${last.status==='approved'?`<span class="small">${tx('পেমেন্ট অনুমোদন হয়েছে। ড্যাশবোর্ড ব্যবহার করতে পারবেন।','Your payment is approved. Your dashboard is ready.')}</span>
+        <div class="row"><a class="btn primary" href="/app">${tx('ড্যাশবোর্ডে যান','Go to dashboard')}</a></div>`:''}
+    </div>`:''}
+    <h3 style="margin:0 0 10px">${tx('যেভাবে পেমেন্ট করবেন','Ways to pay')}</h3>
+    ${methods.length?`<div class="grid-cards" style="margin-bottom:18px">${methods.map(payMethodCard).join('')}</div>`
+      :`<div class="card muted" style="margin-bottom:18px">${tx('পেমেন্টের মাধ্যম এখনো সেট করা হয়নি। আমাদের সঙ্গে যোগাযোগ করুন।','Payment methods are not set up yet. Please contact us.')}
+        ${S.site.support?`<div class="small" style="margin-top:6px">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</div>`:''}</div>`}
+    <div class="card stack">
+      <h3 style="margin:0">${tx('পেমেন্ট যাচাই','Payment verification')}</h3>
+      <p class="muted small" style="margin:0">${tx('পেমেন্ট হয়ে গেলে নিচের তথ্যগুলো ঠিকমতো দিয়ে পাঠিয়ে দিন।','Once you have paid, fill these in carefully and send them.')}</p>
+      ${!u?`<div class="row"><a class="btn primary" href="/register?plan=${encodeURIComponent(chosen)}">${tx('নিবন্ধন করে পেমেন্ট করুন','Register and pay')}</a>
+             <a class="btn" href="/login">${tx('লগইন করুন','Log in')}</a></div>`
+        :last&&last.status==='pending'?`<p class="small" style="margin:0">${tx('আপনার পেমেন্টের তথ্য পেয়ে গেছি, যাচাই চলছে। ফলাফল এই পেজেই দেখতে পারবেন।','We have your payment details and are checking them. The result will show on this page.')}</p>`
+        :`<form data-form="paysubmit" class="stack" novalidate>
+        <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
+          <div class="field"><label class="lbl" for="payplan">${tx('প্ল্যান *','Plan *')}</label>
+            <select id="payplan" name="planId" style="width:100%">${paidPlans.map(pl=>`<option value="${pl.id}" ${pl.id===chosen?'selected':''}>${esc(pl.name)} (৳${N(pl.price)}${tx('/মাস','/month')})</option>`).join('')}</select></div>
+          <div class="field"><label class="lbl" for="paymethod">${tx('কীভাবে পেমেন্ট করেছেন? *','How did you pay? *')}</label>
+            <select id="paymethod" name="methodId" style="width:100%">${methods.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></div>
+          <div class="field"><label class="lbl" for="payamount">${tx('কত টাকা পাঠিয়েছেন? *','Amount sent (৳) *')}</label>
+            <input id="payamount" name="amount" type="number" min="1" required value="${cp.price>0?cp.price:''}"></div>
+          <div class="field"><label class="lbl" for="paytrx">${tx('ট্রানজেকশন আইডি *','Transaction ID *')}</label>
+            <input id="paytrx" name="trxId" required placeholder="${tx('যেমন: 9HX7K2LMNP','e.g. 9HX7K2LMNP')}"></div>
+          <div class="field"><label class="lbl" for="paysname">${tx('যে নাম থেকে পাঠিয়েছেন *','Sender name *')}</label>
+            <input id="paysname" name="senderName" required value="${esc(u.name||'')}"></div>
+          <div class="field"><label class="lbl" for="paysacc">${tx('যে নম্বর / অ্যাকাউন্ট থেকে পাঠিয়েছেন *','Sender phone / account *')}</label>
+            <input id="paysacc" name="senderAccount" required value="${esc(u.mobile||'')}"></div>
+        </div>
+        <div class="field"><label class="lbl" for="paynote">${tx('আর কিছু জানাতে চাইলে','Anything else we should know')}</label>
+          <textarea id="paynote" name="note" rows="2"></textarea></div>
+        <p class="err" data-err></p>
+        <button class="btn primary" style="width:100%">${tx('যাচাইয়ের জন্য পাঠান','Send for verification')}</button>
+      </form>`}
+    </div>
+  </div>`);
 }
 function statusScreen(u){
   const pend=u.status==='pending';
@@ -1398,6 +1523,7 @@ function statusScreen(u){
       ?tx('আপনার নিবন্ধন পেয়ে গেছি। অ্যাডমিন দেখে অনুমোদন দিলেই সার্ভে বানাতে পারবেন।','We have your registration. Once an admin approves it, you can start making surveys.')
       :(u.status==='rejected'?tx('দুঃখিত, আপনার নিবন্ধনটা অনুমোদন পায়নি।','Sorry, your registration was not approved.'):tx('আপনার অ্যাকাউন্টটা আপাতত বন্ধ রাখা হয়েছে। কিছু জানার থাকলে আমাদের সঙ্গে যোগাযোগ করুন।','Your account is paused for now. Get in touch if you need to know more.'))}</p>
     ${u.status==='rejected'&&u.rejectReason?`<p class="small"><b>${tx('কারণ:','Reason:')}</b> ${esc(u.rejectReason)}</p>`:''}
+    ${pend?paymentStatusHTML(u):''}
     ${S.site.support?`<p class="small muted">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</p>`:''}
     ${FB.user&&!FB.user.emailVerified?`<div class="row" style="justify-content:center"><button class="btn" data-act="verify">${tx('ইমেইল যাচাইয়ের লিংক আবার পাঠান','Resend email verification')}</button></div>`:''}
     <div class="row" style="justify-content:center"><button class="btn" data-act="logout">${ic('logout')}${tx('লগ আউট','Log out')}</button></div>
@@ -1626,10 +1752,10 @@ async function pricingView(){
       <ul class="price-list">${lim(p).map(x=>`<li>${ic('check')}<span>${esc(x)}</span></li>`).join('')}</ul>
       <div class="grow"></div>
       ${u?`<a class="btn ${pop?'primary':''}" href="/${isSuper(u)?'admin':'app'}">${tx('ড্যাশবোর্ডে যান','Go to dashboard')}</a>`
-         :`<a class="btn ${pop?'primary':''}" href="/register">${p.price>0?tx('এই প্ল্যান দিয়ে শুরু করুন','Start with this plan'):tx('ফ্রি শুরু করুন','Start free')}</a>`}
+         :`<a class="btn ${pop?'primary':''}" href="/register?plan=${encodeURIComponent(p.id)}">${p.price>0?tx('এই প্ল্যান দিয়ে শুরু করুন','Start with this plan'):tx('ফ্রি শুরু করুন','Start free')}</a>`}
     </div>`;}).join('')}
     </div>
-    <p class="muted small" style="text-align:center;margin:18px 0 4px">${tx('নিবন্ধনের পর অ্যাডমিন অনুমোদন দিলেই সার্ভে বানানো শুরু করতে পারবেন। প্ল্যান বদলাতে চাইলে আমাদের জানান।','Once an admin approves your account, you can start making surveys. Want to change plans? Just tell us.')}</p>
+    <p class="muted small" style="text-align:center;margin:18px 0 4px">${tx('ফ্রি প্ল্যানে নিবন্ধনের পর অ্যাডমিন অনুমোদন দিলেই শুরু করতে পারবেন। টাকা লাগে এমন প্ল্যানে নিবন্ধনের পর পেমেন্টের তথ্য দিতে হবে, যাচাই শেষে ড্যাশবোর্ড খুলবে।','On the free plan you can start once an admin approves you. On a paid plan, send your payment details after registering and your dashboard opens once we check them.')}</p>
     ${S.site.support?`<p class="muted small" style="text-align:center;margin:0">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</p>`:''}
   </div>`);
 }
@@ -1705,12 +1831,15 @@ function setupView(){
 }
 function registerView(){
   const gu=(FB.user&&!me())?FB.user:null;
+  const wanted=new URLSearchParams(location.search).get('plan')||'';
+  const chosen=(S.plans&&S.plans[wanted])?wanted:defaultPlanId();
+  const chosenPlan=Object.assign({id:chosen},S.plans[chosen]);
   const orgOpts=ORG_TYPES.map(o=>`<option value="${o[0]}">${tx(o[1],o[2])}</option>`).join('');
   const distOpts=districtOptionsHTML('',{placeholder:tx('বেছে নিন','Select')});
   const divOpts=divisionOptionsHTML('',tx('বেছে নিন','Select'));
   pubShell(`<div class="auth card stack" style="max-width:520px">
     <h2>${gu?tx('নিবন্ধন সম্পন্ন করুন','Complete registration'):tx('নতুন নিবন্ধন','Register')}</h2>
-    <p class="muted small" style="margin:0">${tx('তথ্য জমা দেওয়ার পর অ্যাডমিন দেখে অনুমোদন দেবেন। তারপরই সার্ভে বানাতে পারবেন।','Once you send this in, an admin will look it over and approve you. Then you can start making surveys.')}</p>
+    <p class="muted small" style="margin:0">${chosenPlan.price>0?tx('আপনি '+chosenPlan.name+' প্ল্যান বেছে নিয়েছেন। নিবন্ধনের পর পেমেন্টের তথ্য দিতে হবে, যাচাই শেষে ড্যাশবোর্ড খুলবে।','You picked the '+chosenPlan.name+' plan. After registering, send your payment details and your dashboard opens once we check them.'):tx('তথ্য জমা দেওয়ার পর অ্যাডমিন দেখে অনুমোদন দেবেন। তারপরই সার্ভে বানাতে পারবেন।','Once you send this in, an admin will look it over and approve you. Then you can start making surveys.')}</p>
     <form data-form="register" class="stack" novalidate>
       <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
         <div class="field"><label class="lbl" for="rn">${tx('আপনার নাম *','Your name *')}</label><input id="rn" name="name" required autocomplete="name" value="${esc(gu?(gu.displayName||''):'')}"></div>
@@ -1721,6 +1850,9 @@ function registerView(){
         <div class="field"><label class="lbl" for="rdiv">${tx('বিভাগ *','Division *')}</label><select id="rdiv" name="division" style="width:100%">${divOpts}</select></div>
         <div class="field"><label class="lbl" for="rd">${tx('জেলা *','District *')}</label><select id="rd" name="district" style="width:100%" data-search>${distOpts}</select></div>
       </div>
+      <div class="field"><label class="lbl" for="rplan">${tx('কোন প্ল্যান নেবেন? *','Which plan? *')}</label>
+        <select id="rplan" name="plan" style="width:100%">${planList().map(pl=>`<option value="${pl.id}" ${pl.id===chosen?'selected':''}>${esc(pl.name)} (${planPrice(pl)})</option>`).join('')}</select>
+        <span class="muted small">${tx('টাকা লাগে এমন প্ল্যান বেছে নিলে নিবন্ধনের পর পেমেন্টের তথ্য দিতে হবে।','Pick a paid plan and you will send payment details right after registering.')}</span></div>
       <div class="field"><label class="lbl" for="rpu">${tx('কী কাজে ব্যবহার করতে চান? *','What will you use it for? *')}</label><textarea id="rpu" name="purpose" required placeholder="${tx('যেমন: স্কুলের অভিভাবক মতামত নিতে চাই','e.g. Collect parent feedback for our school')}"></textarea></div>
       ${gu?'':`<div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
         <div class="field"><label class="lbl" for="rp">${tx('পাসওয়ার্ড (৮+ অক্ষর) *','Password (8+) *')}</label><input id="rp" name="pass" type="password" minlength="8" required autocomplete="new-password"></div>
@@ -2668,7 +2800,7 @@ function customerDetail(id){
   const us=USTAT[u.status];
   const pwServerUrl=String(S.site.passwordServerUrl||'').trim();
   shell('customers',u.name,`
-  <div class="page-h"><a class="btn sm" href="/admin/customers">← ${tx('তালিকা','List')}</a><span class="pill ${us.c}">${tx(us.bn,us.en)}</span><div class="grow"></div>${actions}</div>
+  <div class="page-h"><a class="btn sm" href="/admin/customers">← ${tx('তালিকা','List')}</a><span class="pill ${us.c}">${tx(us.bn,us.en)}</span><div class="grow"></div>${waBtn(u)}${actions}</div>
   <div class="two">
     <div class="card stack">
       <h3>${tx('প্রোফাইল তথ্য','Profile')}</h3>
@@ -2707,6 +2839,12 @@ function customerDetail(id){
         <td class="acts"><a class="btn sm" href="/admin/survey/${s.id}/report">${tx('রিপোর্ট','Report')}</a> <a class="btn sm" href="/admin/survey/${s.id}/responses">${tx('উত্তর','Responses')}</a></td></tr>`;}).join('')}
       </tbody></table></div>`:`<p class="muted" style="margin:0">${tx('এই গ্রাহক এখনো কোনো সার্ভে বানাননি।','This customer has not made a survey yet.')}</p>`}
   </div>
+  ${myPayments(u).length?`<div class="card stack" style="margin-bottom:12px">
+    <h3>${tx('পেমেন্টের হিসাব','Payments')}</h3>
+    ${myPayments(u).map(x=>`<div class="row small"><span class="grow">${esc(x.planName||x.planId)} · ৳${N(x.amount)} · ${esc(x.methodName||'')} · ${esc(x.trxId)} · ${fmtTime(x.createdAt)}</span>
+      <span class="pill ${PAY_STATUS[x.status].c}">${tx(PAY_STATUS[x.status].bn,PAY_STATUS[x.status].en)}</span></div>`).join('')}
+    <div class="row"><a class="btn sm" href="/admin/payments">${tx('পেমেন্ট যাচাই পেজ','Payment review page')}</a>${waBtn(u)}</div>
+  </div>`:''}
   <div class="card stack" style="margin-bottom:12px">
     <h3>${tx('পাসওয়ার্ড রিসেট','Reset password')}</h3>
     <div class="two">
@@ -2744,12 +2882,15 @@ function approvalsView(){
         <b>${esc(u.name)} <span class="muted small">· ${esc(orgLabel(u))}${u.org?' · '+esc(u.org):''}</span></b>
         <span class="small">${esc(u.email)} · ${esc(u.mobile||'-')} · ${esc([divisionLabel(userDivision(u)),districtLabel(u.district)].filter(Boolean).join(', ')||'-')}</span>
         <span class="small muted">${tx('উদ্দেশ্য:','Purpose:')} ${esc(u.purpose||'-')}</span>
-        <span class="small muted">${tx('জমা:','Submitted:')} ${fmtTime(u.createdAt)}</span>
+        <span class="small muted">${tx('জমা:','Submitted:')} ${fmtTime(u.createdAt)} · ${tx('প্ল্যান:','Plan:')} <b>${esc(planName(u))}</b> (${planPrice(planOf(u))})</span>
+        ${planOf(u).price>0?`<span class="small">${latestPayment(u)?tx('পেমেন্ট: ','Payment: ')+tx(PAY_STATUS[latestPayment(u).status].bn,PAY_STATUS[latestPayment(u).status].en):tx('পেমেন্টের তথ্য এখনো আসেনি','No payment details yet')}</span>`:''}
       </div>
       <div class="row">
         <a class="btn sm" href="/admin/customer/${u.id}">${tx('বিস্তারিত','Details')}</a>
         <button class="btn sm danger" data-act="reject" data-id="${u.id}">${tx('বাতিল','Reject')}</button>
-        <button class="btn sm primary" data-act="approve" data-id="${u.id}">${ic('check')}${tx('অনুমোদন','Approve')}</button>
+        ${planOf(u).price>0&&!(latestPayment(u)&&latestPayment(u).status==='approved')
+          ?`<a class="btn sm primary" href="/admin/payments">${tx('পেমেন্ট যাচাই করুন','Review payment')}</a>`
+          :`<button class="btn sm primary" data-act="approve" data-id="${u.id}">${ic('check')}${tx('অনুমোদন','Approve')}</button>`}
       </div></div>`).join('')}</div>`
   :`<div class="card center muted" style="padding:30px">${ic('check')}<p>${tx('অনুমোদনের অপেক্ষায় এখন কেউ নেই।','Nobody is waiting for approval right now.')}</p></div>`}`);
 }
@@ -2869,6 +3010,81 @@ function planFieldsHTML(pl){
     <label class="chk"><input type="radio" name="defaultPlan" value="${pl.id}" ${pl.id===defaultPlanId()?'checked':''}>
       ${tx('নতুন নিবন্ধনে এই প্ল্যান দিন','Give this plan to new registrations')}</label>
   </div>`;
+}
+function payMethodFieldsHTML(m){
+  return `<div class="card stack">
+    <div class="row"><b class="grow">${esc(m.name)}</b>
+      <span class="pill ${m.enabled?'st-live':'st-closed'}">${m.enabled?tx('চালু','On'):tx('বন্ধ','Off')}</span>
+      <button type="button" class="btn sm danger" data-act="paymethoddel" data-id="${esc(m.id)}">${tx('মুছুন','Delete')}</button></div>
+    <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px">
+      <label class="field"><span class="lbl">${tx('নাম','Name')}</span>
+        <input name="m__${esc(m.id)}__name" value="${esc(m.name)}" required></label>
+      <label class="field"><span class="lbl">${tx('ধরন','Type')}</span>
+        <select name="m__${esc(m.id)}__type" style="width:100%">${PAY_METHOD_TYPES.map(t=>`<option value="${t[0]}" ${m.type===t[0]?'selected':''}>${esc(t[1])}</option>`).join('')}</select></label>
+      <label class="field"><span class="lbl">${tx('নম্বর / অ্যাকাউন্ট','Number / account')}</span>
+        <input name="m__${esc(m.id)}__account" value="${esc(m.account||'')}"></label>
+      <label class="field"><span class="lbl">${tx('অ্যাকাউন্টের নাম','Account holder name')}</span>
+        <input name="m__${esc(m.id)}__accountName" value="${esc(m.accountName||'')}"></label>
+    </div>
+    <label class="field"><span class="lbl">${tx('নির্দেশনা','Instructions')}</span>
+      <textarea name="m__${esc(m.id)}__instructions" rows="2">${esc(m.instructions||'')}</textarea></label>
+    <div class="row">
+      ${m.qrMediaId?mediaImg(m.qrMediaId,'up-prev'):''}
+      <label class="btn sm">${tx('QR ছবি আপলোড করুন','Upload QR image')}<input type="file" accept="image/*" hidden data-upload="payqr" data-id="${esc(m.id)}"></label>
+      ${m.qrMediaId?`<button type="button" class="btn sm danger" data-act="payqrdel" data-id="${esc(m.id)}">${tx('QR মুছুন','Remove QR')}</button>`:''}
+      <div class="grow"></div>
+      <label class="chk"><input type="checkbox" name="m__${esc(m.id)}__enabled" ${m.enabled?'checked':''}> ${tx('চালু রাখুন','Enabled')}</label>
+    </div>
+  </div>`;
+}
+function paymentsAdmin(){
+  const list=(S.payments||[]).slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.createdAt-a.createdAt);
+  const pend=pendingPayments().length;
+  shell('payments',tx('পেমেন্ট যাচাই','Payment review'),`
+  <div class="page-h"><div><h2>${tx('পেমেন্ট যাচাই','Payment review')}</h2>
+    <p class="muted small">${pend?N(pend)+' '+tx('টি পেমেন্ট যাচাইয়ের অপেক্ষায়','payments waiting to be checked'):tx('যাচাইয়ের অপেক্ষায় কোনো পেমেন্ট নেই।','No payments waiting.')}</p></div></div>
+  ${list.length?`<div class="stack" style="margin-bottom:16px">${list.map(x=>{
+    const u=S.users.find(y=>y.id===x.ownerId)||{name:x.ownerName||'-',email:x.ownerEmail||'',mobile:''};
+    const st=PAY_STATUS[x.status]||PAY_STATUS.pending;
+    return `<div class="card stack">
+      <div class="row"><b class="grow">${esc(u.name)} <span class="muted small">· ${esc(u.email||'')}</span></b>
+        <span class="pill ${st.c}">${tx(st.bn,st.en)}</span></div>
+      <div class="small">${esc(x.planName||x.planId)} · <b>৳${N(x.amount)}</b> · ${esc(x.methodName||'')} · ${fmtTime(x.createdAt)}</div>
+      <dl class="dl">
+        <dt>${tx('ট্রানজেকশন আইডি','Transaction ID')}</dt><dd><b>${esc(x.trxId)}</b></dd>
+        <dt>${tx('পাঠিয়েছেন','Sender')}</dt><dd>${esc(x.senderName)} · ${esc(x.senderAccount)}</dd>
+        ${x.note?`<dt>${tx('নোট','Note')}</dt><dd>${esc(x.note)}</dd>`:''}
+        ${x.status==='rejected'&&x.rejectReason?`<dt>${tx('কারণ','Reason')}</dt><dd>${esc(x.rejectReason)}</dd>`:''}
+      </dl>
+      <div class="row">
+        ${u.id?`<a class="btn sm" href="/admin/customer/${u.id}">${tx('গ্রাহক দেখুন','View customer')}</a>`:''}
+        ${waBtn(u)}
+        <div class="grow"></div>
+        ${x.status==='pending'?`<button class="btn sm danger" data-act="payreject" data-id="${x.id}">${tx('গ্রহণ করবেন না','Reject')}</button>
+        <button class="btn sm primary" data-act="payapprove" data-id="${x.id}">${ic('check')}${tx('অনুমোদন দিন','Approve')}</button>`:''}
+      </div></div>`;}).join('')}</div>`
+    :`<div class="card center muted" style="padding:26px;margin-bottom:16px"><p>${tx('এখনো কোনো পেমেন্ট আসেনি।','No payments yet.')}</p></div>`}
+  <div class="page-h"><div><h2>${tx('পেমেন্টের মাধ্যম','Payment methods')}</h2>
+    <p class="muted small">${tx('bKash, Nagad, Rocket, ব্যাংক অ্যাকাউন্ট, Bangla QR, Personal QR, যেভাবে টাকা নিতে চান সাজিয়ে রাখুন। চালু করলেই পেমেন্ট পেজে দেখা যাবে।','Set up bKash, Nagad, Rocket, bank account, Bangla QR or Personal QR, however you want to be paid. Switch one on and it shows on the payment page.')}</p></div></div>
+  <form class="stack" data-form="paymethods" novalidate style="margin-bottom:14px">
+    ${payMethods().map(payMethodFieldsHTML).join('')}
+    <p class="err" data-err></p>
+    <div class="row"><div class="grow"></div><button class="btn primary">${tx('সব মাধ্যম সেভ করুন','Save all methods')}</button></div>
+  </form>
+  <form class="card stack" data-form="paymethodadd" novalidate>
+    <h3>${tx('নতুন মাধ্যম যোগ করুন','Add a payment method')}</h3>
+    <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px">
+      <label class="field"><span class="lbl">${tx('নাম *','Name *')}</span><input name="name" required placeholder="bKash Personal"></label>
+      <label class="field"><span class="lbl">${tx('ধরন','Type')}</span>
+        <select name="type" style="width:100%">${PAY_METHOD_TYPES.map(t=>`<option value="${t[0]}">${esc(t[1])}</option>`).join('')}</select></label>
+      <label class="field"><span class="lbl">${tx('নম্বর / অ্যাকাউন্ট','Number / account')}</span><input name="account"></label>
+      <label class="field"><span class="lbl">${tx('অ্যাকাউন্টের নাম','Account holder name')}</span><input name="accountName"></label>
+    </div>
+    <label class="field"><span class="lbl">${tx('নির্দেশনা','Instructions')}</span><textarea name="instructions" rows="2"></textarea></label>
+    <label class="chk"><input type="checkbox" name="enabled" checked> ${tx('চালু রাখুন','Enabled')}</label>
+    <p class="err" data-err></p>
+    <button class="btn primary">${ic('plus')}${tx('মাধ্যম যোগ করুন','Add method')}</button>
+  </form>`);
 }
 function plansView(){
   const cs=customers().filter(u=>u.status==='active');
@@ -3190,7 +3406,7 @@ const AUDIT_BN={'approved':'অনুমোদন দিয়ে দেওয�
  'manual password set':'নিজে নতুন পাসওয়ার্ড বসানো হয়েছে','plans updated':'প্ল্যান আপডেট করা হয়েছে',
  'site settings updated':'সাইট সেটিংস আপডেট করা হয়েছে','site logo updated':'সাইট লোগো আপডেট করা হয়েছে',
  'site logo removed':'সাইট লোগো মোছা হয়েছে','templates seeded':'রেডি টেমপ্লেট যোগ করা হয়েছে',
- 'super admin created':'সুপার অ্যাডমিন তৈরি করা হয়েছে'};
+ 'super admin created':'সুপার অ্যাডমিন তৈরি করা হয়েছে','payment methods updated':'পেমেন্টের মাধ্যম আপডেট করা হয়েছে'};
 function auditLabel(what){
   if(UL!=='bn') return what;
   if(AUDIT_BN[what]) return AUDIT_BN[what];
@@ -3203,7 +3419,11 @@ function auditLabel(what){
     ['notification sent: ','নোটিফিকেশন পাঠানো হয়েছে: '],
     ['notification edited: ','নোটিফিকেশন এডিট: '],['notification deleted: ','নোটিফিকেশন মোছা হয়েছে: '],
     ['problem reported: ','সমস্যা রিপোর্ট: '],['report updated: ','রিপোর্ট আপডেট: '],
-    ['report deleted: ','রিপোর্ট মোছা হয়েছে: ']];
+    ['report deleted: ','রিপোর্ট মোছা হয়েছে: '],
+    ['payment submitted: ','পেমেন্টের তথ্য এসেছে: '],['payment approved: ','পেমেন্ট অনুমোদন: '],
+    ['payment rejected: ','পেমেন্ট গ্রহণ করা হয়নি: '],['payment method added: ','নতুন পেমেন্ট মাধ্যম: '],
+    ['payment method deleted: ','পেমেন্ট মাধ্যম মোছা হয়েছে: '],
+    ['payment QR updated: ','পেমেন্ট QR আপডেট: '],['payment QR removed: ','পেমেন্ট QR মোছা হয়েছে: ']];
   for(const [en,bn] of pre) if(what.startsWith(en)) return bn+what.slice(en.length);
   return what;
 }
@@ -3233,8 +3453,8 @@ const ACT={
   bell(){go(isSuper(me())?'/admin/notifications':'/app/notifications');},
   async logout(){
     try{await FB.auth.signOut();}catch(e){}
-    const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,st2=S.seedTemplatesV2;
-    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;S.session=null;
+    const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,st2=S.seedTemplatesV2,pm=S.paymentMethods;
+    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;S.paymentMethods=pm;S.session=null;
     snapshotSynced();go('/');route();
   },
   async google(){
@@ -3409,6 +3629,8 @@ const ACT={
   },
   approve(el){
     const u=flipUser(el.dataset.id);if(!u) return;
+    if(planOf(u).price>0&&!(latestPayment(u)&&latestPayment(u).status==='approved'))
+      return toast(tx('আগে পেমেন্ট যাচাই করে অনুমোদন দিন','Check and approve the payment first'));
     u.status='active';u.approvedAt=Date.now();u.rejectReason='';S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=true;});
     audit('approved',u.id);save();route();
     showPopup({icon:'✓',title:tx('অনুমোদন দিয়ে দেওয়া হয়েছে','Approved'),
@@ -3441,6 +3663,46 @@ const ACT={
       showPopup({icon:'✉',title:tx('রিসেট লিংক পাঠানো হয়েছে','Reset link sent'),
         body:tx(`${u.name}-এর ইমেইলে (${u.email}) পাসওয়ার্ড বদলানোর লিংক পাঠানো হয়েছে।`,`A password reset link was sent to ${u.name} (${u.email}).`)});
     }catch(e){toast(authError(e));}
+  },
+  async payapprove(el){
+    if(!isSuper(me())) return;
+    const x=(S.payments||[]).find(y=>y.id===el.dataset.id);if(!x||x.status!=='pending') return;
+    const u=flipUser(x.ownerId);
+    if(!await confirmDialog({icon:'✓',title:tx('পেমেন্ট অনুমোদন দেবেন?','Approve this payment?'),
+      body:tx(`${u?u.name:''} ${x.planName||''} প্ল্যান পেয়ে যাবেন, ড্যাশবোর্ডও খুলে যাবে।`,`${u?u.name:''} gets the ${x.planName||''} plan and dashboard access.`),
+      ok:tx('অনুমোদন দিন','Approve')})) return;
+    x.status='approved';x.reviewedAt=Date.now();x.reviewedBy=me().id;x.rejectReason='';
+    if(u){u.plan=(S.plans&&S.plans[x.planId])?x.planId:u.plan;u.status='active';u.approvedAt=Date.now();u.rejectReason='';
+      S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=true;});}
+    audit('payment approved: '+(x.planName||x.planId)+' ৳'+x.amount,x.ownerId);save();route();
+    showPopup({icon:'✓',title:tx('পেমেন্ট অনুমোদন হয়ে গেছে','Payment approved'),
+      body:tx(`${u?u.name:''} এখন ড্যাশবোর্ড ব্যবহার করতে পারবেন। WhatsApp-এ খবরটা জানিয়ে দিতে পারেন।`,`${u?u.name:''} can now use the dashboard. You can let them know on WhatsApp.`)});
+  },
+  async payreject(el){
+    if(!isSuper(me())) return;
+    const x=(S.payments||[]).find(y=>y.id===el.dataset.id);if(!x||x.status!=='pending') return;
+    const reason=await promptDialog({title:tx('পেমেন্ট গ্রহণ করবেন না','Reject this payment'),
+      body:tx('কেন গ্রহণ করছেন না লিখুন। গ্রাহক এই লেখাটা দেখতে পাবেন, আবার তথ্য পাঠাতে পারবেন।','Write why. The customer will see this and can send the details again.'),
+      placeholder:tx('কারণ, যেমন: ট্রানজেকশন আইডি মিলছে না','Reason, e.g. transaction ID does not match'),ok:tx('গ্রহণ করবেন না','Reject')});
+    if(reason===null) return;
+    x.status='rejected';x.rejectReason=reason.trim();x.reviewedAt=Date.now();x.reviewedBy=me().id;
+    audit('payment rejected: '+(x.planName||x.planId),x.ownerId);save();route();
+    showPopup({icon:'✉',title:tx('পেমেন্ট গ্রহণ করা হয়নি','Payment not accepted'),
+      body:tx('গ্রাহক কারণটা দেখে আবার পেমেন্টের তথ্য পাঠাতে পারবেন।','The customer can see the reason and send the details again.')});
+  },
+  async paymethoddel(el){
+    if(!isSuper(me())) return;
+    const m=payMethods().find(y=>y.id===el.dataset.id);if(!m) return;
+    if(!await confirmDialog({icon:'🗑',danger:true,title:tx('মাধ্যমটি মুছবেন?','Delete this method?'),
+      body:tx(`"${m.name}" পেমেন্ট পেজ থেকে সরে যাবে।`,`"${m.name}" will leave the payment page.`),
+      ok:tx('মুছে ফেলুন','Delete')})) return;
+    S.paymentMethods=payMethods().filter(y=>y.id!==m.id);
+    audit('payment method deleted: '+m.name);save();route();
+  },
+  payqrdel(el){
+    if(!isSuper(me())) return;
+    const m=payMethods().find(y=>y.id===el.dataset.id);if(!m) return;
+    m.qrMediaId='';audit('payment QR removed: '+m.name);save();route();
   },
   async plandel(el){
     if(!isSuper(me())) return;
@@ -3635,6 +3897,11 @@ document.addEventListener('change',async e=>{
         const u=me();if(!u) return;
         u.photoMediaId=await uploadMedia(file,'profile',false);
         save();route();
+      }else if(kind==='payqr'){
+        if(!isSuper(me())) return;
+        const m=payMethods().find(y=>y.id===t.dataset.id);if(!m) return;
+        m.qrMediaId=await uploadMedia(file,'qr',true);
+        audit('payment QR updated: '+m.name);save();route();
       }else if(kind==='siteLogo'){
         S.site.logoMediaId=await uploadMedia(file,'logo',true);
         audit('site logo updated');save();route();
@@ -3707,7 +3974,7 @@ document.addEventListener('submit',async e=>{
       const batch=FB.db.batch();
       batch.set(FB.db.collection('users').doc(uid2),cleanDoc(master));
       batch.set(FB.db.collection('settings').doc('site'),
-        cleanDoc({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,seedTemplatesV2:true,seedPlansV2:true,setupDone:true,masterUid:uid2}));
+        cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],defaultPlanId:S.defaultPlanId,seedTemplatesV2:true,seedPlansV2:true,setupDone:true,masterUid:uid2}));
       seedTemplates().forEach(tpl=>{
         batch.set(FB.db.collection('templates').doc(tpl.id),cleanDoc(tpl));
       });
@@ -3741,15 +4008,17 @@ document.addEventListener('submit',async e=>{
       }
       const x={id:authUser.uid,role:'customer',name:d.name.trim(),email:(authUser.email||d.email).trim(),
         mobile:d.mobile.trim(),orgType:d.orgType||'individual',org:(d.org||'').trim(),district:d.district,division:d.division||divisionOfDistrict(d.district),
-        purpose:d.purpose.trim(),status:'pending',plan:defaultPlanId(),prefs:{pal:0,lang:'bn'},
+        purpose:d.purpose.trim(),status:'pending',plan:(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId(),prefs:{pal:0,lang:'bn'},
         createdAt:Date.now(),lastLoginAt:Date.now()};
       await FB.db.collection('users').doc(x.id).set(cleanDoc(x));
       S.users=[x];S.session=x.id;
       snapshotSynced();
       audit('registered: '+x.email,x.id);save();
       go('/app');
+      const xp=planOf(x);
       showPopup({icon:'👋',title:tx('স্বাগতম, ','Welcome, ')+x.name+'!',
-        body:tx('নিবন্ধন জমা হয়ে গেছে। অ্যাডমিন অনুমোদন দিলেই সার্ভে বানাতে পারবেন।','Your registration is in. Once an admin approves it, you can start making surveys.')});
+        body:xp.price>0?tx('নিবন্ধন হয়ে গেছে। এবার '+xp.name+' প্ল্যানের পেমেন্টের তথ্য দিন, যাচাই শেষে ড্যাশবোর্ড খুলবে।','You are registered. Now send your '+xp.name+' payment details and your dashboard opens once we check them.')
+          :tx('নিবন্ধন জমা হয়ে গেছে। অ্যাডমিন অনুমোদন দিলেই সার্ভে বানাতে পারবেন।','Your registration is in. Once an admin approves it, you can start making surveys.')});
       return;
     }catch(ex){console.error('register',ex);return formError(f,authError(ex));}
   }
@@ -3923,6 +4192,55 @@ document.addEventListener('submit',async e=>{
       body:tx(`\"${r.title}\" রিপোর্টের অবস্থা এখন: ${REPORT_STATUS[r.status].bn}।`,
               `"${r.title}" is now: ${REPORT_STATUS[r.status].en}.`)});
   }
+  else if(kind==='paysubmit'){
+    const pl=(S.plans&&S.plans[d.planId])?Object.assign({id:d.planId},S.plans[d.planId]):null;
+    const m=enabledPayMethods().find(y=>y.id===d.methodId);
+    if(!pl||pl.price<=0) return formError(f,tx('একটা প্ল্যান বেছে নিন','Pick a plan'));
+    if(!m) return formError(f,tx('কীভাবে পেমেন্ট করেছেন বেছে নিন','Pick how you paid'));
+    const amount=Math.round(+d.amount||0);
+    if(amount<1) return formError(f,tx('কত টাকা পাঠিয়েছেন লিখুন','Write how much you sent'));
+    if(!String(d.trxId||'').trim()) return formError(f,tx('ট্রানজেকশন আইডিটা লিখুন','Write the transaction ID'));
+    if(!String(d.senderName||'').trim()) return formError(f,tx('যে নাম থেকে পাঠিয়েছেন লিখুন','Write the sender name'));
+    if(!String(d.senderAccount||'').trim()) return formError(f,tx('যে নম্বর বা অ্যাকাউন্ট থেকে পাঠিয়েছেন লিখুন','Write the sender phone or account'));
+    const x={id:uid(),ownerId:u.id,ownerName:u.name,ownerEmail:u.email,
+      planId:pl.id,planName:pl.name,amount,methodId:m.id,methodName:m.name,methodType:m.type||'',
+      trxId:String(d.trxId).trim(),senderName:String(d.senderName).trim(),
+      senderAccount:String(d.senderAccount).trim(),note:String(d.note||'').trim(),
+      status:'pending',rejectReason:'',createdAt:Date.now(),reviewedAt:0,reviewedBy:''};
+    S.payments=[...(S.payments||[]),x];
+    audit('payment submitted: '+pl.name+' ৳'+amount,u.id);save();route();
+    showPopup({icon:'✓',title:tx('পেমেন্টের তথ্য পেয়ে গেছি','We have your payment details'),
+      body:tx('যাচাই শেষ হলেই ড্যাশবোর্ড খুলে যাবে। অবস্থা এই পেজেই দেখতে পারবেন।','Your dashboard opens once the check is done. You can follow the status on this page.')});
+  }
+  else if(kind==='paymethods'){
+    if(!isSuper(u)) return;
+    for(const m of payMethods()){
+      if(!String(d['m__'+m.id+'__name']||'').trim())
+        return formError(f,tx('প্রতিটা মাধ্যমের একটা নাম দিন','Give every method a name'));
+    }
+    payMethods().forEach(m=>{
+      m.name=String(d['m__'+m.id+'__name']).trim();
+      m.type=d['m__'+m.id+'__type']||m.type||'other';
+      m.account=String(d['m__'+m.id+'__account']||'').trim();
+      m.accountName=String(d['m__'+m.id+'__accountName']||'').trim();
+      m.instructions=String(d['m__'+m.id+'__instructions']||'').trim();
+      m.enabled=!!f.querySelector(`[name="m__${m.id}__enabled"]`)?.checked;
+    });
+    audit('payment methods updated');save();route();
+    showPopup({icon:'✓',title:tx('পেমেন্টের মাধ্যম সেভ হয়েছে','Payment methods saved'),
+      body:tx('চালু করা মাধ্যমগুলো পেমেন্ট পেজে দেখা যাবে।','The methods you switched on now show on the payment page.')});
+  }
+  else if(kind==='paymethodadd'){
+    if(!isSuper(u)) return;
+    const name=String(d.name||'').trim();
+    if(!name) return formError(f,tx('মাধ্যমের নাম লিখুন','Write a name for the method'));
+    S.paymentMethods=[...payMethods(),{id:'pm'+uid(),name,type:d.type||'other',
+      account:String(d.account||'').trim(),accountName:String(d.accountName||'').trim(),
+      instructions:String(d.instructions||'').trim(),enabled:!!f.querySelector('[name=enabled]')?.checked,qrMediaId:''}];
+    audit('payment method added: '+name);save();route();
+    showPopup({icon:'✓',title:tx('নতুন মাধ্যম যোগ হয়ে গেছে','New method added'),
+      body:tx(`"${name}" যোগ হয়েছে। QR ছবি দিতে চাইলে ওপরের তালিকা থেকে আপলোড করুন।`,`"${name}" was added. Upload a QR image from the list above if you want one.`)});
+  }
   else if(kind==='tpl'){
     const rows=$$('.trow',f);
     const qs=rows.map(r=>({type:$('[name=qt]',r).value,text:$('[name=qx]',r).value.trim(),required:$('[name=qr]',r).checked,
@@ -3953,6 +4271,7 @@ function routeSuper(b,c,d){
   if(b==='customers') return customersView();
   if(b==='customer'&&c) return customerDetail(c);
   if(b==='approvals') return approvalsView();
+  if(b==='payments') return paymentsAdmin();
   if(b==='surveys') return allSurveysView();
   if(b==='templates') return c?templateEditor(c):templatesAdmin();
   if(b==='plans') return plansView();
@@ -4005,6 +4324,7 @@ function route(){
   if(a==='templates') return publicTemplates();
   if(a==='features') return featuresView();
   if(a==='pricing') return pricingView();
+  if(a==='payment') return paymentView();
   if(!FB.booted&&(a==='admin'||a==='app')) return loadingView();
   if(FB.booted&&!FB.setupDone) return setupView();
   const u=me();
@@ -4135,8 +4455,8 @@ function route(){
         }else{
           S.session=null;
           if(!firstAuth){
-            const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,st2=S.seedTemplatesV2;
-            S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;
+            const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,st2=S.seedTemplatesV2,pm=S.paymentMethods;
+            S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;S.paymentMethods=pm;
             snapshotSynced();
           }
         }
@@ -4150,7 +4470,7 @@ function route(){
           if(user&&me()&&['login','forgot','register'].includes(a))
             go(isSuper(me())?'/admin':'/app',true);
           else if(user&&!me()&&FB.noProfile&&FB.setupDone&&a!=='register'&&
-                  !['s','thanks','privacy','terms','templates','features','pricing',''].includes(a))
+                  !['s','thanks','privacy','terms','templates','features','pricing','payment',''].includes(a))
             go('/register',true);
           else route();
         }

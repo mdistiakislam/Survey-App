@@ -21,6 +21,12 @@ rules_version = '2';
 //                          readBy holds uids who marked it read
 //   reports/{id}           customer problem reports with optional
 //                          screenshot media id, status and admin reply
+//   payments/{id}          manual payment proof for a paid plan:
+//                          ownerId, planId, amount, method, trxId,
+//                          sender name/account, status pending /
+//                          approved / rejected with reason
+//   settings/site also holds paymentMethods (bKash, Nagad, Rocket,
+//   bank, Bangla QR, Personal QR) managed by the master
 //
 // Known limits of rules language, handled in the client instead:
 // 1. Survey start and end are stored as strings. Rules cannot parse and
@@ -199,7 +205,9 @@ service cloud.firestore {
         || (signedIn() && userId == safeUid());
 
       // A signed in user creates only their own doc. Normal signup is
-      // customer, pending, free plan, and waits for master approval.
+      // customer and pending on the plan they picked (free or paid);
+      // pending means no dashboard until the master approves, and for
+      // a paid plan that approval comes after payment review.
       // Super plus active is allowed only in the first run setup batch,
       // proven by settings/site appearing in the same batch with this
       // user as masterUid.
@@ -211,7 +219,7 @@ service cloud.firestore {
            && (request.resource.data.get('plan', '') == 'free'
                || (exists(settingsPath())
                    && request.resource.data.get('plan', '')
-                      == get(settingsPath()).data.get('defaultPlanId', 'free'))))
+                        in get(settingsPath()).data.get('plans', {}))))
           ||
           (request.resource.data.get('role', '') == 'super'
            && request.resource.data.get('status', '') == 'active'
@@ -466,6 +474,36 @@ service cloud.firestore {
       allow read: if isMaster() || isOwnerOf(resource.data);
 
       // Only the master changes status/reply or deletes a report.
+      allow update, delete: if isMaster();
+    }
+
+    // ---------- Payments ----------
+
+    match /payments/{paymentId} {
+      // A signed in customer submits only their own payment proof,
+      // always starting as pending with no review fields filled.
+      // Resubmitting after a rejection creates a new doc, so the
+      // history stays and nobody can edit a reviewed payment.
+      allow create: if signedIn()
+        && request.resource.data.get('ownerId', '') == safeUid()
+        && request.resource.data.get('status', '') == 'pending'
+        && request.resource.data.get('planId', '') is string
+        && request.resource.data.get('planId', '').size() > 0
+        && request.resource.data.get('amount', 0) is number
+        && request.resource.data.get('amount', 0) > 0
+        && request.resource.data.get('trxId', '') is string
+        && request.resource.data.get('trxId', '').size() > 0
+        && request.resource.data.get('senderName', '') is string
+        && request.resource.data.get('senderName', '').size() > 0
+        && request.resource.data.get('senderAccount', '') is string
+        && request.resource.data.get('senderAccount', '').size() > 0;
+
+      // Owner reads their own payments; master reads all.
+      allow read: if isMaster() || isOwnerOf(resource.data);
+
+      // Only the master approves, rejects or deletes a payment.
+      // Approving also updates the users doc (plan + active), which
+      // the master update rule on users already allows.
       allow update, delete: if isMaster();
     }
 

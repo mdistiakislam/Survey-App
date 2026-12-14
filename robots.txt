@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /app
+
+Sitemap: https://xn--e6bfxy1c8a.xn--45bl4db.xn--54b7fta0cc/sitemap.xml

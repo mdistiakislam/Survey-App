@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="মতামত: বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠিয়ে মতামত নিন, রিপোর্ট দেখুন নিজে নিজেই তৈরি।">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://সার্ভে.পাতা.বাংলা/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="মতামত · Motamot">
+<meta property="og:locale" content="bn_BD">
+<meta property="og:title" content="মতামত · বাংলায় সহজ সার্ভে">
+<meta property="og:description" content="বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠিয়ে মতামত নিন, চার্ট আর সহজ সারাংশসহ রিপোর্ট দেখুন।">
+<meta property="og:url" content="https://সার্ভে.পাতা.বাংলা/">
+<meta property="og:image" content="https://সার্ভে.পাতা.বাংলা/og.svg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="মতামত · বাংলায় সহজ সার্ভে">
+<meta name="twitter:description" content="বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠিয়ে মতামত নিন, রিপোর্ট দেখুন নিজে নিজেই তৈরি।">
+<meta name="twitter:image" content="https://সার্ভে.পাতা.বাংলা/og.svg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"মতামত (Motamot)","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://সার্ভে.পাতা.বাংলা/","inLanguage":["bn","en"],"description":"বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠিয়ে মতামত নিন, রিপোর্ট দেখুন নিজে নিজেই তৈরি।","offers":{"@type":"Offer","price":"0","priceCurrency":"BDT"}}</script>
 <title>মতামত · Motamot</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -164,9 +178,27 @@ a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .pub-top .brand .logo img{border-radius:9px}
 .pub-top .brand{min-width:0;flex:none}
 .pub-top .brand span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pub-nav{display:flex;gap:14px;margin:0 8px 0 0;font-size:13.5px;white-space:nowrap}
-.pub-nav a:hover{color:var(--p)}
-.pub-nav a{text-decoration:none;color:var(--mut)}
+.pub-nav{display:flex;gap:4px;margin:0 8px 0 0;font-size:13.5px;white-space:nowrap;align-items:center}
+.pub-nav a,.pub-nav .nav-dd-btn{text-decoration:none;color:var(--mut);padding:7px 9px;border-radius:8px;display:inline-flex;align-items:center;gap:4px;background:none;border:0;font:inherit;cursor:pointer}
+.pub-nav a:hover,.pub-nav .nav-dd-btn:hover{color:var(--p);background:var(--bg)}
+.pub-nav .nav-dd-btn .ic{width:14px;height:14px;transition:transform .18s}
+.nav-dd{position:relative}
+.nav-dd-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -18px rgba(16,20,40,.35);padding:6px;display:none;flex-direction:column;z-index:40}
+.nav-dd-menu a{display:flex;padding:9px 11px;border-radius:8px;color:var(--tx)}
+.nav-dd:hover .nav-dd-menu,.nav-dd:focus-within .nav-dd-menu,.nav-dd.open .nav-dd-menu{display:flex}
+.nav-dd.open .nav-dd-btn .ic{transform:rotate(180deg)}
+.pub-menu-btn{display:none}
+.wa-float{position:fixed;right:16px;bottom:16px;z-index:45;display:inline-flex;align-items:center;gap:8px;background:#128C4B;color:#fff;text-decoration:none;font-weight:700;font-size:13.5px;padding:11px 16px;border-radius:99px;box-shadow:0 14px 30px -12px rgba(18,140,75,.65)}
+.wa-float .ic{width:19px;height:19px}
+.wa-float:hover{background:#0E7A40}
+.sample-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:stretch}
+@media(max-width:760px){.sample-grid{grid-template-columns:1fr}}
+.sample-bar{display:grid;grid-template-columns:110px 1fr 44px;gap:10px;align-items:center;margin:10px 0;font-size:13px}
+.sample-bar .bar{height:10px}
+.use-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--p) 12%,var(--card));color:var(--p)}
+.use-ico .ic{width:22px;height:22px}
+.notfound{max-width:560px;margin:48px auto;text-align:center;padding:38px 26px}
+.notfound .nf-code{font-size:64px;font-weight:800;line-height:1;background:linear-gradient(135deg,var(--p),var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
 .pub-main{min-height:calc(100vh - 140px)}
 .pub-foot{border-top:1px solid var(--line);padding:38px 0 20px;color:var(--mut);font-size:13.5px;background:var(--card);margin-top:24px}
 .foot-grid{display:grid;grid-template-columns:1.9fr 1fr 1fr;gap:36px;align-items:start}
@@ -196,42 +228,46 @@ a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 @keyframes hfloat{from{transform:translateY(0)}to{transform:translateY(-5px)}}
 .mock .opt{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:13px}
 .mock .opt.on{border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
-/* hero: three lightweight looping scenes, transform/opacity only */
-.hanim{position:relative;z-index:1;min-height:300px}
-.hscene{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;opacity:0;animation:hscene 15s cubic-bezier(.22,.61,.36,1) infinite;pointer-events:none}
+/* hero: four lightweight looping scenes, transform/opacity only */
+.hanim{position:relative;z-index:1;min-height:330px}
+.hscene{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;opacity:0;animation:hscene 20s cubic-bezier(.22,.61,.36,1) infinite;pointer-events:none}
 .hscene.s1{opacity:1}
 .hscene.s2{animation-delay:5s}
 .hscene.s3{animation-delay:10s}
-@keyframes hscene{0%{opacity:0;transform:translateY(10px) scale(.985)}3%,30%{opacity:1;transform:none}33.33%,100%{opacity:0;transform:translateY(-7px) scale(.99)}}
+.hscene.s4{animation-delay:15s}
+@keyframes hscene{0%{opacity:0;transform:translateY(10px) scale(.985)}2.5%,22%{opacity:1;transform:none}25%,100%{opacity:0;transform:translateY(-7px) scale(.99)}}
 .hscene h3{font-size:15.5px;letter-spacing:.1px;display:flex;align-items:center;gap:9px}.hscene h3::before{content:"";width:20px;height:5px;flex:none;border-radius:99px;background:linear-gradient(90deg,var(--p),var(--a))}
-.hstep{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);border-radius:13px;padding:8px 11px;font-size:13.5px;font-weight:600;box-shadow:0 4px 14px -10px rgba(22,26,46,.35);opacity:.38;animation:hstep 15s cubic-bezier(.22,.61,.36,1) infinite}
+.hstep{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);border-radius:13px;padding:8px 11px;font-size:13.5px;font-weight:600;box-shadow:0 4px 14px -10px rgba(22,26,46,.35);opacity:.38;animation:hstep 20s cubic-bezier(.22,.61,.36,1) infinite}
 .hstep .hn{width:25px;height:25px;flex:none;border-radius:9px;background:linear-gradient(135deg,var(--p),var(--a));color:#fff;box-shadow:0 6px 14px -7px rgba(109,74,255,.8);display:grid;place-items:center;font-size:12.5px;font-weight:700}
-.hstep:nth-child(2){animation-delay:0s}.hstep:nth-child(3){animation-delay:1.1s}.hstep:nth-child(4){animation-delay:2.2s}.hstep:nth-child(5){animation-delay:3.3s}
-@keyframes hstep{0%,2%{opacity:.38;transform:none}6%,26%{opacity:1;transform:translateX(5px) scale(1.012)}32%,100%{opacity:.38;transform:none}}
-.hfield{border:1px solid var(--line);background:var(--bg);border-radius:12px;box-shadow:0 4px 14px -11px rgba(22,26,46,.35);padding:8px 11px;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;opacity:0;animation:hfield 15s cubic-bezier(.22,.61,.36,1) infinite}
+.hstep:nth-child(2){animation-delay:0s}.hstep:nth-child(3){animation-delay:.85s}.hstep:nth-child(4){animation-delay:1.7s}.hstep:nth-child(5){animation-delay:2.55s}.hstep:nth-child(6){animation-delay:3.4s}
+@keyframes hstep{0%,1.5%{opacity:.38;transform:none}4.5%,20%{opacity:1;transform:translateX(5px) scale(1.012)}24%,100%{opacity:.38;transform:none}}
+.hfield{border:1px solid var(--line);background:var(--bg);border-radius:12px;box-shadow:0 4px 14px -11px rgba(22,26,46,.35);padding:8px 11px;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;opacity:0;animation:hfield 20s cubic-bezier(.22,.61,.36,1) infinite}
 .hfield b{color:var(--tx);font-weight:600}
 .hfield.f1{animation-delay:5.4s}.hfield.f2{animation-delay:6.2s}
-@keyframes hfield{0%,2%{opacity:0;transform:translateY(6px)}6%,26%{opacity:1;transform:none}32%,100%{opacity:0}}
-.hdone{display:flex;align-items:center;gap:8px;font-weight:700;color:#059669;font-size:13.5px;opacity:0;animation:hfield 15s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:7.2s}
-.hlogin{align-self:flex-start;opacity:0;animation:hfield 15s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:10.4s}
+@keyframes hfield{0%,1.5%{opacity:0;transform:translateY(6px)}4.5%,20%{opacity:1;transform:none}24%,100%{opacity:0}}
+.hdone{display:flex;align-items:center;gap:8px;font-weight:700;color:#059669;font-size:13.5px;opacity:0;animation:hfield 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:7.2s}
+.hlogin{align-self:flex-start;opacity:0;animation:hfield 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:10.4s}
+.hscene.s4 .hfield.f1{animation-delay:15.4s}.hscene.s4 .hfield.f2{animation-delay:16.2s}
+.hscene.s4 .hdone{animation-delay:17s}
 .hdash{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.hdash .hd{border:1px solid var(--line);background:var(--bg);border-radius:13px;box-shadow:0 6px 16px -12px rgba(22,26,46,.4);padding:9px;font-size:12px;color:var(--mut);opacity:0;animation:hfield 15s cubic-bezier(.22,.61,.36,1) infinite}
+.hdash .hd{border:1px solid var(--line);background:var(--bg);border-radius:13px;box-shadow:0 6px 16px -12px rgba(22,26,46,.4);padding:9px;font-size:12px;color:var(--mut);opacity:0;animation:hfield 20s cubic-bezier(.22,.61,.36,1) infinite}
 .hdash .hd b{display:block;font-size:17px;color:var(--tx)}
 .hdash .hd:nth-child(1){animation-delay:11.2s}.hdash .hd:nth-child(2){animation-delay:11.6s}.hdash .hd:nth-child(3){animation-delay:12s}
 .hbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
-.hbar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--a));box-shadow:0 3px 10px -3px rgba(109,74,255,.7);border-radius:99px;transform-origin:left;transform:scaleX(0);animation:hbar 15s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:12.4s}
-@keyframes hbar{0%,2%{transform:scaleX(0)}14%,26%{transform:scaleX(.72)}32%,100%{transform:scaleX(0)}}
+.hbar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--a));box-shadow:0 3px 10px -3px rgba(109,74,255,.7);border-radius:99px;transform-origin:left;transform:scaleX(0);animation:hbar 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:12.4s}
+@keyframes hbar{0%,1.5%{transform:scaleX(0)}10%,20%{transform:scaleX(.72)}24%,100%{transform:scaleX(0)}}
 .hdots{position:relative;z-index:1;display:flex;gap:9px;justify-content:center;margin-top:4px}
-.hdots i{width:7px;height:7px;border-radius:99px;background:var(--line);transform-origin:center;animation:hdot 15s cubic-bezier(.22,.61,.36,1) infinite}
-.hdots i:nth-child(2){animation-delay:5s}.hdots i:nth-child(3){animation-delay:10s}
-@keyframes hdot{0%,3%{background:var(--line);transform:scaleX(1)}6%,30%{background:linear-gradient(90deg,var(--p),var(--a));transform:scaleX(2.7)}33.33%,100%{background:var(--line);transform:scaleX(1)}}
+.hdots i{width:7px;height:7px;border-radius:99px;background:var(--line);transform-origin:center;animation:hdot 20s cubic-bezier(.22,.61,.36,1) infinite}
+.hdots i:nth-child(2){animation-delay:5s}.hdots i:nth-child(3){animation-delay:10s}.hdots i:nth-child(4){animation-delay:15s}
+@keyframes hdot{0%,2%{background:var(--line);transform:scaleX(1)}4.5%,22%{background:linear-gradient(90deg,var(--p),var(--a));transform:scaleX(2.7)}25%,100%{background:var(--line);transform:scaleX(1)}}
 .hicons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
-.hchip{border:1px solid var(--line);background:var(--bg);border-radius:14px;box-shadow:0 8px 18px -14px rgba(22,26,46,.45);padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;font-size:11.5px;font-weight:600;color:var(--mut);line-height:1.25;opacity:0;animation:hchip 15s cubic-bezier(.22,.61,.36,1) infinite}
+.hchip{border:1px solid var(--line);background:var(--bg);border-radius:14px;box-shadow:0 8px 18px -14px rgba(22,26,46,.45);padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;font-size:11.5px;font-weight:600;color:var(--mut);line-height:1.25;opacity:0;animation:hchip 20s cubic-bezier(.22,.61,.36,1) infinite}
 .hchip .ic{width:22px;height:22px;color:var(--p);filter:drop-shadow(0 4px 7px rgba(109,74,255,.35))}
 .hscene.s1 .hchip:nth-child(1){animation-delay:.3s}.hscene.s1 .hchip:nth-child(2){animation-delay:.7s}.hscene.s1 .hchip:nth-child(3){animation-delay:1.1s}
 .hscene.s2 .hchip:nth-child(1){animation-delay:5.3s}.hscene.s2 .hchip:nth-child(2){animation-delay:5.7s}.hscene.s2 .hchip:nth-child(3){animation-delay:6.1s}
 .hscene.s3 .hchip:nth-child(1){animation-delay:10.3s}.hscene.s3 .hchip:nth-child(2){animation-delay:10.7s}.hscene.s3 .hchip:nth-child(3){animation-delay:11.1s}
-@keyframes hchip{0%,2%{opacity:0;transform:translateY(8px) scale(.96)}6%,26%{opacity:1;transform:none}32%,100%{opacity:0;transform:translateY(-4px)}}
+.hscene.s4 .hchip:nth-child(1){animation-delay:15.3s}.hscene.s4 .hchip:nth-child(2){animation-delay:15.7s}.hscene.s4 .hchip:nth-child(3){animation-delay:16.1s}
+@keyframes hchip{0%,1.5%{opacity:0;transform:translateY(8px) scale(.96)}4.5%,20%{opacity:1;transform:none}24%,100%{opacity:0;transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.hchip{opacity:1}}
 body.anim-paused .mock,body.anim-paused .hscene,body.anim-paused .hstep,body.anim-paused .hfield,body.anim-paused .hdone,body.anim-paused .hlogin,body.anim-paused .hdash .hd,body.anim-paused .hbar i,body.anim-paused .hdots i,body.anim-paused .hchip{animation-play-state:paused}
 .sec-s{padding:26px 18px}
@@ -355,7 +391,12 @@ body.printing-poster .poster svg{width:70%;max-width:520px;height:auto}
   .kpis{grid-template-columns:repeat(2,1fr)}
   .two{grid-template-columns:1fr}
   .hero{grid-template-columns:1fr;padding:28px 14px 16px}
-  .pub-nav{display:none}
+  .pub-menu-btn{display:inline-flex}
+  .pub-nav{display:none;position:absolute;top:54px;left:0;right:0;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 22px 36px -22px rgba(16,20,40,.4);flex-direction:column;align-items:stretch;gap:2px;padding:10px 14px 14px;margin:0;white-space:normal;z-index:39}
+  .pub-nav.open{display:flex}
+  .pub-nav a,.pub-nav .nav-dd-btn{width:100%;justify-content:space-between;padding:11px 10px;font-size:15px;color:var(--tx)}
+  .nav-dd-menu{position:static;box-shadow:none;border:0;padding:0 0 4px 14px;min-width:0}
+  .wa-float{right:12px;bottom:12px;padding:10px 14px}
   .hide-m{display:none!important}
   .dd{width:220px}
 }
@@ -994,7 +1035,7 @@ const SITE_ORIGIN=(location.hostname==='localhost'||location.hostname==='127.0.0
   ?location.origin:'https://সার্ভে.পাতা.বাংলা';
 const publicUrl=path=>SITE_ORIGIN+(String(path).startsWith('/')?path:'/'+path);
 const appPath=()=>{let p=location.pathname;if(BASE&&p.startsWith(BASE))p=p.slice(BASE.length);return p||'/';};
-const go=(p,replace)=>{const u=urlFor(p);if(location.pathname!==u)history[replace?'replaceState':'pushState']({},'',u);route();};
+const go=(p,replace)=>{const u=urlFor(p);if(location.pathname+location.hash!==u)history[replace?'replaceState':'pushState']({},'',u);route();};
 const withTimeout=(pr,ms)=>Promise.race([Promise.resolve(pr),new Promise(r=>setTimeout(()=>r(null),ms))]);
 const setRoot=h=>{$('#root').innerHTML=h;enhanceSelects($('#root'));
   if(BASE)$$('a[href^="/"]').forEach(a=>{const v=a.getAttribute('href');if(v&&!v.startsWith('//')&&!v.startsWith(BASE+'/')&&v!==BASE)a.setAttribute('href',BASE+v);});
@@ -1130,7 +1171,13 @@ const PAGE_SECTIONS=[
    ['footer.tagline',['ফুটার ট্যাগলাইন','Footer tagline'],'বাংলা সার্ভের সহজ ঠিকানা','Surveys in Bangla, made simple'],
    ['footer.intro',['ফুটারের লেখা','Footer text'],'বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠান, আর উত্তর আসতে আসতেই ফলাফল দেখুন।','Make surveys easily in Bangla, share a link or QR code, and see results as answers come in.',1],
    ['footer.rights',['সর্বস্বত্বের লেখা','Rights line'],'সব অধিকার সংরক্ষিত','All rights reserved'],
-   ['footer.credit',['ক্রেডিটের লেখা','Credit line'],'বানিয়েছেন','Developed by']]],
+    ['footer.credit',['ক্রেডিটের লেখা','Credit line'],'বানিয়েছেন','Developed by'],
+    ['site.approvalTime',['অনুমোদনে কতক্ষণ','Approval time'],'সাধারণত ২৪ ঘণ্টার মধ্যে অনুমোদন হয়ে যায়।','Approval usually happens within 24 hours.',1]]],
+ ['about',['আমাদের সম্পর্কে','About page'],[
+   ['about.chip',['ছোট লেখা','Chip'],'আমাদের সম্পর্কে','About us'],
+   ['about.heading',['শিরোনাম','Heading'],'বাংলায় মতামত নেওয়ার সহজ ঠিকানা','The easy home for surveys in Bangla'],
+   ['about.intro',['ভূমিকা','Intro'],'মতামত বানানো হয়েছে যাতে বাংলাদেশের যেকোনো মানুষ, দোকান, স্কুল বা প্রতিষ্ঠান নিজের ভাষায় সহজে সবার মতামত নিতে পারেন।','Motamot was made so anyone in Bangladesh, a shop, a school or an organisation, can hear people out easily in their own language.',1],
+   ['about.body',['বিস্তারিত লেখা','Main text'],'আগে মতামত নিতে হলে কাগজের ফর্ম, নয়তো বিদেশি টুলের জটিল ইংরেজি। মতামত-এ সার্ভে বানানো, লিংক বা QR পাঠানো, আর চার্টসহ রিপোর্ট দেখা, সবই বাংলায়, মোবাইল থেকেই।\n\nউত্তর দিতে কারও অ্যাকাউন্ট লাগে না। আপনার ডেটা আপনারই, যেকোনো সময় Excel বা PDF-এ নামিয়ে নিতে পারবেন, মুছতে চাইলে সঙ্গে সঙ্গে মুছে যাবে।\n\nকোনো সমস্যায় পড়লে ড্যাশবোর্ড থেকে জানান, কিংবা WhatsApp-এ লিখুন। আমরা নিজেরাই উত্তর দিই।','Collecting opinions used to mean paper forms, or complicated English tools from abroad. With Motamot, making a survey, sending a link or QR code, and reading a report with charts all happen in Bangla, right from your phone.\n\nAnswering needs no account. Your data is yours: download it as Excel or PDF any time, and delete it instantly when you want.\n\nStuck anywhere? Tell us from your dashboard, or write on WhatsApp. We reply ourselves.',1]]],
  ['home',['হোম পেজ','Home page'],[
    ['home.chip',['হিরোর ছোট লেখা','Hero chip'],'বাংলার জন্য তৈরি · ফ্রি দিয়ে শুরু','Made for Bangla · Start free'],
    ['home.heroTitle',['হিরোর শিরোনাম','Hero headline'],'','',1],
@@ -1139,7 +1186,9 @@ const PAGE_SECTIONS=[
    ['home.howTitle',['কীভাবে কাজ করে শিরোনাম','How it works heading'],'কীভাবে কাজ করে','How it works'],
    ['home.featuresTitle',['ফিচার শিরোনাম','Features heading'],'ফিচার','Features'],
    ['home.templatesTitle',['টেমপ্লেট শিরোনাম','Templates heading'],'তৈরি টেমপ্লেট','Ready templates'],
-   ['home.faqTitle',['প্রশ্নোত্তর শিরোনাম','FAQ heading'],'প্রশ্নোত্তর','FAQ'],
+    ['home.sampleTitle',['নমুনা রিপোর্ট শিরোনাম','Sample report heading'],'উত্তর পেলে রিপোর্টটা এমন দেখাবে','This is what your report will look like'],
+    ['home.useTitle',['কার জন্য শিরোনাম','Who it is for heading'],'কার কাজে লাগবে?','Who is it for?'],
+    ['home.faqTitle',['প্রশ্নোত্তর শিরোনাম','FAQ heading'],'প্রশ্নোত্তর','FAQ'],
    ['home.ctaTitle',['নিচের ডাকের শিরোনাম','Bottom call heading'],'আজই শুরু করে ফেলুন','Get started today'],
    ['home.ctaText',['নিচের ডাকের লেখা','Bottom call text'],'নিবন্ধন একদম ফ্রি। অনুমোদন পেলেই প্রথম সার্ভেটা বানাতে পারবেন।','Signing up is free. After approval, you can make your first survey.',1]]],
  ['features',['ফিচার পেজ','Features page'],[
@@ -1166,14 +1215,16 @@ const PAGE_SECTIONS=[
  ['terms',['শর্তাবলী','Terms'],[
    ['terms.heading',['শিরোনাম','Heading'],'শর্তাবলী','Terms of use'],
    ['terms.intro',['শুরুর লেখা','Opening text'],'','',1],
-   ['terms.updated',['শেষ হালনাগাদ','Last updated'],'শেষ হালনাগাদ: ১৪ ডিসেম্বর ২০২৬','Last updated: 14 December 2026']]],
+    ['terms.updated',['শেষ হালনাগাদ','Last updated'],'শেষ হালনাগাদ: ১৫ ডিসেম্বর ২০২৬','Last updated: 15 December 2026'],
+    ['terms.refund',['ফেরত ও বাতিল নীতি','Refund and cancellation'],'পেমেন্ট যাচাইয়ের আগেই ভুল করে টাকা পাঠিয়ে থাকলে, কিংবা একই পেমেন্ট দুইবার হয়ে গেলে, আমাদের জানান। যাচাই করে অতিরিক্ত টাকা ফেরত দেওয়া হবে। প্ল্যান চালু হয়ে যাওয়ার পর সাধারণত টাকা ফেরত হয় না, তবে আমাদের দিকের কোনো সমস্যায় প্ল্যান ব্যবহারই করতে না পারলে জানাবেন, সমাধান করে দেওয়া হবে। প্ল্যান বাতিল করতে চাইলে সাপোর্টে জানালেই হবে, আপনার সার্ভে আর উত্তর আপনার অ্যাকাউন্টেই থাকবে।','If you paid by mistake before verification, or paid twice for the same plan, tell us. We will check and return the extra amount. Once a plan is live, payments are not usually refunded, but if a problem on our side stops you using it, tell us and we will make it right. To cancel a plan, just contact support. Your surveys and answers stay in your account.',1]]],
  ['payment',['পেমেন্ট পেজ','Payment page'],[
    ['payment.chip',['ছোট লেখা','Chip'],'পেমেন্ট','Payment'],
    ['payment.heading',['শিরোনাম','Heading'],'পেমেন্ট করুন, তথ্য পাঠান, ড্যাশবোর্ড খুলবে','Pay, send the details, dashboard opens'],
    ['payment.intro',['ভূমিকা','Intro'],'নিচের যেকোনো একভাবে পেমেন্ট করে শুধু আপনার নাম আর ট্রানজেকশন আইডিটা পাঠিয়ে দিন। আমরা যাচাই করে দিলেই প্ল্যানটা আপনার অ্যাকাউন্টে চালু হয়ে যাবে।','Pay in any of the ways below, then send just your name and the transaction ID. Once we verify it, the plan goes live on your account.',1],
    ['payment.methodsTitle',['মাধ্যমের শিরোনাম','Methods heading'],'যেভাবে পেমেন্ট করবেন','Ways to pay'],
    ['payment.verifyTitle',['যাচাইয়ের শিরোনাম','Verification heading'],'পেমেন্ট যাচাই','Payment verification'],
-   ['payment.verifyText',['যাচাইয়ের লেখা','Verification text'],'পেমেন্ট হয়ে গেলে শুধু নাম আর ট্রানজেকশন আইডিটা দিন, বাকিটা আমরা দেখে নেব।','Once you have paid, just give your name and the transaction ID. We will take care of the rest.',1]]]
+    ['payment.verifyText',['যাচাইয়ের লেখা','Verification text'],'পেমেন্ট হয়ে গেলে শুধু নাম আর ট্রানজেকশন আইডিটা দিন, বাকিটা আমরা দেখে নেব।','Once you have paid, just give your name and the transaction ID. We will take care of the rest.',1],
+    ['payment.verifyTime',['যাচাইয়ে কতক্ষণ','Verification time'],'সাধারণত ২৪ ঘণ্টার মধ্যে যাচাই হয়ে যায়।','Verification usually happens within 24 hours.',1]]]
 ];
 const PAGE_FIELDS={};PAGE_SECTIONS.forEach(sec=>sec[2].forEach(f=>PAGE_FIELDS[f[0]]=f));
 function ptVal(key,lang){
@@ -1234,6 +1285,42 @@ const waApprovedMsg=u=>tx('আসসালামু আলাইকুম '+((u&
   'Hello '+((u&&u.name)||'')+', your payment is approved. You can now use your dashboard: '+publicUrl('/login'));
 const waBtn=(u,msg)=>u&&waPhone(u.mobile).length>=11
   ?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(waLink(u,msg||waApprovedMsg(u)))}">WhatsApp</a>`:'';
+/* WhatsApp support: only when the Super Admin has put a phone number
+   in the support contact. No number set, no button anywhere. */
+const supportWa=()=>{
+  const raw=String((S.site&&S.site.support)||'');
+  const m=raw.match(/(?:\+?880|0)1[3-9]\d{8}/);
+  if(!m) return '';
+  return 'https://wa.me/'+waPhone(m[0])+'?text='+encodeURIComponent(
+    tx('আসসালামু আলাইকুম, মতামত নিয়ে একটু সাহায্য দরকার।','Hello, I need a little help with Motamot.'));
+};
+/* Per-page title/description/canonical/OG for public pages. */
+const PAGE_META={
+  '':['মতামত · বাংলায় সহজ সার্ভে','Motamot · Easy surveys in Bangla','বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠিয়ে মতামত নিন, রিপোর্ট দেখুন নিজে নিজেই তৈরি।','Make surveys easily in Bangla, share a link or QR code, and watch the report build itself.'],
+  about:['আমাদের সম্পর্কে · মতামত','About us · Motamot','বাংলায় মতামত নেওয়ার সহজ ঠিকানা। মতামত কেন বানানো, কার জন্য, আর আপনার ডেটা কীভাবে যত্নে থাকে।','The easy home for surveys in Bangla. Why Motamot exists, who it is for, and how your data is looked after.'],
+  features:['ফিচার · মতামত','Features · Motamot','বাংলা-English সার্ভে, একটার পর একটা প্রশ্ন, QR শেয়ার, চার্ট আর সহজ সারাংশসহ রিপোর্ট।','Bangla and English surveys, one question at a time, QR sharing, reports with charts and a plain summary.'],
+  templates:['রেডি টেমপ্লেট · মতামত','Ready templates · Motamot','গ্রাহক মতামত, শিক্ষার্থী, কোর্স, দোকান, হাসপাতাল, অনুষ্ঠান, নানা কাজের তৈরি টেমপ্লেট।','Ready templates for customer feedback, students, courses, shops, clinics, events and more.'],
+  pricing:['দাম · মতামত','Pricing · Motamot','ফ্রি দিয়ে শুরু করুন। Free, Basic, Pro প্ল্যানের দাম আর সীমা পরিষ্কার করে দেওয়া আছে।','Start free. Free, Basic and Pro plan prices and limits, spelled out clearly.'],
+  payment:['পেমেন্ট · মতামত','Payment · Motamot','বিকাশ, নগদ, রকেট, ব্যাংক বা QR-এ পেমেন্ট করে নাম আর ট্রানজেকশন আইডি দিয়ে যাচাই করুন।','Pay by bKash, Nagad, Rocket, bank or QR, then verify with your name and transaction ID.'],
+  privacy:['গোপনীয়তা নীতি · মতামত','Privacy policy · Motamot','আপনার তথ্য কীভাবে থাকে, কে দেখতে পায়, আর মুছতে চাইলে কী হয়।','How your information is kept, who can see it, and what happens when you delete it.'],
+  terms:['শর্তাবলী · মতামত','Terms of use · Motamot','মতামত ব্যবহারের সহজ নিয়ম, প্ল্যান, ফেরত আর বাতিল নীতিসহ।','The simple rules for using Motamot, including plans, refunds and cancellation.'],
+  login:['লগইন · মতামত','Log in · Motamot','আপনার মতামত ড্যাশবোর্ডে লগইন করুন।','Log in to your Motamot dashboard.'],
+  register:['নিবন্ধন · মতামত','Register · Motamot','ফ্রি নিবন্ধন করে বাংলায় নিজের প্রথম সার্ভেটা বানিয়ে ফেলুন।','Register for free and make your first survey in Bangla.']};
+function setPageMeta(a){
+  const m=PAGE_META[a]||PAGE_META[''];
+  const title=UL==='bn'?m[0]:m[1], desc=UL==='bn'?m[2]:m[3];
+  document.title=title;
+  const set=(sel,attr,val)=>{const el=document.querySelector(sel);if(el) el.setAttribute(attr,val);};
+  set('meta[name="description"]','content',desc);
+  set('meta[property="og:title"]','content',title);
+  set('meta[property="og:description"]','content',desc);
+  set('meta[name="twitter:title"]','content',title);
+  set('meta[name="twitter:description"]','content',desc);
+  const url=publicUrl(a?'/'+a:'/');
+  set('link[rel="canonical"]','href',url);
+  set('meta[property="og:url"]','content',url);
+  document.documentElement.lang=UL==='bn'?'bn':'en';
+}
 const customers=()=>S.users.filter(u=>u.role!=='super');
 const mySurveys=u=>S.surveys.filter(s=>s.ownerId===u.id&&!s.deleted);
 const responsesOf=s=>S.responses.filter(r=>r.surveyId===s.id);
@@ -1690,7 +1777,14 @@ login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"
 userplus:'<circle cx="10" cy="8" r="4"/><path d="M2 21a8 8 0 0 1 13.3-6M19 16v6M16 19h6"/>',
 layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
 panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15.5 9.5 13 12l2.5 2.5"/>',
-help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>'
+help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+chev:'<path d="m6 9 6 6 6-6"/>',
+shop:'<path d="M4 7l1.5-3h13L20 7M4 7v13h16V7M4 7h16M9 20v-6h6v6"/>',
+school:'<path d="M22 9 12 4 2 9l10 5 10-5zM6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5M22 9v5"/>',
+hospital:'<path d="M12 21s-7-4.6-9.5-9A5.5 5.5 0 0 1 12 6.5 5.5 5.5 0 0 1 21.5 12C19 16.4 12 21 12 21z"/><path d="M12 8v6M9 11h6"/>',
+calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+whatsapp:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M9 9.5c.5 2.5 3 5 5.5 5.5l1-1.5 2.5 1c-.3 1.5-1.5 2.3-3 2C10 15.8 8.2 14 7.5 9c-.3-1.5.5-2.7 2-3l1 2.5z"/>'
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
 const NAV_CUSTOMER=[
@@ -1822,15 +1916,24 @@ function shell(active,title,body,actions){
   </div>`);
 }
 function pubShell(body){
-  const u=me();
+  const u=me(), wa=supportWa();
+  const dd=(label,items)=>`<div class="nav-dd"><button type="button" class="nav-dd-btn" data-act="navdd" aria-haspopup="true" aria-expanded="false">${label}${ic('chev')}</button>
+      <div class="nav-dd-menu" role="menu">${items.map(x=>`<a role="menuitem" href="${x[0]}">${x[1]}</a>`).join('')}</div></div>`;
   setRoot(`<header class="pub-top"><div class="wrap">
       <a class="brand" href="/" aria-label="মতামত">${brandHTML()}</a>
       <div class="grow"></div>
-      <nav class="pub-nav" aria-label="${tx('পেজ','Pages')}"><a href="/">${tx('হোম','Home')}</a><a href="/features">${tx('ফিচার','Features')}</a><a href="/templates">${tx('টেমপ্লেট','Templates')}</a><a href="/pricing">${tx('দাম','Pricing')}</a><a href="/privacy">${tx('গোপনীয়তা','Privacy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a><a href="/payment">${tx('পেমেন্ট যাচাই','Payment verification')}</a></nav>
+      <nav class="pub-nav" id="pubnav" aria-label="${tx('পেজ','Pages')}">
+        <a href="/">${tx('হোম','Home')}</a>
+        ${dd(tx('আমাদের সম্পর্কে','About'),[['/about',tx('আমাদের সম্পর্কে','About us')],['/terms',tx('শর্তাবলী','Terms')],['/privacy',tx('গোপনীয়তা নীতি','Privacy policy')]])}
+        <a href="/features">${tx('ফিচার','Features')}</a>
+        <a href="/templates">${tx('টেমপ্লেট','Templates')}</a>
+        ${dd(tx('দাম','Pricing'),[['/pricing',tx('দাম ও প্ল্যান','Pricing and plans')],['/payment',tx('পেমেন্ট','Payment')],['/payment#verify',tx('পেমেন্ট যাচাই','Payment verification')]])}
+      </nav>
       <button class="ghost" data-act="lang" aria-label="language">${UL==='bn'?'EN':'বাং'}</button>
       <button class="ghost" data-act="theme" aria-label="${tx('থিম','Theme')}">${ic(isDark()?'sun':'moon')}</button>
       ${u?`<a class="btn sm primary" href="/${isSuper(u)?'admin':'app'}">${tx('ড্যাশবোর্ড','Dashboard')}</a>`
           :`<a class="btn sm" href="/login">${tx('লগইন','Log in')}</a><a class="btn sm primary" href="/register">${tx('নিবন্ধন','Register')}</a>`}
+      <button class="ghost pub-menu-btn" data-act="pubmenu" aria-label="${tx('মেনু','Menu')}" aria-expanded="false" aria-controls="pubnav">${ic('menu')}</button>
     </div></header>
     <main class="pub-main">${body}</main>
     <footer class="pub-foot"><div class="wrap">
@@ -1838,11 +1941,12 @@ function pubShell(body){
         <div class="foot-main"><a class="foot-brand" href="/" aria-label="মতামত">${footBrandHTML()}</a>
           <p class="foot-intro">${pt('footer.intro')}</p></div>
         <div class="foot-col"><h4>${tx('প্রয়োজনীয় লিঙ্ক','Quick Access Links')}</h4><div class="foot-links"><a href="/features">${tx('ফিচার','Features')}</a><a href="/pricing">${tx('দাম','Pricing')}</a><a href="/templates">${tx('টেমপ্লেট','Templates')}</a><a href="/register">${tx('নিবন্ধন','Register')}</a><a href="/login">${tx('লগইন','Log in')}</a><a href="/payment">${tx('পেমেন্ট','Payment')}</a></div></div>
-        <div class="foot-col"><h4>${tx('সহায়তা','Support')}</h4><a href="/privacy">${tx('গোপনীয়তা নীতি','Privacy policy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a>${S.site.support?`<span>${esc(S.site.support)}</span>`:''}</div>
+        <div class="foot-col"><h4>${tx('সহায়তা','Support')}</h4><a href="/about">${tx('আমাদের সম্পর্কে','About us')}</a><a href="/privacy">${tx('গোপনীয়তা নীতি','Privacy policy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a><a href="/payment#verify">${tx('পেমেন্ট যাচাই','Payment verification')}</a>${wa?`<a href="${esc(wa)}" target="_blank" rel="noopener">${tx('WhatsApp-এ সাহায্য নিন','Get help on WhatsApp')}</a>`:''}${S.site.support?`<span>${esc(S.site.support)}</span>`:''}</div>
       </div>
       <div class="foot-bottom"><span>© ${new Date().getFullYear()} ${esc(S.site.name)} · ${pt('footer.rights')}</span>
       <span>${pt('footer.credit')} <span class="foot-credit">Md Istiak Islam</span></span></div>
-    </div></footer>`);
+    </div></footer>
+    ${wa?`<a class="wa-float" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="${tx('WhatsApp-এ সাহায্য নিন','Get help on WhatsApp')}">${ic('whatsapp')}<span>WhatsApp</span></a>`:''}`);
 }
 function paymentStatusHTML(u){
   const p=planOf(u), last=latestPayment(u);
@@ -1905,14 +2009,15 @@ function paymentView(){
       ${last.status==='approved'?`<span class="small">${tx('পেমেন্ট যাচাই হয়েছে। এই প্ল্যানটা এখন আপনার অ্যাকাউন্টে চালু আছে।','Payment verified. This plan is now live on your account.')}</span>
         <div class="row"><a class="btn primary" href="/app">${tx('ড্যাশবোর্ডে যান','Go to dashboard')}</a></div>`:''}
     </div>`:''}
-    <h3 style="margin:0 0 4px">${tx('১. ','1. ')}${pt('payment.methodsTitle')}</h3>
+    <h3 id="pay-methods" style="margin:0 0 4px;scroll-margin-top:70px">${tx('১. ','1. ')}${pt('payment.methodsTitle')}</h3>
     <p class="muted small" style="margin:0 0 10px">${tx('নিচের যেকোনো একভাবে পেমেন্ট করুন। নম্বর কপি করা যাবে, QR ছবিতে চাপ দিলে বড় করে দেখা যাবে।','Pay in any one of the ways below. You can copy the number, and tap a QR image to see it bigger.')}</p>
     ${methods.length?`<div class="pay-grid">${methods.map(payMethodCard).join('')}</div>`
       :`<div class="card muted" style="margin-bottom:18px">${tx('পেমেন্টের মাধ্যম এখনো সেট করা হয়নি। আমাদের সঙ্গে যোগাযোগ করুন।','Payment methods are not set up yet. Please contact us.')}
         ${S.site.support?`<div class="small" style="margin-top:6px">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</div>`:''}</div>`}
-    <div class="card stack pay-verify">
+    <div class="card stack pay-verify" id="verify" style="scroll-margin-top:70px">
       <h3 style="margin:0;text-align:center">${tx('২. ','2. ')}${pt('payment.verifyTitle')}</h3>
       <p class="muted small" style="margin:0;text-align:center">${pt('payment.verifyText')}</p>
+      <p class="small" style="margin:0;text-align:center"><b>${pt('payment.verifyTime')}</b></p>
       ${u&&paidPlans.length>1?`<div class="row" style="justify-content:center">${paidPlans.map(pl=>`<a class="chip ${pl.id===chosen?'on':''}" href="/payment?plan=${encodeURIComponent(pl.id)}">${esc(pl.name)} · ৳${N(pl.price)}</a>`).join('')}</div>`:''}
       ${!u?`<div class="row" style="justify-content:center"><a class="btn primary" href="/register?plan=${encodeURIComponent(chosen)}">${tx('নিবন্ধন করে পেমেন্ট করুন','Register and pay')}</a>
              <a class="btn" href="/login">${tx('লগইন করুন','Log in')}</a></div>`
@@ -1946,6 +2051,8 @@ function paymentView(){
         <a class="btn" href="/register?plan=${encodeURIComponent(chosen)}">${tx('নিবন্ধন করুন','Register')}</a></div>`}
     </div>
   </div>`);
+  const anchor=location.hash==='#verify'?'verify':(location.hash==='#pay-methods'?'pay-methods':'');
+  if(anchor) requestAnimationFrame(()=>{const el=document.getElementById(anchor);if(el) el.scrollIntoView({behavior:'smooth'});});
 }
 function statusScreen(u){
   const pend=u.status==='pending';
@@ -1975,7 +2082,8 @@ function mockHTML(){
         ${step('১','সাইন আপ করুন','Sign up')}
         ${step('২','সার্ভে বানান','Create a survey')}
         ${step('৩','লিংক শেয়ার করুন','Share the link')}
-        ${step('৪','রিপোর্ট দেখুন','See the report')}
+        ${step('৪','উত্তর আসতে থাকবে','Answers roll in')}
+        ${step('৫','রিপোর্ট দেখুন','See the report')}
         ${icons(chip('qr','QR কোড','QR code'),chip('share','লিংক শেয়ার','Share link'),chip('check','সহজ উত্তর','Easy answers'))}
       </div>
       <div class="hscene s2">
@@ -1996,8 +2104,16 @@ function mockHTML(){
         <div class="hbar"><i></i></div>
         ${icons(chip('login','লগইন','Log in'),chip('layout','ড্যাশবোর্ড','Dashboard'),chip('bar','লাইভ রিপোর্ট','Live report'))}
       </div>
+      <div class="hscene s4">
+        <h3>${tx('নমুনা রিপোর্ট','Sample report')}</h3>
+        <div class="hfield f1"><span>${tx('খুব সন্তুষ্ট','Very satisfied')}</span><b>${N(72)}%</b></div>
+        <div class="hbar"><i></i></div>
+        <div class="hfield f2"><span>${tx('গড় রেটিং','Average rating')}</span><b>${tx('৪.৮','4.8')} ★</b></div>
+        <div class="hdone">✓ ${tx('সহজ সারাংশ তৈরি','Plain summary ready')}</div>
+        ${icons(chip('bar','চার্ট','Charts'),chip('file','Excel / PDF','Excel / PDF'),chip('check','সারাংশ','Summary'))}
+      </div>
     </div>
-    <div class="hdots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="hdots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </div>`;
 }
 function homeView(){
@@ -2029,7 +2145,7 @@ function homeView(){
       <p class="muted lead">${pt('home.heroSub')}</p>
       <div class="row" style="margin-top:14px"><a class="btn primary lg" href="/register">${tx('ফ্রি নিবন্ধন করুন','Register for free')}</a>
         <button class="btn lg" data-act="scroll" data-id="templates">${tx('টেমপ্লেট দেখুন','Browse templates')}</button></div>
-      <p class="muted small" style="margin-top:10px">${pt('home.heroNote')}</p>
+      <p class="muted small" style="margin-top:10px">${pt('home.heroNote')} ${pt('site.approvalTime')}</p>
     </div>
     <div>${mockHTML()}</div>
   </section>
@@ -2040,6 +2156,34 @@ function homeView(){
   <section class="sec-s" style="padding-top:0"><div class="wrap">
     <h2>${pt('home.featuresTitle')}</h2>
     <div class="feat">${feats.map(f=>`<div class="card stack" style="gap:6px"><div class="ico" style="color:var(--p)">${ic(f[0])}</div><h3>${f[1]}</h3><p class="muted small" style="margin:0">${f[2]}</p></div>`).join('')}</div>
+  </div></section>
+  <section class="sec-s" style="padding-top:0"><div class="wrap">
+    <h2>${pt('home.sampleTitle')} <span class="pill">${tx('নমুনা','Sample')}</span></h2>
+    <div class="sample-grid">
+      <div class="card">
+        <div class="row"><b class="grow">${tx('গ্রাহক সন্তুষ্টি জরিপ','Customer satisfaction survey')}</b><span class="pill">${tx('নমুনা তথ্য','Sample data')}</span></div>
+        <p class="muted small" style="margin:6px 0 4px">${tx('আমাদের সেবায় আপনি কতটা সন্তুষ্ট?','How satisfied are you with our service?')} · ${N(348)} ${tx('টি উত্তর','answers')}</p>
+        ${[[tx('খুব সন্তুষ্ট','Very satisfied'),72],[tx('সন্তুষ্ট','Satisfied'),19],[tx('মোটামুটি','So-so'),6],[tx('অসন্তুষ্ট','Not satisfied'),3]].map(r=>`
+        <div class="sample-bar"><span>${r[0]}</span><span class="bar"><i style="width:${r[1]}%"></i></span><b>${N(r[1])}%</b></div>`).join('')}
+        <p class="muted small" style="margin:10px 0 0">${tx('এটা শুধু বোঝার জন্য নমুনা। আপনার সার্ভেতে আসল উত্তর থেকেই এমন চার্ট তৈরি হবে।','This is only a sample to show the idea. Your survey builds charts like this from real answers.')}</p>
+      </div>
+      <div class="card stack">
+        <b>${tx('সহজ সারাংশ','Plain summary')}</b>
+        <p class="muted small" style="margin:0">${tx('বেশিরভাগ গ্রাহক সন্তুষ্ট। গড় রেটিং ৪.৮। যাঁরা অসন্তুষ্ট, তাঁদের বেশিরভাগই দেরি নিয়ে লিখেছেন।','Most customers are satisfied. Average rating 4.8. Those who are not mostly mention waiting time.')}</p>
+        <div class="row"><span class="pill">${tx('গড় রেটিং','Average rating')} ${tx('৪.৮','4.8')} ★</span><span class="pill">${N(348)} ${tx('টি উত্তর','answers')}</span></div>
+        <div class="grow"></div>
+        <a class="btn primary" href="/register">${tx('নিজের সার্ভে বানান','Make your own survey')}</a>
+      </div>
+    </div>
+  </div></section>
+  <section class="sec-s" style="padding-top:0"><div class="wrap">
+    <h2>${pt('home.useTitle')}</h2>
+    <div class="feat">${[
+      ['shop',tx('দোকান ও রেস্টুরেন্ট','Shops and restaurants'),tx('গ্রাহক খুশি কিনা, খাবার আর সেবা কেমন লাগল, QR স্ক্যান করেই জেনে নিন।','Are customers happy? How was the food and service? Find out with a QR scan.')],
+      ['school',tx('স্কুল, কলেজ ও কোর্স','Schools, colleges and courses'),tx('শিক্ষার্থী আর অভিভাবকের মতামত, ক্লাস শেষে কোর্সের মূল্যায়ন।','Student and guardian feedback, and course evaluation after class.')],
+      ['hospital',tx('হাসপাতাল ও ক্লিনিক','Hospitals and clinics'),tx('রোগীর অভিজ্ঞতা কেমন ছিল, কোথায় দেরি হলো, সহজে জেনে নিন।','How was the patient experience, and where did waiting happen?')],
+      ['calendar',tx('ইভেন্ট ও অনুষ্ঠান','Events and programmes'),tx('নিবন্ধন আর অনুষ্ঠান শেষে মতামত, দুটোই এক লিংকে।','Registration and after-event feedback, both from one link.')]
+    ].map(c=>`<div class="card stack" style="gap:6px"><div class="use-ico">${ic(c[0])}</div><h3>${c[1]}</h3><p class="muted small" style="margin:0">${c[2]}</p></div>`).join('')}</div>
   </div></section>
   <section class="sec-s" style="padding-top:0" id="templates"><div class="wrap">
     <h2>${pt('home.templatesTitle')}</h2>
@@ -2209,8 +2353,40 @@ async function pricingView(){
     </div>
     <p class="muted small" style="text-align:center;margin:18px 0 4px">${tx('সার্ভের সংখ্যাটা সারা জীবনের হিসাব। সার্ভে মুছে ফেললেও হিসাব কমবে না, বড় প্ল্যান নিলে সীমা বাড়বে।','The survey count is a lifetime total. Deleting a survey does not reduce it; a bigger plan raises the limit.')}</p>
     <p class="muted small" style="text-align:center;margin:0 0 4px">${pt('pricing.note')}</p>
+    <p class="small" style="text-align:center;margin:0 0 4px"><b>${pt('site.approvalTime')} ${pt('payment.verifyTime')}</b></p>
     ${S.site.support?`<p class="muted small" style="text-align:center;margin:0">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</p>`:''}
   </div>`);
+}
+function aboutView(){
+  const wa=supportWa();
+  pubShell(`<div class="wrap page-narrow" style="padding-top:26px">
+    <div style="text-align:center;margin-bottom:18px">
+      <span class="chip-s">${pt('about.chip')}</span>
+      <h2 style="font-size:26px;margin:10px 0 8px">${pt('about.heading')}</h2>
+      <p class="muted" style="margin:0">${pt('about.intro')}</p>
+    </div>
+    <div class="card" style="padding:24px">
+      <div class="prose">${pt('about.body')}</div>
+      <div class="row" style="margin-top:16px">
+        <a class="btn primary" href="/register">${tx('ফ্রি নিবন্ধন করুন','Register for free')}</a>
+        <a class="btn" href="/features">${tx('ফিচার দেখুন','See features')}</a>
+        ${wa?`<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener">${ic('whatsapp')}WhatsApp</a>`:''}
+      </div>
+      ${S.site.support?`<p class="muted small" style="margin:14px 0 0">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</p>`:''}
+    </div>
+  </div>`);
+}
+function notFoundView(){
+  pubShell(`<div class="wrap"><div class="card notfound stack center">
+    ${brandHTML()}
+    <div class="nf-code">404</div>
+    <h2>${tx('পেজটি পাওয়া যায়নি','Page not found')}</h2>
+    <p class="muted" style="margin:0">${tx('লিংকটা হয়তো ভুল, নয়তো পেজটা সরিয়ে ফেলা হয়েছে। চিন্তা নেই, নিচ থেকে ঠিক জায়গায় যেতে পারবেন।','The link might be wrong, or the page may have moved. No worry, you can get to the right place from below.')}</p>
+    <div class="row" style="justify-content:center">
+      <a class="btn primary" href="/">${tx('হোমপেজে যান','Go home')}</a>
+      <a class="btn" href="/templates">${tx('টেমপ্লেট দেখুন','Browse templates')}</a>
+    </div>
+  </div></div>`);
 }
 function legalSections(kind){
   if(kind==='privacy') return [
@@ -2225,6 +2401,7 @@ function legalSections(kind){
     [tx('প্ল্যান আর দাম','Plans and prices'),tx('ফ্রি প্ল্যান দিয়ে শুরু করা যায়। বড় প্ল্যানের দাম আর সীমা দামের পেজে দেওয়া আছে। মোট কয়টা সার্ভে বানাতে পারবেন তা প্ল্যান অনুযায়ী ঠিক হয়, সার্ভে মুছে ফেললেও সেই হিসাব কমে না। প্ল্যানের দাম বা সীমা বদলালে তা দামের পেজেই দেখা যাবে।','You can start on the free plan. Bigger plan prices and limits are on the pricing page. How many surveys you can create in total depends on your plan, and deleting one does not reduce that count. Any price or limit change shows on the pricing page.')],
     [tx('সার্ভে বন্ধ বা মুছে ফেলা','Closing or deleting a survey'),tx('আপনার সার্ভে যেকোনো সময় বন্ধ, আর্কাইভ বা আবার চালু করতে পারবেন। মুছুন ক্লিক করলেই উত্তর আর তথ্য সঙ্গে সঙ্গে মুছে যাবে। ট্র্যাশে রাখা সার্ভে ৩০ দিন পর নিজে নিজেই একেবারে মুছে যাবে, তাই দরকার হলে তার আগেই ফিরিয়ে আনুন।','You can close, archive or reopen your survey any time. Clicking delete removes answers and data right away. A survey in the trash is deleted for good after 30 days, so bring it back before then if you need it.')],
     [tx('নিয়ম ভাঙলে','If the rules are broken'),tx('কেউ নিয়ম ভাঙলে বা অন্যের ক্ষতি করলে অ্যাডমিন তাঁর অ্যাকাউন্ট বন্ধ করে দিতে পারবেন।','If someone breaks these rules or harms others, an admin may close their account.')],
+    [tx('ফেরত ও বাতিল','Refunds and cancellation'),ptVal('terms.refund',UL)],
     [tx('যোগাযোগ','Contact'),tx('কোনো প্রশ্ন বা সমস্যা হলে আমাদের জানান। ড্যাশবোর্ডের সমস্যা জানানোর জায়গা থেকেও লিখতে পারবেন।','Questions or problems? Tell us. You can also write from the problem report page in your dashboard.')]];
 }
 function legalView(kind){
@@ -2292,7 +2469,7 @@ function registerView(){
   const divOpts=divisionOptionsHTML('',tx('বেছে নিন','Select'));
   pubShell(`<div class="auth card stack" style="max-width:520px">
     <h2>${gu?tx('নিবন্ধন সম্পন্ন করুন','Complete registration'):tx('নতুন নিবন্ধন','Register')}</h2>
-    <p class="muted small" style="margin:0">${chosenPlan.price>0?tx('আপনি '+chosenPlan.name+' প্ল্যান বেছে নিয়েছেন। নিবন্ধনের পর পেমেন্টের তথ্য দিতে হবে, যাচাই শেষে ড্যাশবোর্ড খুলবে।','You picked the '+chosenPlan.name+' plan. After registering, send your payment details and your dashboard opens once we check them.'):tx('তথ্য জমা দেওয়ার পর অ্যাডমিন দেখে অনুমোদন দেবেন। তারপরই সার্ভে বানাতে পারবেন।','Once you send this in, an admin will look it over and approve you. Then you can start making surveys.')}</p>
+    <p class="muted small" style="margin:0">${chosenPlan.price>0?tx('আপনি '+chosenPlan.name+' প্ল্যান বেছে নিয়েছেন। নিবন্ধনের পর পেমেন্টের তথ্য দিতে হবে, যাচাই শেষে ড্যাশবোর্ড খুলবে।','You picked the '+chosenPlan.name+' plan. After registering, send your payment details and your dashboard opens once we check them.'):tx('তথ্য জমা দেওয়ার পর অ্যাডমিন দেখে অনুমোদন দেবেন। তারপরই সার্ভে বানাতে পারবেন।','Once you send this in, an admin will look it over and approve you. Then you can start making surveys.')} <b>${chosenPlan.price>0?pt('payment.verifyTime'):pt('site.approvalTime')}</b></p>
     <form data-form="register" class="stack" novalidate>
       <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
         <div class="field"><label class="lbl" for="rn">${tx('আপনার নাম *','Your name *')}</label><input id="rn" name="name" required autocomplete="name" value="${esc(gu?(gu.displayName||''):'')}"></div>
@@ -4052,6 +4229,17 @@ function faqMove(id,dir){
 const ACT={
   ul(){UL=UL==='bn'?'en':'bn';localStorage.setItem('mm_ul',UL);route();},
   lang(){ACT.ul();},
+  navdd(el){
+    const dd=el.closest('.nav-dd');if(!dd) return;
+    const open=dd.classList.contains('open');
+    $$('.nav-dd.open').forEach(x=>{x.classList.remove('open');const b=x.querySelector('.nav-dd-btn');if(b)b.setAttribute('aria-expanded','false');});
+    if(!open){dd.classList.add('open');el.setAttribute('aria-expanded','true');}
+  },
+  pubmenu(el){
+    const nav=$('#pubnav');if(!nav) return;
+    const open=nav.classList.toggle('open');
+    el.setAttribute('aria-expanded',String(open));
+  },
   theme(){const d=isDark()?'light':'dark';document.documentElement.dataset.theme=d;localStorage.setItem('mm_theme',d);route();},
   dd(){const d=$('#dd');const bp=$('#bellpanel');if(bp) bp.hidden=true;if(d) d.hidden=!d.hidden;},
   sheet(){const s=$('#sheet');if(s) s.hidden=!s.hidden;},
@@ -4468,6 +4656,9 @@ document.addEventListener('click',e=>{
   if(dd&&!dd.hidden&&!e.target.closest('.dd-wrap')) dd.hidden=true;
   const bp=$('#bellpanel');
   if(bp&&!bp.hidden&&!e.target.closest('.bell-wrap')) bp.hidden=true;
+  if(!e.target.closest('.nav-dd')) $$('.nav-dd.open').forEach(x=>{x.classList.remove('open');const b=x.querySelector('.nav-dd-btn');if(b)b.setAttribute('aria-expanded','false');});
+  const pn=$('#pubnav');
+  if(pn&&pn.classList.contains('open')&&!e.target.closest('.pub-top')) pn.classList.remove('open');
   if(e.target.closest('a[href^="#"]')){const sh=$('#sheet');if(sh) sh.hidden=true;}
   const el=e.target.closest('[data-act]');
   if(!el||el.disabled) return;
@@ -4475,6 +4666,11 @@ document.addEventListener('click',e=>{
   if(!fn) return;
   e.preventDefault();
   fn(el);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  $$('.nav-dd.open').forEach(x=>x.classList.remove('open'));
+  const pn=$('#pubnav');if(pn) pn.classList.remove('open');
 });
 const ROWS={cq:['clist',custListHTML],myq:['slist',mySurveyListHTML],asq:['alist',allSurveyListHTML],aq:['arows',auditRows],payq:['paylist',paymentsListHTML],repq:['replist',reportsListHTML]};
 document.addEventListener('input',e=>{
@@ -5043,11 +5239,13 @@ function route(){
   const parts=appPath().split('/').filter(Boolean)
     .map(p=>{try{return decodeURIComponent(p);}catch(e){return p;}});
   const [a,b,c,d]=parts;
-  window.scrollTo(0,0);
+  setPageMeta(a||'');
+  if(!location.hash) window.scrollTo(0,0);
   if((a==='admin'||a==='app')&&b==='setting')
     history.replaceState({},'',urlFor('/'+a+'/settings'+(c?'/'+encodeURIComponent(c):'')));
   if(a==='s') return publicSurvey(b);
   if(a==='thanks') return thanksView(b);
+  if(a==='about') return aboutView();
   if(a==='privacy'||a==='terms') return legalView(a);
   if(a==='templates') return publicTemplates();
   if(a==='features') return featuresView();
@@ -5066,13 +5264,13 @@ function route(){
   }
   if(!a) return homeView();
   if(!u){
-    if(FB.user&&FB.noProfile) return go('/register',true);
+    if(FB.user&&FB.noProfile&&(a==='app'||a==='admin')) return go('/register',true);
     if(a==='app'||a==='admin') return go('/login',true);
-    return homeView();
+    return notFoundView();
   }
   if(a==='admin') return isSuper(u)?routeSuper(b,c,d):go('/app',true);
   if(a==='app') return isSuper(u)?go('/admin',true):routeCustomer(u,b,c);
-  return homeView();
+  return notFoundView();
 }
 /* ---------- boot ---------- */
 (async function init(){

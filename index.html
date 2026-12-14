@@ -168,8 +168,8 @@ a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .bottom{display:none}
 .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end}
 .scrim{position:absolute;inset:0;background:rgba(5,7,15,.5)}
-.sheet-card{position:relative;background:var(--card);width:100%;border-radius:16px 16px 0 0;padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.sheet-card a,.sheet-card button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:10px;border:0;background:var(--bg);color:var(--tx);text-decoration:none;font:inherit;font-size:12px;cursor:pointer}
+.sheet-card{position:relative;background:var(--card);width:100%;max-height:94dvh;overflow-y:auto;border-radius:16px 16px 0 0;padding:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.sheet-group{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--mut);padding:6px 2px 1px}
+.sheet-card a,.sheet-card button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:7px 2px;border-radius:10px;border:0;background:var(--bg);color:var(--tx);text-decoration:none;font:inherit;font-size:11px;line-height:1.25;text-align:center;cursor:pointer}.sheet-card .ic{width:18px;height:18px}
 .sheet-card .danger{color:#D10F3F}
 
 /* ---------- public ---------- */

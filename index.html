@@ -78,7 +78,7 @@ input[type=color]{width:44px;min-height:32px;padding:3px;min-width:44px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:99px;padding:3px 11px;font:inherit;font-size:12.5px;cursor:pointer}
 .chip.on{background:var(--p);border-color:var(--p);color:#fff}
-.pay-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:520px;margin:0 auto}.pay-plan{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;padding:10px 6px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer;text-align:center}.pay-plan b{font-size:16px;line-height:1.2}.pay-plan span{font-size:14px;color:var(--mut)}.pay-plan.on{background:var(--p);border-color:var(--p);color:#fff}.pay-plan.on span{color:#fff}
+.pay-plans{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;width:100%;max-width:520px;margin:0 auto}.pay-plan{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;min-width:0;padding:10px 6px;line-height:1.25;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer;text-align:center}.pay-plan b{font-size:16px;line-height:1.2}.pay-plan span{font-size:14px;color:var(--mut)}.pay-plan.on{background:var(--p);border-color:var(--p);color:#fff}.pay-plan.on span{color:#fff}
 .tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
@@ -714,7 +714,10 @@ const FB={ready:false,configOk:false,auth:null,db:null,user:null,setupDone:false
 let SYNCED={users:{},surveys:{},responses:{},templates:{},notifications:{},reports:{},payments:{},adminNotes:{},settings:'',auditIds:new Set()};
 const MEDIA={};
 const clone=o=>JSON.parse(JSON.stringify(o));
-const cleanDoc=o=>{const c=clone(o);Object.keys(c).forEach(k=>{if(c[k]===undefined) delete c[k];});return c;};
+const cleanDoc=o=>{const walk=v=>{if(Array.isArray(v)) return v.map(walk);
+  if(v&&typeof v==='object'){const c={};Object.keys(v).forEach(k=>{const x=walk(v[k]);
+    if(x!==undefined&&!(typeof x==='number'&&!isFinite(x))) c[k]=x;});return c;}
+  return v;};return walk(o)||{};};
 function configReady(){
   const c=window.FIREBASE_CONFIG||{};
   return !!(c.apiKey&&c.authDomain&&c.projectId&&c.appId);
@@ -745,28 +748,44 @@ function snapshotSynced(){
     templates:map(S.templates),notifications:map(S.notifications||[]),reports:map(S.reports||[]),payments:map(S.payments||[]),adminNotes:map(S.adminNotes||[]),settings:settingsJSON(),
     auditIds:new Set(S.audit.map(a=>a.id).filter(Boolean))};
 }
-let syncTimer=null,syncing=false,syncAgain=false;
-function save(){
+let syncTimer=null,syncing=false,syncAgain=false,syncQuiet=true,lastSyncToast=0,lastSyncErrKey='';
+/* save() = user-initiated (failure may toast, with the reason).
+   save(true) = background/login/migration save: never toasts,
+   only the save-state label and console. */
+function save(quiet){
   if(!FB.ready||!FB.user) return false;
+  if(!quiet) syncQuiet=false;
   clearTimeout(syncTimer);
   syncTimer=setTimeout(runSync,500);
   return true;
+}
+function syncErrorText(failures){
+  const f=failures[0]||{};const code=(f.e&&f.e.code)||'';
+  const where=f.coll?tx(' ('+f.coll+' সেভ হয়নি)',' ('+f.coll+' did not save)'):'';
+  if(code==='permission-denied') return tx('সেভ হয়নি: অনুমতি পাওয়া যাচ্ছে না। Firestore Rules Publish করা হয়েছে কিনা দেখুন।','Not saved: permission denied. Check that the Firestore Rules are published.')+where;
+  if(code==='unavailable'||code==='network-request-failed') return tx('সেভ হয়নি: ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না।','Not saved: no internet connection.')+where;
+  if(code) return tx('সেভ হয়নি ('+code+')। আরেকবার চেষ্টা করুন।','Not saved ('+code+'). Please try again.')+where;
+  return tx('সেভ হয়নি। আরেকবার চেষ্টা করুন।','Not saved. Please try again.')+where;
 }
 async function runSync(){
   if(syncing){syncAgain=true;return;}
   if(!FB.ready||!FB.user) return;
   syncing=true;
+  const quiet=syncQuiet;syncQuiet=true;
+  const failures=[];
   try{
     const db=FB.db, ops=[];
+    const validId=id=>typeof id==='string'&&id.length>0&&!id.includes('/');
     const diff=(coll,list,synced)=>{synced=synced||{};if(!SYNCED[coll])SYNCED[coll]={};
       const seen=new Set();
-      list.forEach(x=>{
+      (list||[]).forEach(x=>{
+        if(!x||!validId(x.id)){console.warn('sync skip bad id',coll,x&&x.id);return;}
         seen.add(x.id);
         const j=JSON.stringify(cleanDoc(x));
         if(synced[x.id]!==j) ops.push({type:'set',ref:db.collection(coll).doc(x.id),data:cleanDoc(x),coll,id:x.id,json:j});
       });
       Object.keys(synced).forEach(id=>{
-        if(!seen.has(id)) ops.push({type:'delete',ref:db.collection(coll).doc(id),coll,id});
+        if(!seen.has(id)&&validId(id)) ops.push({type:'delete',ref:db.collection(coll).doc(id),coll,id});
       });
     };
     diff('users',S.users,SYNCED.users);
@@ -778,22 +797,23 @@ async function runSync(){
     if(isSuper(me())) diff('adminNotes',S.adminNotes||[],SYNCED.adminNotes);
     if(isSuper(me())) diff('notifications',S.notifications||[],SYNCED.notifications);
     else (S.notifications||[]).forEach(n=>{
+      if(!n||!validId(n.id)) return;
       const j=JSON.stringify(cleanDoc(n));
       if(SYNCED.notifications[n.id]!==j)
         ops.push({type:'set',ref:db.collection('notifications').doc(n.id),data:cleanDoc(n),coll:'notifications',id:n.id,json:j});
     });
-    // slug index docs follow survey create / rename / delete
-    S.surveys.forEach(s=>{
-      const prev=SYNCED.surveys[s.id]?JSON.parse(SYNCED.surveys[s.id]):null;
-      if(!prev||prev.slug!==s.slug){
-        if(prev&&prev.slug) ops.push({type:'delete',ref:db.collection('slugs').doc(prev.slug),coll:'slugs',id:prev.slug});
-        ops.push({type:'set',ref:db.collection('slugs').doc(s.slug),data:{surveyId:s.id,ownerId:s.ownerId},coll:'slugs',id:s.slug,json:'1'});
+    S.surveys.forEach(sv=>{
+      const prev=SYNCED.surveys[sv.id]?JSON.parse(SYNCED.surveys[sv.id]):null;
+      if(!prev||prev.slug!==sv.slug){
+        if(prev&&validId(prev.slug)) ops.push({type:'delete',ref:db.collection('slugs').doc(prev.slug),coll:'slugs',id:prev.slug});
+        if(validId(sv.slug)) ops.push({type:'set',ref:db.collection('slugs').doc(sv.slug),data:{surveyId:sv.id,ownerId:sv.ownerId},coll:'slugs',id:sv.slug,json:'1'});
+        else console.warn('sync skip bad slug',sv.id,sv.slug);
       }
     });
     Object.keys(SYNCED.surveys).forEach(id=>{
-      if(!S.surveys.some(s=>s.id===id)){
+      if(!S.surveys.some(sv=>sv.id===id)){
         const prev=JSON.parse(SYNCED.surveys[id]);
-        if(prev.slug) ops.push({type:'delete',ref:db.collection('slugs').doc(prev.slug),coll:'slugs',id:prev.slug});
+        if(validId(prev.slug)) ops.push({type:'delete',ref:db.collection('slugs').doc(prev.slug),coll:'slugs',id:prev.slug});
       }
     });
     if(isSuper(me())&&SYNCED.settings!==settingsJSON()){
@@ -806,31 +826,43 @@ async function runSync(){
       if(!SYNCED.auditIds.has(a.id))
         ops.push({type:'set',ref:db.collection('auditLogs').doc(a.id),data:cleanDoc(a),coll:'auditLogs',id:a.id,json:'1'});
     });
-    for(let i=0;i<ops.length;i+=400){
-      const batch=db.batch();
-      ops.slice(i,i+400).forEach(op=>{
-        if(op.type==='set') batch.set(op.ref,op.data); else batch.delete(op.ref);
-      });
-      await batch.commit();
-      ops.slice(i,i+400).forEach(op=>{
-        if(op.coll==='settings') SYNCED.settings=op.json;
-        else if(op.coll==='auditLogs') SYNCED.auditIds.add(op.id);
-        else if(op.coll==='slugs'){}
-        else if(op.type==='set') SYNCED[op.coll][op.id]=op.json;
-        else delete SYNCED[op.coll][op.id];
-      });
+    /* Commit per collection: one collection failing (e.g. rules not
+       yet published for a new collection) must not block the rest,
+       and only successful ops advance the synced snapshot. */
+    const byColl={};
+    ops.forEach(op=>{(byColl[op.coll]=byColl[op.coll]||[]).push(op);});
+    for(const coll of Object.keys(byColl)){
+      const list=byColl[coll];
+      for(let i=0;i<list.length;i+=400){
+        const chunk=list.slice(i,i+400);
+        try{
+          const batch=db.batch();
+          chunk.forEach(op=>{if(op.type==='set') batch.set(op.ref,op.data);else batch.delete(op.ref);});
+          await batch.commit();
+          chunk.forEach(op=>{
+            if(op.coll==='settings') SYNCED.settings=op.json;
+            else if(op.coll==='auditLogs') SYNCED.auditIds.add(op.id);
+            else if(op.coll==='slugs'){}
+            else if(op.type==='set') SYNCED[op.coll][op.id]=op.json;
+            else delete SYNCED[op.coll][op.id];
+          });
+        }catch(e){console.error('sync failed',coll,e);failures.push({coll,e});}
+      }
     }
-    const el=document.querySelector('#saveState');
-    if(el) el.textContent=tx('সেভ হয়েছে','Saved');
-  }catch(e){
-    console.error('sync failed',e);
-    const el=document.querySelector('#saveState');
+  }catch(e){console.error('sync failed',e);failures.push({coll:'',e});}
+  const el=document.querySelector('#saveState');
+  if(failures.length){
     if(el) el.textContent=tx('সেভ হয়নি, আবার চেষ্টা করুন','Not saved');
-    toast(authError(e));
-  }finally{
-    syncing=false;
-    if(syncAgain){syncAgain=false;queueMicrotask(runSync);}
-  }
+    /* Background/login saves never toast. User saves toast once
+       with the specific reason, throttled against repeats. */
+    const key=failures.map(f=>f.coll+':'+((f.e&&f.e.code)||'')).join(',');
+    if(!quiet&&(Date.now()-lastSyncToast>15000||key!==lastSyncErrKey)){
+      lastSyncToast=Date.now();lastSyncErrKey=key;
+      toast(syncErrorText(failures));
+    }
+  }else if(el) el.textContent=tx('সেভ হয়েছে','Saved');
+  syncing=false;
+  if(syncAgain){syncAgain=false;queueMicrotask(runSync);}
 }
 async function loadPublic(){
   const db=FB.db;
@@ -914,7 +946,7 @@ async function loadRoleData(){
       S.reports=reports.docs.map(d=>Object.assign({id:d.id},d.data()));
       S.payments=payments.docs.map(d=>Object.assign({id:d.id},d.data()));
     }
-  }catch(e){roleLoadOk=false;console.error('role data load',e);toast(authError(e));}
+  }catch(e){roleLoadOk=false;console.error('role data load',e);}
   snapshotSynced();
   /* Lifetime credit seed: existing accounts get surveysCreated set
      from every survey still on record, trash included. Runs before
@@ -936,7 +968,7 @@ async function loadRoleData(){
           if(r.status==='fulfilled') SYNCED.users[seeded[i].id]=JSON.stringify(cleanDoc(seeded[i]));
           else needSave=true;
         });
-        if(needSave) save();
+        if(needSave) save(true);
       }
     }
   }catch(e){console.error('survey credit seed',e);}
@@ -954,7 +986,7 @@ async function loadRoleData(){
     added.forEach(id=>delete SYNCED.templates[id]);
     SYNCED.settings='';
     audit('seed templates v2 added: '+added.length);
-    save();
+    save(true);
   }
   /* One-time: add English title/description/category to known seed
      templates already saved in Firestore, matched by id or Bangla
@@ -973,7 +1005,7 @@ async function loadRoleData(){
     S.seedTemplatesV3=true;
     SYNCED.settings='';
     audit('seed template English fields added: '+changed);
-    save();
+    save(true);
   }
   /* One-time: add a Basic plan between Free and Pro on an existing
      site, only if none exists. Istiak's own plans/prices untouched. */
@@ -985,7 +1017,7 @@ async function loadRoleData(){
     }
     S.seedPlansV2=true;
     SYNCED.settings='';
-    save();
+    save(true);
   }
   /* One-time: international plan names Free/Basic/Pro/Team. Renames
      Starter/Owner/Organizer in place (ids, prices, limits and
@@ -1005,7 +1037,7 @@ async function loadRoleData(){
     S.seedPlansV3=true;
     SYNCED.settings='';
     if(changed) audit('plan names standardised: '+changed);
-    save();
+    save(true);
   }
   /* Scheduled notifications that are due go out when the Super
      Admin opens the panel (no server on the free tier). */
@@ -1015,7 +1047,7 @@ async function loadRoleData(){
       due.forEach(n=>{n.sentAt=Date.now();
         if(n.targetType==='all') n.audienceIds=resolveAudience('all',[],'','');});
       audit('scheduled notifications sent: '+due.length);
-      save();
+      save(true);
     }
   }
 }
@@ -1343,9 +1375,9 @@ function paymentCheckHTML(r){
     <span class="small">${tx('ট্রানজেকশন আইডিটা ঠিক লিখেছেন কিনা দেখে নিন। এখনো জমা না দিয়ে থাকলে এই সেকশনের ফর্মে নাম আর আইডিটা পাঠিয়ে দিন।','Please check the transaction ID is written correctly. If you have not sent it yet, send your name and the ID using the form in this section.')}</span></div>`;
   const x=r.payment||{};
   if(r.kind==='pending') return `<div class="pay-alert wait" role="alert"><b>${wait}</b>
-    <span class="small">${esc(x.planName||'')} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(x.trxId||'')} · ${tx('যাচাই শেষ হলেই এখানে দেখতে পারবেন।','The result will show here once the check is done.')}</span></div>`;
+    <span class="small">${esc(payPlanLabel(x))} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(x.trxId||'')} · ${tx('যাচাই শেষ হলেই এখানে দেখতে পারবেন।','The result will show here once the check is done.')}</span></div>`;
   if(r.kind==='approved') return `<div class="pay-alert ok" role="alert"><b>✓ ${tx('পেমেন্ট যাচাই হয়েছে','Payment verified')}</b>
-    <span class="small">${esc(x.planName||'')} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(x.trxId||'')} · ${tx('এই প্ল্যানটা আপনার অ্যাকাউন্টে চালু আছে।','This plan is live on your account.')}</span>
+    <span class="small">${esc(payPlanLabel(x))} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(x.trxId||'')} · ${tx('এই প্ল্যানটা আপনার অ্যাকাউন্টে চালু আছে।','This plan is live on your account.')}</span>
     <div class="row" style="justify-content:center;margin-top:8px"><a class="btn sm primary" href="/app">${tx('ড্যাশবোর্ডে যান','Go to dashboard')}</a></div></div>`;
   if(r.kind==='rejected') return `<div class="pay-alert bad" role="alert"><b>${tx('দুঃখিত, এই পেমেন্টটা গ্রহণ করা হয়নি।','Sorry, this payment was not accepted.')}</b>
     ${x.rejectReason?`<span class="small"><b>${tx('কারণ:','Reason:')}</b> ${esc(x.rejectReason)}</span>`:''}
@@ -2181,13 +2213,13 @@ function paymentStatusHTML(u){
   if(last&&last.status==='pending')
     return `<div class="card stack" style="text-align:left;width:100%">
       <b>${tx('পেমেন্ট যাচাই চলছে','Your payment is being checked')}</b>
-      <span class="small muted">${esc(last.planName||p.name)} · ৳${N(last.amount)} · ${esc(last.methodName||'')} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(last.trxId)} · ${fmtTime(last.createdAt)}</span>
+      <span class="small muted">${esc(payPlanLabel(last)||p.name)} · ৳${N(last.amount)} · ${esc(last.methodName||'')} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(last.trxId)} · ${fmtTime(last.createdAt)}</span>
       <span class="small">${tx('যাচাই শেষ হলেই ড্যাশবোর্ড খুলে যাবে।','Your dashboard opens as soon as the check is done.')}</span>
       <div class="row"><a class="btn sm" href="/payment">${tx('পেমেন্টের অবস্থা দেখুন','See payment status')}</a></div></div>`;
   if(last&&last.status==='approved')
     return `<div class="card stack" style="text-align:left;width:100%">
       <b>✓ ${tx('পেমেন্ট যাচাই হয়েছে','Payment verified')}</b>
-      <span class="small muted">${esc(last.planName||p.name)} · ৳${N(last.amount)} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(last.trxId)}</span>
+      <span class="small muted">${esc(payPlanLabel(last)||p.name)} · ৳${N(last.amount)} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(last.trxId)}</span>
       <div class="row"><a class="btn sm primary" href="/app">${tx('ড্যাশবোর্ডে যান','Go to dashboard')}</a></div></div>`;
   const rej=last&&last.status==='rejected';
   return `<div class="card stack" style="text-align:left;width:100%">
@@ -2211,6 +2243,24 @@ function payMethodCard(m,i){
 }
 function paymentView(){
   const u=me();
+  if(u&&isSuper(u)){
+    pubShell(`<div class="wrap" style="padding-top:26px;max-width:760px">
+      <div style="text-align:center;max-width:640px;margin:0 auto 22px">
+        <span class="chip-s">${pt('payment.chip')}</span>
+        <h2 style="font-size:26px;margin:10px 0 8px">${pt('payment.heading')}</h2>
+      </div>
+      <div class="card stack" style="text-align:center">
+        <b style="font-size:18px">${tx('আপনি এই প্ল্যাটফর্মের মালিক','You are the platform owner')}</b>
+        <p class="muted" style="margin:0">${tx('Super Admin হিসেবে আপনার নিজের কোনো প্ল্যান বা পেমেন্ট নেই। গ্রাহকদের পেমেন্ট যাচাই আর পেমেন্টের মাধ্যম Admin প্যানেল থেকে সামলান।','As Super Admin you have no plan or payment of your own. Manage customer payment verification and payment methods from the Admin panel.')}</p>
+        <div class="row" style="justify-content:center">
+          <a class="btn primary" href="/admin/payments">${tx('পেমেন্ট যাচাই','Payment verification')}</a>
+          <a class="btn" href="/admin/payment-methods">${tx('পেমেন্টের মাধ্যম','Payment methods')}</a>
+          <a class="btn" href="/admin">${tx('Admin ড্যাশবোর্ড','Admin dashboard')}</a>
+        </div>
+      </div>
+    </div>`);
+    return;
+  }
   const wanted=new URLSearchParams(location.search).get('plan')||'';
   const chosen=(S.plans&&S.plans[wanted])?wanted:((u&&S.plans[u.plan])?u.plan:defaultPlanId());
   const cp=Object.assign({id:chosen},S.plans[chosen]);
@@ -2231,7 +2281,7 @@ function paymentView(){
     ${last?`<div class="card stack" style="margin-bottom:14px">
       <div class="row"><b class="grow">${tx('আপনার সর্বশেষ পেমেন্ট','Your latest payment')}</b>
         <span class="pill ${PAY_STATUS[last.status].c}">${tx(PAY_STATUS[last.status].bn,PAY_STATUS[last.status].en)}</span></div>
-      <span class="small muted">${esc(last.planName||'')} · ৳${N(last.amount)} · ${esc(last.methodName||'')} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(last.trxId)} · ${fmtTime(last.createdAt)}</span>
+      <span class="small muted">${esc(payPlanLabel(last))} · ৳${N(last.amount)} · ${esc(last.methodName||'')} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(last.trxId)} · ${fmtTime(last.createdAt)}</span>
       ${last.status==='rejected'&&last.rejectReason?`<span class="small"><b>${tx('কারণ:','Reason:')}</b> ${esc(last.rejectReason)}</span>`:''}
       ${last.status==='approved'?`<span class="small">${tx('পেমেন্ট যাচাই হয়েছে। এই প্ল্যানটা এখন আপনার অ্যাকাউন্টে চালু আছে।','Payment verified. This plan is now live on your account.')}</span>
         <div class="row"><a class="btn primary" href="/app">${tx('ড্যাশবোর্ডে যান','Go to dashboard')}</a></div>`:''}
@@ -3366,8 +3416,8 @@ function custOverview(u){
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="small muted">${tx('আর বানাতে পারবেন','You can still create')}: <b>${N(surveyCreditLeft(u))}</b>${tx('টি','')} · ${tx('সার্ভে মুছে ফেললেও এই হিসাব কমবে না','Deleting a survey does not give the credit back')}</div>
       <div class="small muted">${tx('প্ল্যান:','Plan:')} <b>${esc(planName(u))}</b> · ${planPrice(planOf(u))}</div>
-      ${latestPayment(u)&&latestPayment(u).status==='approved'?`<div class="small"><span class="pill st-active">✓ ${tx('পেমেন্ট যাচাই হয়েছে','Payment verified')}</span> <span class="muted">${esc(latestPayment(u).planName||'')}</span></div>`:''}
-      ${latestPayment(u)&&latestPayment(u).status==='pending'?`<div class="small"><span class="pill st-pending">${tx('পেমেন্ট যাচাই চলছে','Payment being checked')}</span> <span class="muted">${esc(latestPayment(u).planName||'')}</span></div>`:''}
+      ${latestPayment(u)&&latestPayment(u).status==='approved'?`<div class="small"><span class="pill st-active">✓ ${tx('পেমেন্ট যাচাই হয়েছে','Payment verified')}</span> <span class="muted">${esc(payPlanLabel(latestPayment(u)))}</span></div>`:''}
+      ${latestPayment(u)&&latestPayment(u).status==='pending'?`<div class="small"><span class="pill st-pending">${tx('পেমেন্ট যাচাই চলছে','Payment being checked')}</span> <span class="muted">${esc(payPlanLabel(latestPayment(u)))}</span></div>`:''}
       ${surveyCreditLeft(u)<=0?`<div class="small" style="color:var(--danger,#c0392b);font-weight:600">🔒 ${tx('সার্ভে বানানোর সীমা শেষ। নতুন সার্ভে বানাতে প্ল্যান আপগ্রেড করুন।','Survey limit reached. Upgrade your plan to create more.')}</div>`:''}
       ${isTopPlan(u)?`<p class="muted small">${tx('আপনি সবচেয়ে বড় প্ল্যানেই আছেন।','You are on the largest plan.')}</p>`:`<div class="row"><a class="btn sm primary" href="/pricing">${tx('প্ল্যান আপগ্রেড করুন','Upgrade plan')}</a></div>`}
       <hr style="border:0;border-top:1px solid var(--line);width:100%">
@@ -3813,7 +3863,7 @@ function settingsView(){
       ${u.planExpiresAt&&planOf(u).price>0?`<p class="small" style="margin:0">${planExpired(u)?tx('প্ল্যানের মেয়াদ শেষ হয়েছে','Plan expired on'):tx('প্ল্যানের মেয়াদ আছে','Plan runs until')}: <b>${fmtDay(u.planExpiresAt)}</b></p>`:''}
       ${isTopPlan(u)?`<p class="muted small" style="margin:0">${tx('আপনি সবচেয়ে বড় প্ল্যানেই আছেন।','You are on the largest plan.')}</p>`:`<a class="btn sm primary" href="/pricing" style="align-self:flex-start">${tx('প্ল্যান আপগ্রেড করুন','Upgrade plan')}</a>`}
       ${pays.length?`<div class="tbl"><table><thead><tr><th>${tx('তারিখ','Date')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('পরিমাণ','Amount')}</th><th>${tx('অবস্থা','Status')}</th></tr></thead><tbody>
-        ${pays.map(x=>`<tr><td>${fmtDay(x.createdAt)}</td><td>${esc(x.planName||'')}</td><td>৳${N(x.amount||0)}</td><td>${tx((PAY_STATUS[x.status]||{}).bn||x.status,(PAY_STATUS[x.status]||{}).en||x.status)}</td></tr>`).join('')}
+        ${pays.map(x=>`<tr><td>${fmtDay(x.createdAt)}</td><td>${esc(payPlanLabel(x))}</td><td>৳${N(x.amount||0)}</td><td>${tx((PAY_STATUS[x.status]||{}).bn||x.status,(PAY_STATUS[x.status]||{}).en||x.status)}</td></tr>`).join('')}
       </tbody></table></div>`:`<p class="muted small" style="margin:0">${tx('এখনো কোনো পেমেন্টের রেকর্ড নেই।','No payment records yet.')}</p>`}
     </div>`}
     <div class="card stack">
@@ -5340,7 +5390,7 @@ const ACT={
     if(u){u.plan=(S.plans&&S.plans[x.planId])?x.planId:u.plan;u.status='active';u.approvedAt=Date.now();u.rejectReason='';
       u.planExpiresAt=Math.max(Date.now(),u.planExpiresAt||0)+30*DAY;
       S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=true;});}
-    autoNotify(x.ownerId,tx('পেমেন্ট যাচাই হয়েছে','Payment verified'),tx('আপনার পেমেন্ট অনুমোদন হয়েছে, ড্যাশবোর্ড চালু হয়ে গেছে।','Your payment is approved and your dashboard is open.'));audit('payment approved: '+(x.planName||x.planId)+' ৳'+x.amount,x.ownerId);save();route();
+    autoNotify(x.ownerId,tx('পেমেন্ট যাচাই হয়েছে','Payment verified'),tx('আপনার পেমেন্ট অনুমোদন হয়েছে, ড্যাশবোর্ড চালু হয়ে গেছে।','Your payment is approved and your dashboard is open.'));audit('payment approved: '+(payPlanLabel(x)||x.planId)+' ৳'+x.amount,x.ownerId);save();route();
     showPopup({icon:'✓',title:tx('পেমেন্ট অনুমোদন হয়ে গেছে','Payment approved'),
       body:tx(`${u?u.name:''} এখন ড্যাশবোর্ড ব্যবহার করতে পারবেন। WhatsApp-এ খবরটা জানিয়ে দিতে পারেন।`,`${u?u.name:''} can now use the dashboard. You can let them know on WhatsApp.`)});
   },
@@ -5352,7 +5402,7 @@ const ACT={
       placeholder:tx('কারণ, যেমন: ট্রানজেকশন আইডি মিলছে না','Reason, e.g. transaction ID does not match'),ok:tx('গ্রহণ করবেন না','Reject')});
     if(reason===null) return;
     x.status='rejected';x.rejectReason=reason.trim();x.reviewedAt=Date.now();x.reviewedBy=me().id;
-    autoNotify(x.ownerId,tx('পেমেন্ট যাচাই হয়নি','Payment not verified'),x.rejectReason||tx('আবার তথ্য পাঠান।','Please send the details again.'));audit('payment rejected: '+(x.planName||x.planId),x.ownerId);save();route();
+    autoNotify(x.ownerId,tx('পেমেন্ট যাচাই হয়নি','Payment not verified'),x.rejectReason||tx('আবার তথ্য পাঠান।','Please send the details again.'));audit('payment rejected: '+(payPlanLabel(x)||x.planId),x.ownerId);save();route();
     showPopup({icon:'✉',title:tx('পেমেন্ট গ্রহণ করা হয়নি','Payment not accepted'),
       body:tx('গ্রাহক কারণটা দেখে আবার পেমেন্টের তথ্য পাঠাতে পারবেন।','The customer can see the reason and send the details again.')});
   },
@@ -6377,7 +6427,7 @@ function route(){
             },e=>console.error('profile watch',e));
             /* Role data in background; page renders first, refreshes after. */
             withTimeout(loadRoleData(),12000)
-              .then(()=>{try{save();purgeOldTrash();}catch(e){console.error(e);}
+              .then(()=>{try{save(true);purgeOldTrash();}catch(e){console.error(e);}
                 if(gen===authGen&&FB.booted) route();})
               .catch(e=>console.error('role data',e));
           }else if(doc){

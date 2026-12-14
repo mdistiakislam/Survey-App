@@ -310,7 +310,11 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['name', 'mobile', 'orgType', 'org', 'district',
                            'division', 'purpose', 'prefs', 'photoMediaId',
-                           'lastLoginAt', 'surveysCreated', 'deletionRequestedAt'])
+                           'lastLoginAt', 'emailVerified', 'surveysCreated',
+                           'deletionRequestedAt'])
+            && (!request.resource.data.diff(resource.data).affectedKeys()
+                   .hasAny(['emailVerified'])
+                || request.resource.data.get('emailVerified', false) is bool)
             && (!request.resource.data.diff(resource.data).affectedKeys()
                    .hasAny(['surveysCreated'])
                 || (request.resource.data.get('surveysCreated', -1) is int
@@ -596,7 +600,7 @@ service cloud.firestore {
       // Owner reads their own payments; master reads all.
       allow read: if isMaster() || isOwnerOf(resource.data);
 
-      // Only the master approves, rejects or deletes a payment.
+      // Only the master approves, rejects, refunds or deletes a payment.
       // Approving also updates the users doc (plan + active), which
       // the master update rule on users already allows.
       allow update, delete: if isMaster();
@@ -635,6 +639,14 @@ service cloud.firestore {
             && existsAfter(userPath()));
 
       allow delete: if isMaster();
+    }
+
+    // ---------- Admin notes (master only) ----------
+
+    match /adminNotes/{userId} {
+      // Private owner notes/tags about a customer. Never readable
+      // by the customer they describe.
+      allow read, create, update, delete: if isMaster();
     }
 
     // ---------- Default deny ----------

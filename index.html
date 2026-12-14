@@ -502,6 +502,23 @@ table.list-table td.acts-cell{min-width:250px}
 input[type=range]{width:100%;accent-color:var(--p)}
 .checklist li{margin:4px 0}.ok{color:#15803d}.badtx{color:#dc2626}
 @media(max-width:899px){.btn,.chip{min-height:44px}}
+
+.nav-group{font-size:11px;font-weight:700;letter-spacing:.04em;color:#7F86A8;padding:12px 9px 3px;text-transform:uppercase}
+.sheet-group{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--mut);padding:8px 4px 0;text-transform:uppercase}
+.trend{display:flex;align-items:flex-end;gap:4px;height:90px;padding-top:8px}
+.trend .tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.trend .tb i{display:block;width:100%;max-width:26px;background:linear-gradient(180deg,var(--p),var(--a));border-radius:5px 5px 0 0;min-height:2px}
+.trend .tb span{font-size:10px;color:var(--mut);white-space:nowrap}
+.inbox-item{display:flex;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--tx)}
+.inbox-item:hover{background:var(--bg)}
+.warn-card{border-color:#F59E0B!important;background:color-mix(in srgb,#F59E0B 8%,var(--card))}
+details.faq-acc>summary{cursor:pointer;list-style:none}
+details.faq-acc>summary::-webkit-details-marker{display:none}
+@media(max-width:899px){
+  .bell-panel{position:fixed;left:10px;right:10px;top:56px;width:auto;max-height:70vh;overflow:auto}
+  .dd{position:fixed;right:10px;top:56px;width:min(260px,92vw)}
+  #toast{bottom:86px;max-width:calc(100vw - 24px);text-align:center}
+}
 </style>
 </head>
 <body>
@@ -521,7 +538,14 @@ input[type=range]{width:100%;accent-color:var(--p)}
    ===================================================================== */
 const PLAN_DEFAULT={free:{name:'Free',price:0,desc:'শুরু করার জন্য',ord:0,surveys:5,responses:500,questions:20,images:10},
   basic:{name:'Basic',price:199,desc:'ছোট দল আর নিয়মিত কাজের জন্য',ord:1,surveys:20,responses:3000,questions:50,images:50},
-  pro:{name:'Pro',price:499,desc:'বড় প্রতিষ্ঠান আর বেশি উত্তরের জন্য',ord:2,surveys:50,responses:10000,questions:100,images:100}};
+  pro:{name:'Pro',price:300,desc:'নিয়মিত বড় কাজের জন্য',ord:2,surveys:50,responses:10000,questions:100,images:100},
+  team:{name:'Team',price:500,desc:'বড় প্রতিষ্ঠান আর বেশি উত্তরের জন্য',ord:3,surveys:100,responses:25000,questions:200,images:200}};
+/* International plan names (Free, Basic, Pro, Team). Old names are
+   renamed in place: plan id, price, limits, description and every
+   customer's assignment stay exactly as they were. */
+const PLAN_RENAME={starter:'Basic',owner:'Pro',organizer:'Team',organiser:'Team',
+  'শুরু':'Basic','পেশাদার':'Pro','প্রতিষ্ঠান':'Team'};
+const renamePlanName=n=>PLAN_RENAME[String(n||'').trim().toLowerCase()]||String(n||'').trim();
 const PLAN_LIMITS=['surveys','responses','questions','images'];
 /* Plans are a dynamic map id -> {name,price,desc,ord,...limits}, stored in
    settings. Old data ({free:{surveys..},pro:{..}}) is migrated in place by
@@ -533,7 +557,7 @@ function normalizePlans(raw){
   Object.keys(src).forEach((id,i)=>{
     const p=(src[id]&&typeof src[id]==='object')?src[id]:{};
     const base=PLAN_DEFAULT[id]||{};
-    out[id]={name:String(p.name||base.name||id).trim()||id,
+    out[id]={name:renamePlanName(p.name||base.name||id)||id,
       price:Math.max(0,+p.price||0),desc:String(p.desc||''),
       ord:(typeof p.ord==='number')?p.ord:(base.ord!==undefined?base.ord:i+2)};
     PLAN_LIMITS.forEach(k=>{out[id][k]=Math.max(1,Math.round(+p[k]||base[k]||1));});
@@ -656,7 +680,7 @@ function seedFaqs(){
     {id:'faq10',qBn:"প্ল্যান আপগ্রেড করলে আমার সার্ভে আর উত্তর থাকবে তো?",qEn:"If I upgrade my plan, do my surveys and answers stay?",aBn:"হ্যাঁ, সব আগের মতোই থাকবে, কিছুই হারাবে না। দামের পেজ বা ড্যাশবোর্ড থেকে বড় প্ল্যান বেছে পেমেন্ট করে শুধু নাম আর ট্রানজেকশন আইডিটা পাঠিয়ে দিন। আমরা যাচাই করে দিলেই নতুন প্ল্যানটা একই অ্যাকাউন্টে চালু হয়ে যাবে, ড্যাশবোর্ডে \"পেমেন্ট যাচাই হয়েছে\" লেখাটাও দেখতে পাবেন।",aEn:"Yes, everything stays exactly as it is, nothing is lost. Pick a bigger plan from the pricing page or your dashboard, pay, and send just your name and the transaction ID. Once we verify it, the new plan goes live on the same account, and your dashboard will show Payment verified."}];
 }
 function blankState(){
-  return {users:[],surveys:[],responses:[],guards:[],audit:[],deleteRequests:[],notifications:[],reports:[],payments:[],session:null,templates:seedTemplates(),
+  return {users:[],surveys:[],responses:[],guards:[],audit:[],deleteRequests:[],notifications:[],reports:[],payments:[],adminNotes:[],session:null,templates:seedTemplates(),
     site:{name:'মতামত',tagline:'',logoMediaId:'',primary:'#6D4AFF',accent:'#FF7A59',
       heroTitle:'লিংক পাঠান, বাংলায় মতামত নিন, রিপোর্ট নিজে নিজেই তৈরি হয়ে যাবে।',
       heroSub:'কয়েক মিনিটেই নিজের সার্ভে বানিয়ে ফেলুন। যারা উত্তর দেবেন, তাঁদের কোনো অ্যাকাউন্ট লাগবে না। লিংক, QR কোড, WhatsApp বা Facebook থেকেই উত্তর দিতে পারবেন।',
@@ -665,7 +689,7 @@ function blankState(){
       support:'',passwordServerUrl:'',
       privacy:'আপনার তথ্য শুধু যে কাজের জন্য দিয়েছেন, সেই কাজেই ব্যবহার হবে।',
       terms:'মতামত ব্যবহারের সহজ কিছু নিয়ম নিচে দেওয়া আছে।'},
-    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free',seedTemplatesV2:false,seedTemplatesV3:false,seedPlansV2:false,faqs:seedFaqs(),pageTexts:{},
+    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free',seedTemplatesV2:false,seedTemplatesV3:false,seedPlansV2:false,seedPlansV3:false,faqs:seedFaqs(),pageTexts:{},
     paymentMethods:[
       {id:'bkash',name:'bKash Personal',type:'bkash',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
       {id:'nagad',name:'Nagad Personal',type:'nagad',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
@@ -681,7 +705,7 @@ let S=blankState();
    documents to Firestore, debounced. Visitor response submission
    and first-run setup use explicit atomic batches instead. */
 const FB={ready:false,configOk:false,auth:null,db:null,user:null,setupDone:false,masterUid:'',booted:false};
-let SYNCED={users:{},surveys:{},responses:{},templates:{},notifications:{},reports:{},payments:{},settings:'',auditIds:new Set()};
+let SYNCED={users:{},surveys:{},responses:{},templates:{},notifications:{},reports:{},payments:{},adminNotes:{},settings:'',auditIds:new Set()};
 const MEDIA={};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const cleanDoc=o=>{const c=clone(o);Object.keys(c).forEach(k=>{if(c[k]===undefined) delete c[k];});return c;};
@@ -707,7 +731,7 @@ function authError(e){
   return m[code]||tx('দুঃখিত, কিছু একটা গণ্ডগোল হয়েছে। আরেকবার চেষ্টা করে দেখুন।','Sorry, something went wrong. Please try once more.');
 }
 function settingsJSON(){
-  return JSON.stringify({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedTemplatesV3:!!S.seedTemplatesV3,seedPlansV2:!!S.seedPlansV2,setupDone:FB.setupDone,masterUid:FB.masterUid});
+  return JSON.stringify({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedTemplatesV3:!!S.seedTemplatesV3,seedPlansV2:!!S.seedPlansV2,seedPlansV3:!!S.seedPlansV3,setupDone:FB.setupDone,masterUid:FB.masterUid});
 }
 function snapshotSynced(){
   const map=a=>{const o={};a.forEach(x=>{o[x.id]=JSON.stringify(cleanDoc(x));});return o;};
@@ -745,6 +769,7 @@ async function runSync(){
     if(isSuper(me())) diff('templates',S.templates,SYNCED.templates);
     diff('reports',S.reports||[],SYNCED.reports);
     diff('payments',S.payments||[],SYNCED.payments);
+    if(isSuper(me())) diff('adminNotes',S.adminNotes||[],SYNCED.adminNotes);
     if(isSuper(me())) diff('notifications',S.notifications||[],SYNCED.notifications);
     else (S.notifications||[]).forEach(n=>{
       const j=JSON.stringify(cleanDoc(n));
@@ -767,7 +792,7 @@ async function runSync(){
     });
     if(isSuper(me())&&SYNCED.settings!==settingsJSON()){
       ops.push({type:'set',ref:db.collection('settings').doc('site'),
-        data:cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedTemplatesV3:!!S.seedTemplatesV3,seedPlansV2:!!S.seedPlansV2,setupDone:FB.setupDone,masterUid:FB.masterUid}),
+        data:cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedTemplatesV3:!!S.seedTemplatesV3,seedPlansV2:!!S.seedPlansV2,seedPlansV3:!!S.seedPlansV3,setupDone:FB.setupDone,masterUid:FB.masterUid}),
         coll:'settings',id:'site',json:settingsJSON()});
     }
     S.audit.forEach(a=>{
@@ -824,7 +849,7 @@ async function loadPublic(){
       if(d.pageTexts&&typeof d.pageTexts==='object') S.pageTexts=d.pageTexts;
       S.seedTemplatesV2=!!d.seedTemplatesV2;
       S.seedTemplatesV3=!!d.seedTemplatesV3;
-      S.seedPlansV2=!!d.seedPlansV2;
+      S.seedPlansV2=!!d.seedPlansV2;S.seedPlansV3=!!d.seedPlansV3;
       FB.setupDone=!!d.setupDone;
       FB.masterUid=d.masterUid||'';
     }
@@ -842,7 +867,7 @@ async function loadRoleData(){
   if(!u){snapshotSynced();return;}
   try{
     if(isSuper(u)){
-      const [users,surveys,responses,templates,audit,delReq,notifs,reports,payments]=await Promise.all([
+      const [users,surveys,responses,templates,audit,delReq,notifs,reports,payments,adminNotes]=await Promise.all([
         db.collection('users').get(),
         db.collection('surveys').get(),
         db.collection('responses').limit(2000).get(),
@@ -851,7 +876,8 @@ async function loadRoleData(){
         db.collection('deleteRequests').limit(200).get(),
         db.collection('notifications').limit(500).get().catch(()=>({docs:[]})),
         db.collection('reports').limit(500).get().catch(()=>({docs:[]})),
-        db.collection('payments').limit(500).get().catch(()=>({docs:[]}))
+        db.collection('payments').limit(500).get().catch(()=>({docs:[]})),
+        db.collection('adminNotes').limit(500).get().catch(()=>({docs:[]}))
       ]);
       S.users=users.docs.map(d=>Object.assign({id:d.id},d.data()));
       S.surveys=surveys.docs.map(d=>Object.assign({id:d.id},d.data()));
@@ -862,6 +888,7 @@ async function loadRoleData(){
       S.notifications=notifs.docs.map(d=>Object.assign({id:d.id},d.data()));
       S.reports=reports.docs.map(d=>Object.assign({id:d.id},d.data()));
       S.payments=payments.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.adminNotes=adminNotes.docs.map(d=>Object.assign({id:d.id},d.data()));
     }else if(u.status==='active'||u.status==='pending'){
       const [surveys,responses,delReq,notifMine,notifAll,reports,payments]=await Promise.all([
         db.collection('surveys').where('ownerId','==',u.id).get(),
@@ -953,6 +980,37 @@ async function loadRoleData(){
     S.seedPlansV2=true;
     SYNCED.settings='';
     save();
+  }
+  /* One-time: international plan names Free/Basic/Pro/Team. Renames
+     Starter/Owner/Organizer in place (ids, prices, limits and
+     customer assignments untouched) and adds a missing Team plan
+     only when fewer than four plans exist. */
+  if(u&&isSuper(u)&&FB.setupDone&&!S.seedPlansV3){
+    let changed=0;
+    Object.keys(S.plans||{}).forEach(id=>{
+      const nn=renamePlanName(S.plans[id].name);
+      if(nn&&nn!==S.plans[id].name){S.plans[id].name=nn;changed++;}
+    });
+    const names=planList().map(x=>x.name.toLowerCase());
+    if(planList().length<4&&!names.includes('team')&&!S.plans.team){
+      S.plans.team=Object.assign({},PLAN_DEFAULT.team);
+      changed++;
+    }
+    S.seedPlansV3=true;
+    SYNCED.settings='';
+    if(changed) audit('plan names standardised: '+changed);
+    save();
+  }
+  /* Scheduled notifications that are due go out when the Super
+     Admin opens the panel (no server on the free tier). */
+  if(u&&isSuper(u)){
+    const due=(S.notifications||[]).filter(n=>n.scheduledAt&&!n.sentAt&&n.scheduledAt<=Date.now());
+    if(due.length){
+      due.forEach(n=>{n.sentAt=Date.now();
+        if(n.targetType==='all') n.audienceIds=resolveAudience('all',[],'','');});
+      audit('scheduled notifications sent: '+due.length);
+      save();
+    }
   }
 }
 async function fetchSurveyBySlug(slug){
@@ -1253,7 +1311,8 @@ function ptVal(key,lang){
 }
 const pt=key=>esc(ptVal(key,UL));
 
-const enabledPayMethods=()=>payMethods().filter(m=>m.enabled&&(String(m.account||'').trim()||m.qrMediaId));
+const payMethodComplete=m=>!!(String(m.account||'').trim()&&String(m.accountName||'').trim());
+const enabledPayMethods=()=>payMethods().filter(m=>m.enabled&&payMethodComplete(m));
 const pendingPayments=()=>(S.payments||[]).filter(x=>x.status==='pending');
 const myPayments=u=>(S.payments||[]).filter(x=>x.ownerId===u.id).sort((a,b)=>b.createdAt-a.createdAt);
 const latestPayment=u=>myPayments(u)[0]||null;
@@ -1289,7 +1348,8 @@ function paymentCheckHTML(r){
 }
 const PAY_STATUS={pending:{bn:'যাচাই চলছে',en:'Under review',c:'st-pending'},
   approved:{bn:'পেমেন্ট যাচাই হয়েছে',en:'Payment verified',c:'st-active'},
-  rejected:{bn:'গ্রহণ করা হয়নি',en:'Not accepted',c:'st-rejected'}};
+  rejected:{bn:'গ্রহণ করা হয়নি',en:'Not accepted',c:'st-rejected'},
+  refunded:{bn:'টাকা ফেরত দেওয়া হয়েছে',en:'Refunded',c:'st-closed'}};
 const waPhone=v=>{let d=String(v||'').replace(/\D/g,'');
   if(d.startsWith('880')) return d;
   if(d.startsWith('0')) return '880'+d.slice(1);
@@ -1309,6 +1369,85 @@ const supportWa=()=>{
   return 'https://wa.me/'+waPhone(m[0])+'?text='+encodeURIComponent(
     tx('আসসালামু আলাইকুম, মতামত নিয়ে একটু সাহায্য দরকার।','Hello, I need a little help with Motamot.'));
 };
+/* ---------- owner console helpers ---------- */
+const DAY=864e5;
+const isTestPayment=x=>!!x&&(x.isTest===true||/test/i.test([x.trxId,x.senderName,x.planName].join(' '))
+  ||normTrx(x.trxId).length<4);
+const isTestNotification=n=>!!n&&(/^(test|massage|message)$/i.test(String(n.title||'').trim())
+  ||/^(test|massage)$/i.test(String(n.body||'').trim()));
+const payPlanLabel=x=>renamePlanName((x&&x.planName)||'')||((S.plans&&x&&S.plans[x.planId])?S.plans[x.planId].name:'');
+const approvedPayments=()=>(S.payments||[]).filter(x=>x.status==='approved'&&!isTestPayment(x));
+const revenueSince=ms=>approvedPayments()
+  .filter(x=>(x.reviewedAt||x.createdAt||0)>=Date.now()-ms)
+  .reduce((a,x)=>a+(+x.amount||0),0);
+const planExpired=u=>!!(u&&u.planExpiresAt&&u.planExpiresAt<Date.now()&&planOf(u).price>0);
+const expiringSoon=days=>customers().filter(u=>u.status==='active'&&planOf(u).price>0
+  &&u.planExpiresAt&&u.planExpiresAt>=Date.now()&&u.planExpiresAt<=Date.now()+days*DAY)
+  .sort((a,b)=>a.planExpiresAt-b.planExpiresAt);
+const monthlyRecurring=()=>customers()
+  .filter(u=>u.status==='active'&&planOf(u).price>0&&!planExpired(u))
+  .reduce((a,u)=>a+planOf(u).price,0);
+const dupTrxCount=x=>{const t=normTrx(x.trxId);if(!t) return 0;
+  return (S.payments||[]).filter(y=>y.id!==x.id&&normTrx(y.trxId)===t).length;};
+function waitLabel(ts){
+  const ms=Math.max(0,Date.now()-(ts||Date.now()));
+  const h=Math.floor(ms/36e5),d=Math.floor(h/24);
+  if(d>=1) return tx(bnNum(d)+' দিন ধরে অপেক্ষায়',d+' day(s) waiting');
+  if(h>=1) return tx(bnNum(h)+' ঘণ্টা ধরে অপেক্ষায়',h+' hour(s) waiting');
+  return tx('আজই এসেছে','Arrived today');
+}
+function trendHTML(series){
+  const max=Math.max(1,...series.map(x=>x.v));
+  return `<div class="trend">${series.map(x=>`<div class="tb" title="${esc(x.l)}: ${N(x.v)}"><i style="height:${Math.max(3,Math.round(x.v/max*64))}px"></i><span>${esc(x.l)}</span></div>`).join('')}</div>`;
+}
+function last14(getAt,items){
+  const out=[];
+  for(let i=13;i>=0;i--){
+    const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-i);
+    const next=day.getTime()+DAY;
+    out.push({l:String(day.getDate()),v:items.filter(x=>{const t=getAt(x);return t>=day.getTime()&&t<next;}).length});
+  }
+  return out;
+}
+/* Re-authentication for sensitive owner actions. Password accounts
+   confirm their password; Google-only accounts confirm in a dialog.
+   One confirmation covers five minutes. */
+let REAUTH_AT=0;
+function reauthDialog(reason){
+  if(Date.now()-REAUTH_AT<5*60e3) return Promise.resolve(true);
+  const hasPw=!!(FB.user&&(FB.user.providerData||[]).some(p=>p.providerId==='password'));
+  if(!hasPw){
+    return confirmDialog({icon:'🔒',title:tx('নিশ্চিত করুন','Please confirm'),
+      body:reason,ok:tx('হ্যাঁ, এগিয়ে যান','Yes, continue')}).then(ok=>{if(ok)REAUTH_AT=Date.now();return ok;});
+  }
+  return new Promise(res=>{
+    $('#modal').innerHTML=`<div class="modal-wrap" role="dialog" aria-modal="true">
+      <div class="modal-scrim" data-mcancel></div>
+      <div class="modal-card" style="text-align:left">
+        <h2 style="text-align:center">${tx('পাসওয়ার্ড দিয়ে নিশ্চিত করুন','Confirm with your password')}</h2>
+        <p style="text-align:center">${esc(reason)}</p>
+        <div class="field"><label class="lbl" for="reauthpw">${tx('আপনার পাসওয়ার্ড','Your password')}</label>
+        <input id="reauthpw" type="password" autocomplete="current-password"></div>
+        <p class="err" data-err></p>
+        <div class="row"><button class="btn lg" data-mcancel>${tx('বাতিল','Cancel')}</button>
+        <button class="btn lg primary" data-mok>${tx('নিশ্চিত করুন','Confirm')}</button></div>
+      </div></div>`;
+    const done=v=>{closeModal();res(v);};
+    $$('#modal [data-mcancel]').forEach(el=>el.onclick=()=>done(false));
+    $('#modal [data-mok]').onclick=async()=>{
+      const pw=$('#reauthpw').value;
+      try{
+        const cred=firebase.auth.EmailAuthProvider.credential(me().email,pw);
+        await FB.user.reauthenticateWithCredential(cred);
+        REAUTH_AT=Date.now();done(true);
+      }catch(e){
+        const er=$('#modal [data-err]');
+        if(er) er.textContent=tx('পাসওয়ার্ডটা মিলছে না, আবার চেষ্টা করুন','That password does not match. Try again.');
+      }
+    };
+    $('#reauthpw').focus();
+  });
+}
 /* Per-page title/description/canonical/OG for public pages. */
 const PAGE_META={
   '':['মতামত · বাংলায় সহজ সার্ভে','Motamot · Easy surveys in Bangla','বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠিয়ে মতামত নিন, রিপোর্ট দেখুন নিজে নিজেই তৈরি।','Make surveys easily in Bangla, share a link or QR code, and watch the report build itself.'],
@@ -1337,6 +1476,7 @@ function setPageMeta(a){
   document.documentElement.lang=UL==='bn'?'bn':'en';
 }
 const customers=()=>S.users.filter(u=>u.role!=='super');
+const adminNoteOf=id=>(S.adminNotes||[]).find(n=>n.id===id)||{notes:'',tags:''};
 const mySurveys=u=>S.surveys.filter(s=>s.ownerId===u.id&&!s.deleted);
 const responsesOf=s=>S.responses.filter(r=>r.surveyId===s.id);
 const ownerResponses=u=>{const ids=mySurveys(u).map(s=>s.id);return S.responses.filter(r=>ids.includes(r.surveyId));};
@@ -1388,7 +1528,8 @@ function beginCreate(){if(creatingSurvey) return false;creatingSurvey=true;setTi
 const recentResponses=(u,hours)=>{const t=Date.now()-hours*36e5;return ownerResponses(u).filter(r=>r.at>t).length;};
 const lastActivity=u=>{const ts=[u.lastLoginAt||0,...mySurveys(u).map(s=>s.updatedAt||0),...ownerResponses(u).map(r=>r.at)];return Math.max(0,...ts);};
 function audit(what,target){const u=me();S.audit.unshift({id:uid(),at:Date.now(),who:(u||{}).email||'system',whoUid:(u||{}).id||'',what,target:target||''});S.audit=S.audit.slice(0,300);}
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);}
+function toast(msg){const t=$('#toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);t.onclick=()=>t.classList.remove('show');}
+const hideToast=()=>{const t=$('#toast');if(t){clearTimeout(toast._t);t.classList.remove('show');}};
 
 /* ---------- confirmation popup / modal (app design) ---------- */
 function closeModal(){$('#modal').innerHTML='';}
@@ -1615,7 +1756,8 @@ function myNotifications(){
   const u=me();if(!u) return [];
   const list=(S.notifications||[]).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   if(isSuper(u)) return list;
-  return list.filter(n=>n.targetType==='all'||(n.audienceIds||[]).includes(u.id));
+  return list.filter(n=>(!n.scheduledAt||n.sentAt||n.scheduledAt<=Date.now())
+    &&(n.targetType==='all'||(n.audienceIds||[]).includes(u.id)));
 }
 const unreadNotifCount=()=>{
   const u=me();if(!u||isSuper(u)) return 0;
@@ -1683,7 +1825,7 @@ function newSurvey(ownerId,tpl){
   const pal=(pref.brand&&pref.brand.color)?[pref.brand.color,pref.brand.accent||'#FF7A59']:(PALETTES[pref.pal||0]||PALETTES[0]);
   const id=uid();
   const s={id,ownerId,title:tpl?tplTitle(tpl):'',desc:'',slug:id.slice(0,8),status:'draft',counted:!!tpl,views:0,tag:'',webhook:'',brandName:(pref.brand&&pref.brand.orgName)||'',brandLogoMediaId:(pref.brand&&pref.brand.logoMediaId)||'',brandFooter:(pref.brand&&pref.brand.footer)||'',hideBranding:!!(pref.brand&&pref.brand.hideBranding),
-    lang:(pref.lang==='en'||pref.lang==='both')?pref.lang:'bn',bnDigits:false,layout:'one',p:pal[0],a:pal[1],shape:'round',
+    templateId:tpl?tpl.id:'',lang:(pref.lang==='en'||pref.lang==='both')?pref.lang:'bn',bnDigits:false,layout:'one',p:pal[0],a:pal[1],shape:'round',
     fields:{name:'optional',mobile:'off',email:'off',age:'off',gender:'off',district:'off',upazila:'off',profession:'off',org:'off',country:'off'},
     dedupe:'off',limit:0,start:'',end:'',thanks:tx('সময় দিয়ে মতামত জানানোর জন্য অনেক ধন্যবাদ!','Thank you so much for taking the time to share your thoughts!'),
     questions:[],starts:0,responseCount:0,ownerActive:true,coverMediaId:'',deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
@@ -1801,6 +1943,7 @@ function themeVars(s){
 
 /* ---------- icons & navigation ---------- */
 const ICONS={
+  card:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>',
 home:'<path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
 list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
 layers:'<path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>',
@@ -1861,23 +2004,25 @@ const NAV_CUSTOMER=[
   {k:'profile',l:['আমার প্রোফাইল','My profile'],ic:'user',h:'/app/profile'},
   {k:'settings',l:['সেটিংস','Settings'],ic:'settings',h:'/app/settings'}];
 const NAV_SUPER=[
-  {k:'overview',l:['ওভারভিউ','Overview'],ic:'home',h:'/admin'},
-  {k:'customers',l:['গ্রাহক','Customers'],ic:'users',h:'/admin/customers'},
-  {k:'approvals',l:['অনুমোদন','Approvals'],ic:'check',h:'/admin/approvals'},
-  {k:'payments',l:['পেমেন্ট যাচাই','Payment review'],ic:'check',h:'/admin/payments'},
-  {k:'paymentmethods',l:['পেমেন্টের মাধ্যম','Payment methods'],ic:'qr',h:'/admin/payment-methods'},
-  {k:'surveys',l:['সব সার্ভে','All surveys'],ic:'file',h:'/admin/surveys'},
-  {k:'templates',l:['টেমপ্লেট','Templates'],ic:'layers',h:'/admin/templates'},
-  {k:'plans',l:['প্ল্যান ও সীমা','Plans & limits'],ic:'bar',h:'/admin/plans'},
-  {k:'notifications',l:['নোটিফিকেশন','Notifications'],ic:'bell',h:'/admin/notifications'},
-  {k:'reports',l:['সমস্যা রিপোর্ট','Problem reports'],ic:'flag',h:'/admin/reports'},
-  {k:'storage',l:['স্টোরেজ স্ট্যাটাস','Storage Status'],ic:'database',h:'/admin/storage'},
-  {k:'faq',l:['প্রশ্নোত্তর','FAQ'],ic:'help',h:'/admin/faq'},
-  {k:'pages',l:['পেজ ম্যানেজমেন্ট','Page management'],ic:'edit',h:'/admin/pages'},
-  {k:'brand',l:['ব্র্যান্ড সেটিংস','Brand settings'],ic:'layout',h:'/admin/brand'},
-  {k:'audit',l:['কে কী করেছেন','Who did what'],ic:'shield',h:'/admin/audit'},
-  {k:'profile',l:['আমার প্রোফাইল','My profile'],ic:'user',h:'/admin/profile'},
-  {k:'settings',l:['সেটিংস','Settings'],ic:'settings',h:'/admin/settings'}];
+  {k:'overview',l:['ওভারভিউ','Overview'],ic:'home',h:'/admin',g:['চালনা','Operations']},
+  {k:'customers',l:['গ্রাহক','Customers'],ic:'users',h:'/admin/customers',g:['চালনা','Operations']},
+  {k:'approvals',l:['অনুমোদন','Approvals'],ic:'check',h:'/admin/approvals',g:['চালনা','Operations']},
+  {k:'surveys',l:['সব সার্ভে','All surveys'],ic:'file',h:'/admin/surveys',g:['চালনা','Operations']},
+  {k:'reports',l:['সমস্যা রিপোর্ট','Problem reports'],ic:'flag',h:'/admin/reports',g:['চালনা','Operations']},
+  {k:'notifications',l:['নোটিফিকেশন','Notifications'],ic:'bell',h:'/admin/notifications',g:['চালনা','Operations']},
+  {k:'finance',l:['আয়ের হিসাব','Finance'],ic:'bar',h:'/admin/finance',g:['টাকা-পয়সা','Finance']},
+  {k:'payments',l:['পেমেন্ট যাচাই','Payment review'],ic:'card',h:'/admin/payments',g:['টাকা-পয়সা','Finance']},
+  {k:'paymentmethods',l:['পেমেন্টের মাধ্যম','Payment methods'],ic:'qr',h:'/admin/payment-methods',g:['টাকা-পয়সা','Finance']},
+  {k:'plans',l:['প্ল্যান ও সীমা','Plans & limits'],ic:'layers',h:'/admin/plans',g:['টাকা-পয়সা','Finance']},
+  {k:'templates',l:['টেমপ্লেট','Templates'],ic:'layers',h:'/admin/templates',g:['কনটেন্ট','Content']},
+  {k:'pages',l:['পেজ ম্যানেজমেন্ট','Page management'],ic:'edit',h:'/admin/pages',g:['কনটেন্ট','Content']},
+  {k:'faq',l:['প্রশ্নোত্তর','FAQ'],ic:'help',h:'/admin/faq',g:['কনটেন্ট','Content']},
+  {k:'brand',l:['ব্র্যান্ড সেটিংস','Brand settings'],ic:'layout',h:'/admin/brand',g:['কনটেন্ট','Content']},
+  {k:'storage',l:['স্টোরেজ স্ট্যাটাস','Storage Status'],ic:'database',h:'/admin/storage',g:['সিস্টেম','System']},
+  {k:'audit',l:['কে কী করেছেন','Who did what'],ic:'shield',h:'/admin/audit',g:['সিস্টেম','System']},
+  {k:'system',l:['সিস্টেম সেটিংস','System settings'],ic:'settings',h:'/admin/system',g:['সিস্টেম','System']},
+  {k:'profile',l:['আমার প্রোফাইল','My profile'],ic:'user',h:'/admin/profile',g:['আমার অ্যাকাউন্ট','My account']},
+  {k:'settings',l:['সেটিংস','Settings'],ic:'settings',h:'/admin/settings',g:['আমার অ্যাকাউন্ট','My account']}];
 
 /* ---------- shells ---------- */
 const navItems=(list,active,pendN)=>list.map(n=>{
@@ -1940,11 +2085,21 @@ function shell(active,title,body,actions){
   const list=sup?NAV_SUPER:NAV_CUSTOMER;
   const pendN=sup?pendingUsers().length:0;
   const items=navItems(list,active,pendN);
-  const nav=items.map(n=>`<a class="ni ${n.on?'on':''}" href="${n.h}" title="${tx(n.l[0],n.l[1])}" aria-label="${tx(n.l[0],n.l[1])}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span>${n.badge?`<b class="nb">${N(n.badge)}</b>`:''}</a>`).join('');
+  let lastG='';
+  const nav=items.map(n=>{
+    const head=(sup&&n.g&&tx(n.g[0],n.g[1])!==lastG)?`<div class="nav-group">${tx(n.g[0],n.g[1])}</div>`:'';
+    if(sup&&n.g) lastG=tx(n.g[0],n.g[1]);
+    return head+`<a class="ni ${n.on?'on':''}" href="${n.h}" title="${tx(n.l[0],n.l[1])}" aria-label="${tx(n.l[0],n.l[1])}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span>${n.badge?`<b class="nb">${N(n.badge)}</b>`:''}</a>`;
+  }).join('');
   const sideLbl=sideCollapsed()?tx('সাইডবার বড় করুন','Expand sidebar'):tx('সাইডবার ছোট করুন','Collapse sidebar');
   const bottom=items.slice(0,4).map(n=>`<a class="${n.on?'on':''}" href="${n.h}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span></a>`).join('');
   const bellN=sup?(S.reports||[]).filter(r=>r.status==='new').length+pendN+pendingPayments().length:unreadNotifCount();
-  const sheetLinks=items.map(n=>`<a href="${n.h}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span></a>`).join('');
+  let lastSG='';
+  const sheetLinks=items.map(n=>{
+    const head=(sup&&n.g&&tx(n.g[0],n.g[1])!==lastSG)?`<div class="sheet-group">${tx(n.g[0],n.g[1])}</div>`:'';
+    if(sup&&n.g) lastSG=tx(n.g[0],n.g[1]);
+    return head+`<a href="${n.h}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span></a>`;
+  }).join('');
   setRoot(`<div class="shell${sideCollapsed()?' side-collapsed':''}">
     <aside class="side">
       <a class="brand" href="${sup?'/admin':'/app'}" aria-label="মতামত">${brandHTML()}</a>
@@ -3620,8 +3775,8 @@ function brandView(){
   </div>`);
 }
 function settingsView(){
-  const u=me(), np=(u.prefs&&u.prefs.notif)||{};
-  const pays=myPayments(u);
+  const u=me(), sup=isSuper(u), np=(u.prefs&&u.prefs.notif)||{};
+  const pays=sup?[]:myPayments(u);
   shell('settings',tx('সেটিংস','Settings'),`
   <div class="settings-stack">
     <form class="card stack" data-form="pw" novalidate>
@@ -3634,30 +3789,38 @@ function settingsView(){
         <p class="err" data-err></p>
         <button class="btn primary">${tx('পরিবর্তন করুন','Update password')}</button>
       </form>
-    <form class="card stack" data-form="notifprefs">
+    ${sup?`<div class="card stack">
+      <h3>${tx('প্ল্যাটফর্মের মালিক','Platform owner')}</h3>
+      <p style="margin:0">${tx('আপনি এই প্ল্যাটফর্মের মালিক, কোনো গ্রাহক প্ল্যানে নেই। তাই এখানে প্ল্যান, বিলিং বা অ্যাকাউন্ট মোছার অপশন নেই।','You own this platform and are not on a customer plan, so there is no plan, billing or account deletion here.')}</p>
+      <div class="row"><a class="btn sm" href="/admin/finance">${tx('আয়ের হিসাব দেখুন','See finance')}</a>
+      <a class="btn sm" href="/admin/system">${tx('সিস্টেম সেটিংস','System settings')}</a></div>
+    </div>`:''}
+    ${sup?'':`<form class="card stack" data-form="notifprefs">
       <h3>${tx('নোটিফিকেশন পছন্দ','Notification preferences')}</h3>
       ${[['responses',tx('নতুন উত্তর এলে','New responses')],['quota',tx('সীমা প্রায় শেষ হলে','Quota nearly reached')],['payment',tx('পেমেন্টের খবর','Payment updates')],['support',tx('সাপোর্টের উত্তর','Support replies')],['news',tx('নতুন ফিচারের খবর','Feature news')]].map(([k,l])=>`<label class="chk"><input type="checkbox" name="np_${k}" ${np[k]!==false?'checked':''}> ${l}</label>`).join('')}
       <button class="btn">${tx('সেভ করুন','Save')}</button>
-    </form>
-    <div class="card stack">
+    </form>`}
+    ${sup?'':`<div class="card stack">
       <h3>${tx('প্ল্যান ও বিলিং','Plan and billing')}</h3>
       <p style="margin:0">${tx('বর্তমান প্ল্যান','Current plan')}: <b>${esc(planName(u))}</b> · ${planPrice(planOf(u))}</p>
+      ${u.planExpiresAt&&planOf(u).price>0?`<p class="small" style="margin:0">${planExpired(u)?tx('প্ল্যানের মেয়াদ শেষ হয়েছে','Plan expired on'):tx('প্ল্যানের মেয়াদ আছে','Plan runs until')}: <b>${fmtDay(u.planExpiresAt)}</b></p>`:''}
       ${isTopPlan(u)?`<p class="muted small" style="margin:0">${tx('আপনি সবচেয়ে বড় প্ল্যানেই আছেন।','You are on the largest plan.')}</p>`:`<a class="btn sm primary" href="/pricing" style="align-self:flex-start">${tx('প্ল্যান আপগ্রেড করুন','Upgrade plan')}</a>`}
       ${pays.length?`<div class="tbl"><table><thead><tr><th>${tx('তারিখ','Date')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('পরিমাণ','Amount')}</th><th>${tx('অবস্থা','Status')}</th></tr></thead><tbody>
         ${pays.map(x=>`<tr><td>${fmtDay(x.createdAt)}</td><td>${esc(x.planName||'')}</td><td>৳${N(x.amount||0)}</td><td>${tx((PAY_STATUS[x.status]||{}).bn||x.status,(PAY_STATUS[x.status]||{}).en||x.status)}</td></tr>`).join('')}
       </tbody></table></div>`:`<p class="muted small" style="margin:0">${tx('এখনো কোনো পেমেন্টের রেকর্ড নেই।','No payment records yet.')}</p>`}
-    </div>
+    </div>`}
     <div class="card stack">
       <h3>${tx('লগইন ও নিরাপত্তা','Sign-in and security')}</h3>
       <p class="muted small" style="margin:0">${tx('শেষ লগইন','Last sign-in')}: ${u.lastLoginAt?fmtTime(u.lastLoginAt):'-'} · ${FB.user&&FB.user.emailVerified?tx('ইমেইল যাচাই করা আছে','Email verified'):tx('ইমেইল যাচাই বাকি','Email not verified yet')}</p>
       <p class="muted small" style="margin:0">${tx('সন্দেহ হলে পাসওয়ার্ড বদলে ফেলুন, তাহলে পুরনো লগইন আর কাজ করবে না।','If anything looks odd, change your password and old sign-ins will stop working.')}</p>
+      ${FB.user&&!FB.user.emailVerified?`<div class="row"><button type="button" class="btn sm primary" data-act="verify">${tx('ইমেইল যাচাইয়ের লিংক পাঠান','Send email verification link')}</button></div>`:''}
     </div>
-    <div class="card stack">
+    ${sup?'':`<div class="card stack">
       <h3>${tx('আমার তথ্য','My data')}</h3>
       <div class="row"><button type="button" class="btn" data-act="exportdata">${tx('আমার তথ্য নামিয়ে নিন (JSON)','Download my data (JSON)')}</button>
       ${u.deletionRequestedAt?`<span class="pill st-pending">${tx('অ্যাকাউন্ট মোছার অনুরোধ পাঠানো হয়েছে','Account deletion requested')}</span>`
         :`<button type="button" class="btn danger" data-act="delaccount">${tx('অ্যাকাউন্ট মোছার অনুরোধ','Request account deletion')}</button>`}</div>
-    </div>
+    </div>`}
   </div>`);
   const pw1=$('#pw1');
   if(pw1) pw1.addEventListener('input',()=>{
@@ -3678,6 +3841,24 @@ function superOverview(){
   const pend=pendingUsers();
   const active=cs.filter(u=>u.status==='active').sort((a,b)=>lastActivity(b)-lastActivity(a)).slice(0,8);
   const near=cs.filter(u=>u.status==='active'&&surveysCreatedCount(u)/planOf(u).surveys>=0.8);
+  const pendPay=pendingPayments();
+  const newRep=(S.reports||[]).filter(r=>r.status==='new');
+  const exp7=expiringSoon(7);
+  const incomplete=payMethods().filter(m=>m.enabled&&!payMethodComplete(m));
+  const testCount=(S.payments||[]).filter(isTestPayment).length+(S.notifications||[]).filter(isTestNotification).length;
+  const inbox=[
+    pend.length?['/admin/approvals','👤',tx('অনুমোদনের অপেক্ষায়','Awaiting approval'),N(pend.length)+' '+tx('জন','people')+' · '+waitLabel(Math.min(...pend.map(x=>x.createdAt||Date.now()))),true]:null,
+    pendPay.length?['/admin/payments','💳',tx('পেমেন্ট যাচাই বাকি','Payments to review'),N(pendPay.length)+' '+tx('টি','payments')+' · '+waitLabel(Math.min(...pendPay.map(x=>x.createdAt||Date.now()))),true]:null,
+    newRep.length?['/admin/reports','🚩',tx('নতুন সমস্যা রিপোর্ট','New problem reports'),N(newRep.length)+' '+tx('টি','reports'),newRep.some(r=>Date.now()-r.createdAt>DAY)]:null,
+    exp7.length?['/admin/finance','⏳',tx('প্ল্যানের মেয়াদ শেষ হচ্ছে','Plans expiring soon'),N(exp7.length)+' '+tx('জন, আগামী ৭ দিনে','customers in the next 7 days'),false]:null,
+    near.length?['/admin/customers','📈',tx('সীমার কাছাকাছি গ্রাহক','Customers near their limit'),N(near.length)+' '+tx('জন','customers'),false]:null,
+    incomplete.length?['/admin/payment-methods','⚠️',tx('অসম্পূর্ণ পেমেন্ট মাধ্যম চালু','Incomplete payment methods on'),incomplete.map(m=>esc(m.name)).join(', '),true]:null,
+    String(S.site.support||'').trim()?'':['/admin/brand','☎️',tx('সাপোর্ট যোগাযোগ খালি','Support contact is empty'),tx('নম্বর বা ইমেইল বসান','Add a number or email'),false],
+    testCount?['/admin/finance','🧪',tx('টেস্ট ডেটা আছে','Test data present'),N(testCount)+' '+tx('টি রেকর্ড, হিসাব থেকে বাদ রাখা হয়েছে','records, kept out of the figures'),false]:null
+  ].filter(Boolean);
+  const rev14=last14(x=>x.reviewedAt||x.createdAt,approvedPayments())
+    .map((d,i,arr)=>{const day=new Date();day.setHours(0,0,0,0);day.setDate(day.getDate()-(13-i));
+      return {l:d.l,v:approvedPayments().filter(x=>{const t=x.reviewedAt||x.createdAt;return t>=day.getTime()&&t<day.getTime()+DAY;}).reduce((a,x)=>a+(+x.amount||0),0)};});
   shell('overview',tx('ওভারভিউ','Overview'),`
   <div class="page-h"><div><h2>${tx('সবকিছু এক নজরে','Everything at a glance')}</h2><p class="muted small">${tx('গ্রাহক, অনুমোদন আর ব্যবহার, সব এক নজরে।','Customers, approvals and usage, all in one place.')}</p></div></div>
   <div class="kpis">
@@ -3685,6 +3866,25 @@ function superOverview(){
     ${kpi(tx('অনুমোদনের অপেক্ষায়','Awaiting approval'),N(pend.length),pend.length?tx('দেখুন →','Review →'):'','/admin/approvals')}
     ${kpi(tx('চালু সার্ভে','Live surveys'),N(live),'','/admin/surveys')}
     ${kpi(tx('আজকের উত্তর','Today\'s responses'),N(todays),`${tx('মোট','Total')}: ${N(S.responses.length)}`,'/admin/surveys')}
+    ${kpi(tx('আজকের আয়','Revenue today'),'৳'+N(revenueSince(DAY)),tx('শেষ ৩০ দিন','Last 30 days')+': ৳'+N(revenueSince(30*DAY)),'/admin/finance')}
+    ${kpi(tx('মাসিক আয়ের হিসাব','Monthly recurring'),'৳'+N(monthlyRecurring()),tx('সক্রিয় পেইড গ্রাহক থেকে','From active paid customers'),'/admin/finance')}
+    ${kpi(tx('যাচাই বাকি পেমেন্ট','Payments to review'),N(pendPay.length),pendPay.length?'৳'+N(pendPay.reduce((a,x)=>a+(+x.amount||0),0)):'','/admin/payments')}
+    ${kpi(tx('মেয়াদ শেষ হচ্ছে (৭ দিন)','Expiring in 7 days'),N(exp7.length),'','/admin/finance')}
+  </div>
+  <div class="card stack" style="margin-bottom:12px">
+    <h3>${tx('আজ আপনার কাজ','Needs your attention')}</h3>
+    ${inbox.length?inbox.map(x=>`<a class="inbox-item" href="${x[0]}"><span>${x[1]}</span><span class="grow"><b>${x[2]}</b><br><span class="muted small">${x[3]}</span></span>${x[4]?`<span class="pill st-pending">${tx('জরুরি','Urgent')}</span>`:''}<span>→</span></a>`).join('')
+      :`<p class="muted" style="margin:0">${tx('সব ঠিক আছে, আজ জরুরি কিছু নেই।','All clear. Nothing urgent today.')}</p>`}
+  </div>
+  <div class="two" style="margin-bottom:12px">
+    <div class="card stack"><h3>${tx('নতুন নিবন্ধন, শেষ ১৪ দিন','New registrations, last 14 days')}</h3>${trendHTML(last14(u=>u.createdAt,cs))}</div>
+    <div class="card stack"><h3>${tx('উত্তর, শেষ ১৪ দিন','Responses, last 14 days')}</h3>${trendHTML(last14(r=>r.at,S.responses))}</div>
+    <div class="card stack"><h3>${tx('আয় (৳), শেষ ১৪ দিন','Revenue (৳), last 14 days')}</h3>${trendHTML(rev14)}</div>
+    <div class="card stack"><h3>${tx('প্ল্যান অনুযায়ী গ্রাহক','Customers by plan')}</h3>
+      ${planList().map(pl=>{const n=cs.filter(u=>u.status==='active'&&planOf(u).id===pl.id).length;
+        return `<div class="row small"><span class="grow">${esc(pl.name)} · ${planPrice(pl)}</span><b>${N(n)}</b></div>
+        <div class="bar"><i style="width:${cs.length?Math.round(n/Math.max(1,cs.filter(u=>u.status==='active').length)*100):0}%"></i></div>`;}).join('')}
+    </div>
   </div>
   <div class="two">
     <div class="card stack">
@@ -3701,7 +3901,7 @@ function superOverview(){
       </div>
       <div class="card stack">
         <h3>${tx('সাম্প্রতিক নিবন্ধন','Recent registrations')}</h3>
-        ${cs.slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,5).map(u=>`<div class="row small"><a class="link-t" href="/admin/customer/${u.id}">${nameWithClientId(u)}</a><div class="grow"></div><span class="pill ${USTAT[u.status].c}">${tx(USTAT[u.status].bn,USTAT[u.status].en)}</span></div>`).join('')||`<p class="muted small" style="margin:0">${tx('এখনো নিবন্ধন নেই।','No registrations yet.')}</p>`}
+        ${cs.slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,5).map(u=>`<div class="row small"><a class="link-t" href="/admin/customer/${u.id}">${nameWithClientId(u)}</a><span class="muted small">${fmtDay(u.createdAt)} · ${esc(planName(u))}</span><div class="grow"></div><span class="pill ${USTAT[u.status].c}">${tx(USTAT[u.status].bn,USTAT[u.status].en)}</span></div>`).join('')||`<p class="muted small" style="margin:0">${tx('এখনো নিবন্ধন নেই।','No registrations yet.')}</p>`}
       </div>
     </div>
   </div>`);
@@ -3756,7 +3956,7 @@ function custListHTML(){
 }
 function customersView(){
   shell('customers',tx('গ্রাহক তালিকা','Customers'),`
-  <div class="page-h"><div><h2>${tx('গ্রাহক তালিকা','Customer list')}</h2><p class="muted small">${tx('যে ব্যক্তি বা প্রতিষ্ঠান এই অ্যাপ ব্যবহার করে।','Individuals and organisations using the app.')}</p></div></div>
+  <div class="page-h"><div><p class="muted small">${tx('যে ব্যক্তি বা প্রতিষ্ঠান এই অ্যাপ ব্যবহার করে।','Individuals and organisations using the app.')}</p></div></div>
   <div class="card stack">
     <div class="toolbar"><div class="searchbar">${ic('search')}<input id="cq" type="search" placeholder="${tx('গ্রাহক খুঁজুন: নাম, গ্রাহক আইডি, ইমেইল, প্রতিষ্ঠান, মোবাইল…','Search customers: name, client ID, email, organisation, mobile…')}" aria-label="${tx('গ্রাহক খুঁজুন','Search customers')}"></div>
       <div class="toolbar-row"><select id="cfdiv" aria-label="${tx('বিভাগ','Division')}">${divisionOptionsHTML(CDF_DIV,tx('সব বিভাগ','All divisions'))}</select>
@@ -3796,6 +3996,8 @@ function customerDetail(id){
         <dt>${tx('নিবন্ধন','Registered')}</dt><dd>${fmtDay(u.createdAt)}</dd>
         <dt>${tx('অনুমোদন','Approved')}</dt><dd>${fmtDay(u.approvedAt)}</dd>
         <dt>${tx('শেষ লগইন','Last login')}</dt><dd>${fmtDay(u.lastLoginAt)}</dd>
+        <dt>${tx('ইমেইল যাচাই','Email verification')}</dt><dd>${u.emailVerified===true?tx('যাচাই করা','Verified'):u.emailVerified===false?tx('যাচাই হয়নি','Not verified'):tx('জানা নেই, গ্রাহক লগইন করলে জানা যাবে','Unknown until the customer signs in')}</dd>
+        ${adminNoteOf(u.id).tags?`<dt>${tx('ট্যাগ','Tags')}</dt><dd>${esc(adminNoteOf(u.id).tags)}</dd>`:''}
         ${u.rejectReason?`<dt>${tx('বাতিলের কারণ','Reject reason')}</dt><dd>${esc(u.rejectReason)}</dd>`:''}
       </dl>
     </div>
@@ -3806,6 +4008,15 @@ function customerDetail(id){
         <button class="btn sm">${tx('প্ল্যান বদলান','Change plan')}</button>
       </form>
       ${p.desc?`<p class="muted small" style="margin:0">${esc(p.desc)}</p>`:''}
+      ${p.price>0?`<p class="small" style="margin:0">${u.planExpiresAt
+        ?(planExpired(u)?`<span class="pill st-rejected">${tx('মেয়াদ শেষ','Expired')}</span> `:`<span class="pill st-active">${tx('চালু আছে','Active')}</span> `)
+          +tx('মেয়াদ: ','Expires: ')+'<b>'+fmtDay(u.planExpiresAt)+'</b>'
+        :tx('মেয়াদের তারিখ বসানো নেই। পেমেন্ট অনুমোদন দিলে ৩০ দিনের মেয়াদ বসবে।','No expiry date set. Approving a payment sets 30 days.')}</p>`:''}
+      <form class="row" data-form="cexpiry" data-id="${u.id}">
+        <label class="small muted">${tx('মেয়াদের তারিখ','Expiry date')}
+          <input type="date" name="planExpires" value="${u.planExpiresAt?ymd(new Date(u.planExpiresAt)):''}"></label>
+        <button class="btn sm">${tx('মেয়াদ বসান','Set expiry')}</button>
+      </form>
       <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">
         ${kpi(tx('মোট বানানো','Created in total'),N(surveysCreatedCount(u))+' / '+N(p.surveys),tx('বাকি','Left')+': '+N(surveyCreditLeft(u)),'/admin/surveys')}
         ${kpi(tx('মোট উত্তর','Responses'),N(ownerResponses(u).length),'','/admin/surveys')}
@@ -3828,10 +4039,19 @@ function customerDetail(id){
   </div>
   ${myPayments(u).length?`<div class="card stack" style="margin-bottom:12px">
     <h3>${tx('পেমেন্টের হিসাব','Payments')}</h3>
-    ${myPayments(u).map(x=>`<div class="row small"><span class="grow">${esc(x.planName||x.planId)} · ৳${N(x.amount)} · ${esc(x.methodName||'')} · ${esc(x.trxId)} · ${fmtTime(x.createdAt)}</span>
+    ${myPayments(u).map(x=>`<div class="row small"><span class="grow">${esc(payPlanLabel(x))} · ৳${N(x.amount)} · ${esc(x.methodName||'')} · ${esc(x.trxId)} · ${fmtTime(x.createdAt)}</span>
       <span class="pill ${PAY_STATUS[x.status].c}">${tx(PAY_STATUS[x.status].bn,PAY_STATUS[x.status].en)}</span></div>`).join('')}
     <div class="row"><a class="btn sm" href="/admin/payments">${tx('পেমেন্ট যাচাই পেজ','Payment review page')}</a>${waBtn(u)}</div>
   </div>`:''}
+  <form class="card stack" data-form="cnotes" data-id="${u.id}" style="margin-bottom:12px">
+    <h3>${tx('আমার নোট ও ট্যাগ','My notes and tags')}</h3>
+    <p class="muted small" style="margin:0">${tx('শুধু আপনি দেখতে পাবেন, গ্রাহক দেখতে পাবেন না।','Only you see this. The customer never does.')}</p>
+    <div class="field"><label class="lbl" for="cnotes">${tx('নোট','Notes')}</label>
+      <textarea id="cnotes" name="adminNotes" rows="3" placeholder="${tx('যেমন: ফোনে কথা হয়েছে, বড় প্ল্যানে আগ্রহী','e.g. Spoke on the phone, interested in a bigger plan')}">${esc(adminNoteOf(u.id).notes||'')}</textarea></div>
+    <div class="field"><label class="lbl" for="ctags">${tx('ট্যাগ (কমা দিয়ে আলাদা করুন)','Tags (comma separated)')}</label>
+      <input id="ctags" name="adminTags" value="${esc(adminNoteOf(u.id).tags||'')}" placeholder="vip, school"></div>
+    <div class="row"><div class="grow"></div><button class="btn sm primary">${tx('নোট সেভ করুন','Save notes')}</button></div>
+  </form>
   <div class="card stack" style="margin-bottom:12px">
     <h3>${tx('পাসওয়ার্ড রিসেট','Reset password')}</h3>
     <div class="two">
@@ -3849,7 +4069,7 @@ function customerDetail(id){
           <button class="btn sm primary">${tx('পাসওয়ার্ড বসান','Set password')}</button>
         </form>
         <p class="err" data-err></p>`:`
-        <p class="muted small" style="margin:0">${tx('ওয়েবসাইট থেকে সরাসরি অন্য কারও পাসওয়ার্ড বসিয়ে দেওয়া যায় না, এটা নিরাপত্তার কারণেই বন্ধ রাখা। এর জন্য আলাদা একটা নিরাপদ সার্ভার লাগে, যেটা এখনো যুক্ত হয়নি। সার্ভার তৈরি হলে তার ঠিকানাটা ব্র্যান্ড সেটিংসের "পাসওয়ার্ড সার্ভার URL" ঘরে বসিয়ে সেভ করুন, তাহলেই এখানে এই সুবিধাটা চালু হয়ে যাবে। ততদিন ওপরের রিসেট লিংকটাই ব্যবহার করুন।','You cannot set someone else\'s password straight from the website. That is blocked for safety. It needs a separate secure server, which is not connected yet. Once it is ready, paste its address into the "Password server URL" box in Brand settings and save, and this option will switch on here. Until then, use the reset link above.')}</p>
+        <p class="muted small" style="margin:0">${tx('ওয়েবসাইট থেকে সরাসরি অন্য কারও পাসওয়ার্ড বসিয়ে দেওয়া যায় না, এটা নিরাপত্তার কারণেই বন্ধ রাখা। এর জন্য আলাদা একটা নিরাপদ সার্ভার লাগে, যেটা এখনো যুক্ত হয়নি। সার্ভার তৈরি হলে তার ঠিকানাটা সিস্টেম সেটিংসের "পাসওয়ার্ড সার্ভার URL" ঘরে বসিয়ে সেভ করুন, তাহলেই এখানে এই সুবিধাটা চালু হয়ে যাবে। ততদিন ওপরের রিসেট লিংকটাই ব্যবহার করুন।','You cannot set someone else\'s password straight from the website. That is blocked for safety. It needs a separate secure server, which is not connected yet. Once it is ready, paste its address into the "Password server URL" box in Brand settings and save, and this option will switch on here. Until then, use the reset link above.')}</p>
         <div class="row"><input type="password" disabled placeholder="${tx('নতুন পাসওয়ার্ড (এখনো চালু হয়নি)','New password (not enabled yet)')}" style="max-width:240px" autocomplete="new-password">
         <button class="btn sm" disabled>${tx('পাসওয়ার্ড বসান','Set password')}</button></div>`}
       </div>
@@ -3860,16 +4080,20 @@ function customerDetail(id){
     ${logs.length?logs.map(a=>`<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)"><span class="muted">${fmtTime(a.at)}</span> · ${esc(auditLabel(a.what))} <span class="muted">· ${auditWhoHTML(a)}</span></div>`).join(''):`<p class="muted small" style="margin:0">${tx('কোনো রেকর্ড নেই।','No records.')}</p>`}
   </div>`);
 }
+let APPROVE_Q='';
 function approvalsView(){
-  const list=pendingUsers().sort((a,b)=>a.createdAt-b.createdAt);
+  const q=APPROVE_Q.trim().toLowerCase();
+  const list=pendingUsers().sort((a,b)=>a.createdAt-b.createdAt)
+    .filter(u=>!q||[u.name,u.clientId,u.email,u.mobile,u.org,u.district].join(' ').toLowerCase().includes(q));
   shell('approvals',tx('অনুমোদন','Approvals'),`
   <div class="page-h"><div><h2>${tx('নিবন্ধন অনুমোদন','Registration approvals')}</h2><p class="muted small">${tx('তথ্য দেখে অনুমোদন দিন, নয়তো বাতিল করুন।','Look over the details, then approve or turn it down.')}</p></div></div>
+  <div class="toolbar" style="margin-bottom:12px"><div class="searchbar">${ic('search')}<input id="apq" type="search" value="${esc(APPROVE_Q)}" placeholder="${tx('খুঁজুন: নাম, গ্রাহক আইডি, ইমেইল, মোবাইল…','Search: name, client ID, email, mobile…')}" aria-label="${tx('অনুমোদন খুঁজুন','Search approvals')}"></div></div>
   ${list.length?`<div class="stack">${list.map(u=>`<div class="card reg">
       <div class="stack" style="gap:4px;flex:1;min-width:220px">
         <b>${nameWithClientId(u)} <span class="muted small">· ${esc(orgLabel(u))}${u.org?' · '+esc(u.org):''}</span></b>
         <span class="small">${esc(u.email)} · ${esc(u.mobile||'-')} · ${esc([divisionLabel(userDivision(u)),districtLabel(u.district)].filter(Boolean).join(', ')||'-')}</span>
         <span class="small muted">${tx('উদ্দেশ্য:','Purpose:')} ${esc(u.purpose||'-')}</span>
-        <span class="small muted">${tx('জমা:','Submitted:')} ${fmtTime(u.createdAt)} · ${tx('প্ল্যান:','Plan:')} <b>${esc(planName(u))}</b> (${planPrice(planOf(u))})</span>
+        <span class="small muted">${tx('জমা:','Submitted:')} ${fmtTime(u.createdAt)} · <b>${waitLabel(u.createdAt)}</b> · ${tx('প্ল্যান:','Plan:')} <b>${esc(planName(u))}</b> (${planPrice(planOf(u))})</span>
         ${planOf(u).price>0?`<span class="small">${latestPayment(u)?tx('পেমেন্ট: ','Payment: ')+tx(PAY_STATUS[latestPayment(u).status].bn,PAY_STATUS[latestPayment(u).status].en):tx('পেমেন্টের তথ্য এখনো আসেনি','No payment details yet')}</span>`:''}
       </div>
       <div class="row">
@@ -3929,14 +4153,18 @@ function templatesAdmin(){
   shell('templates',tx('টেমপ্লেট সাজানো','Manage templates'),`
   <div class="page-h"><div><h2>${tx('টেমপ্লেট','Templates')}</h2><p class="muted small">${tx('প্রকাশ করা টেমপ্লেটগুলোই গ্রাহকরা দেখতে আর ব্যবহার করতে পারবেন। লুকিয়ে রাখলে কেউ দেখতে পাবেন না।','Customers only see templates you have published. Hidden ones stay hidden.')}</p></div><div class="grow"></div>
     <a class="btn primary" href="/admin/templates/new">${ic('plus')}${tx('নতুন টেমপ্লেট','New template')}</a></div>
+  <div class="toolbar" style="margin-bottom:12px"><div class="searchbar">${ic('search')}
+    <input type="search" data-tplsearch placeholder="${tx('টেমপ্লেট খুঁজুন…','Search templates…')}" aria-label="${tx('টেমপ্লেট খুঁজুন','Search templates')}"></div></div>
   <div class="chips" style="margin-bottom:12px">${catChips('tcat',S.templates)}</div>
   ${S.templates.length?'':`<div class="card center muted" style="padding:26px;margin-bottom:12px"><p>${tx('কোনো টেমপ্লেট নেই।','No templates yet.')}</p><button class="btn primary" data-act="seedtpl">${tx('রেডি টেমপ্লেট যোগ করুন','Add ready-made templates')}</button></div>`}
-  <div class="grid-cards">${S.templates.map(t=>`<div class="card tcard" data-cat="${esc(tplCatKey(t))}"${TCAT!=='all'&&TCAT!==tplCatKey(t)?' hidden':''}>
+  <div class="grid-cards">${S.templates.map(t=>`<div class="card tcard" data-cat="${esc(tplCatKey(t))}" data-tsearch="${esc((tplTitle(t)+' '+tplDesc(t)+' '+tplCat(t)).toLowerCase())}"${TCAT!=='all'&&TCAT!==tplCatKey(t)?' hidden':''}>
       <div class="row"><div class="ico">${esc(t.icon)}</div><div class="grow"></div><span class="pill ${t.published?'st-live':'st-closed'}">${t.published?tx('প্রকাশিত','Published'):tx('লুকানো','Hidden')}</span></div>
       <h3>${esc(tplTitle(t))}</h3><p class="muted small" style="margin:0">${esc(tplDesc(t))}</p>
-      <div class="small muted">${esc(tplCat(t))} · ${N(t.questions.length)} ${tx('প্রশ্ন','questions')}</div>
-      <div class="row" style="margin-top:auto">
+      <div class="small muted">${esc(tplCat(t))} · ${N(t.questions.length)} ${tx('প্রশ্ন','questions')} · ${tx('ব্যবহার হয়েছে','Used')} ${N(Math.max(t.uses||0,S.surveys.filter(x=>x.templateId===t.id).length))} ${tx('বার','times')}${t.updatedAt?' · '+fmtDay(t.updatedAt):''}</div>
+      <div class="row" style="margin-top:auto;flex-wrap:wrap">
+        <button class="btn sm" data-act="tplpreview" data-id="${t.id}">${tx('দেখুন','Preview')}</button>
         <a class="btn sm" href="/admin/templates/${t.id}">${ic('edit')}${tx('এডিট','Edit')}</a>
+        <button class="btn sm" data-act="tpldup" data-id="${t.id}">${tx('কপি করুন','Duplicate')}</button>
         <button class="btn sm" data-act="tpub" data-id="${t.id}">${t.published?tx('লুকান','Hide'):tx('প্রকাশ','Publish')}</button>
         <button class="btn sm danger" data-act="tdel" data-id="${t.id}">${ic('trash')}</button>
       </div></div>`).join('')}</div>`);
@@ -3990,7 +4218,9 @@ function planFieldsHTML(pl){
     <div class="row"><b>${esc(pl.name)}</b><span class="muted small">${planPrice(pl)}</span>
       ${pl.id===defaultPlanId()?`<span class="pill st-live">${tx('ডিফল্ট (নতুন নিবন্ধনে)','Default (new registrations)')}</span>`:''}
       <div class="grow"></div>
-      <button type="button" class="btn sm danger" data-act="plandel" data-id="${pl.id}">${tx('প্ল্যান মুছুন','Delete plan')}</button></div>
+      <button type="button" class="btn sm" data-act="plansaveone" data-id="${pl.id}">${tx('শুধু এটা সেভ করুন','Save this one')}</button>
+      ${pl.id===defaultPlanId()||pl.price===0?`<span class="muted small">${tx('ডিফল্ট / ফ্রি প্ল্যান মোছা যাবে না','Default / free plan cannot be deleted')}</span>`
+        :`<button type="button" class="btn sm danger" data-act="plandel" data-id="${pl.id}">${tx('প্ল্যান মুছুন','Delete plan')}</button>`}</div>
     <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px">
       <label class="field"><span class="lbl">${tx('প্ল্যানের নাম','Plan name')}</span>
         <input name="p__${pl.id}__name" value="${esc(pl.name)}" required></label>
@@ -4009,7 +4239,7 @@ function planFieldsHTML(pl){
 function payMethodFieldsHTML(m){
   return `<div class="card stack">
     <div class="row"><b class="grow">${esc(m.name)}</b>
-      <span class="pill ${m.enabled?'st-live':'st-closed'}">${m.enabled?tx('চালু','On'):tx('বন্ধ','Off')}</span>
+      <span class="pill ${m.enabled&&payMethodComplete(m)?'st-live':m.enabled?'st-pending':'st-closed'}">${m.enabled?(payMethodComplete(m)?tx('চালু','On'):tx('চালু, কিন্তু অসম্পূর্ণ','On, but incomplete')):tx('বন্ধ','Off')}</span>
       <button type="button" class="btn sm danger" data-act="paymethoddel" data-id="${esc(m.id)}">${tx('মুছুন','Delete')}</button></div>
     <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px">
       <label class="field"><span class="lbl">${tx('নাম','Name')}</span>
@@ -4032,9 +4262,75 @@ function payMethodFieldsHTML(m){
     </div>
   </div>`;
 }
+function financeView(){
+  const cs=customers().filter(u=>u.status==='active');
+  const pend=pendingPayments().slice().sort((a,b)=>a.createdAt-b.createdAt);
+  const exp30=expiringSoon(30);
+  const expired=cs.filter(planExpired);
+  const testPays=(S.payments||[]).filter(isTestPayment);
+  const testNotifs=(S.notifications||[]).filter(isTestNotification);
+  shell('finance',tx('আয়ের হিসাব','Finance'),`
+  <div class="page-h"><div><h2>${tx('আয়ের হিসাব','Finance')}</h2>
+    <p class="muted small">${tx('টেস্ট পেমেন্ট এই হিসাবের বাইরে রাখা হয়েছে।','Test payments are kept out of these figures.')}</p></div>
+    <div class="grow"></div>
+    <button class="btn" data-act="financecsv">${tx('পেমেন্টের হিসাব নামান (CSV)','Download payments (CSV)')}</button></div>
+  <div class="kpis">
+    ${kpi(tx('আজকের আয়','Today'),'৳'+N(revenueSince(DAY)),'','/admin/payments')}
+    ${kpi(tx('শেষ ৭ দিন','Last 7 days'),'৳'+N(revenueSince(7*DAY)))}
+    ${kpi(tx('শেষ ৩০ দিন','Last 30 days'),'৳'+N(revenueSince(30*DAY)))}
+    ${kpi(tx('মোট আয়','All time'),'৳'+N(approvedPayments().reduce((a,x)=>a+(+x.amount||0),0)))}
+    ${kpi(tx('মাসিক আয়ের হিসাব','Monthly recurring'),'৳'+N(monthlyRecurring()),tx('সক্রিয় পেইড গ্রাহক','Active paid customers')+': '+N(cs.filter(u=>planOf(u).price>0&&!planExpired(u)).length))}
+    ${kpi(tx('যাচাই বাকি','Waiting to review'),N(pend.length),'৳'+N(pend.reduce((a,x)=>a+(+x.amount||0),0)),'/admin/payments')}
+    ${kpi(tx('ফেরত দেওয়া','Refunded'),'৳'+N((S.payments||[]).filter(x=>x.status==='refunded'&&!isTestPayment(x)).reduce((a,x)=>a+(+x.amount||0),0)))}
+    ${kpi(tx('ফ্রি থেকে পেইড','Free to paid'),N(cs.length?Math.round(cs.filter(u=>planOf(u).price>0).length/cs.length*100):0)+'%')}
+  </div>
+  <div class="two">
+    <div class="card stack">
+      <h3>${tx('প্ল্যান অনুযায়ী ভাগ','Plan mix')}</h3>
+      ${planList().map(pl=>{const on=cs.filter(u=>planOf(u).id===pl.id);
+        return `<div class="row small"><span class="grow"><b>${esc(pl.name)}</b> · ${planPrice(pl)}</span>
+          <span>${N(on.length)} ${tx('জন','customers')}</span><b>৳${N(on.filter(u=>!planExpired(u)).reduce((a,u)=>a+pl.price,0))}${tx('/মাস','/mo')}</b></div>`;}).join('')}
+      <p class="muted small" style="margin:0">${tx('মাসিক হিসাবটা সক্রিয় গ্রাহকদের প্ল্যানের দাম যোগ করে করা।','Monthly figures add up the plan prices of active customers.')}</p>
+    </div>
+    <div class="card stack">
+      <h3>${tx('যাচাইয়ের অপেক্ষায়','Waiting to be checked')}</h3>
+      ${pend.length?pend.slice(0,8).map(x=>`<div class="row small"><span class="grow">${esc(x.ownerName||'')} · ${esc(payPlanLabel(x))} · ৳${N(x.amount)}</span>
+        <span class="muted small">${waitLabel(x.createdAt)}</span></div>`).join('')
+        +`<a class="btn sm primary" href="/admin/payments" style="align-self:flex-start">${tx('যাচাই করুন','Review now')}</a>`
+        :`<p class="muted small" style="margin:0">${tx('কিছুই বাকি নেই।','Nothing waiting.')}</p>`}
+    </div>
+    <div class="card stack">
+      <h3>${tx('মেয়াদ শেষ হচ্ছে','Expiring soon')}</h3>
+      ${exp30.length?exp30.map(u=>`<div class="row small"><a class="link-t grow" href="/admin/customer/${u.id}">${nameWithClientId(u)}</a>
+        <span>${esc(planName(u))}</span><span class="muted small">${fmtDay(u.planExpiresAt)}</span>${waBtn(u)}</div>`).join('')
+        :`<p class="muted small" style="margin:0">${tx('আগামী ৩০ দিনে কারও মেয়াদ শেষ হচ্ছে না।','Nobody expires in the next 30 days.')}</p>`}
+      ${expired.length?`<h3>${tx('মেয়াদ শেষ হয়ে গেছে','Already expired')}</h3>
+        ${expired.map(u=>`<div class="row small"><a class="link-t grow" href="/admin/customer/${u.id}">${nameWithClientId(u)}</a>
+        <span>${esc(planName(u))}</span><span class="pill st-rejected">${fmtDay(u.planExpiresAt)}</span>${waBtn(u)}</div>`).join('')}`:''}
+    </div>
+    <div class="card stack">
+      <h3>${tx('সাম্প্রতিক পেমেন্ট','Recent payments')}</h3>
+      ${approvedPayments().slice().sort((a,b)=>(b.reviewedAt||b.createdAt)-(a.reviewedAt||a.createdAt)).slice(0,8)
+        .map(x=>`<div class="row small"><span class="grow">${esc(x.ownerName||'')} · ${esc(payPlanLabel(x))}</span>
+          <b>৳${N(x.amount)}</b><span class="muted small">${fmtDay(x.reviewedAt||x.createdAt)}</span></div>`).join('')
+        ||`<p class="muted small" style="margin:0">${tx('এখনো কোনো আয় হয়নি।','No revenue yet.')}</p>`}
+    </div>
+  </div>
+  ${(testPays.length||testNotifs.length)?`<div class="card stack warn-card" style="margin-top:12px">
+    <h3>${tx('টেস্ট ডেটা','Test data')}</h3>
+    <p class="small" style="margin:0">${tx('টেস্ট মনে হওয়া','Looks like test data')}: ${N(testPays.length)} ${tx('টি পেমেন্ট','payments')}, ${N(testNotifs.length)} ${tx('টি নোটিফিকেশন','notifications')}. ${tx('এগুলো আয়ের হিসাবে ধরা হয়নি। মুছতে চাইলে নিচের বাটনে চাপ দিন, আগে নিশ্চিত করতে হবে।','These are not counted as revenue. Use the button below to remove them; you will be asked to confirm first.')}</p>
+    <div class="row"><button class="btn danger" data-act="purgetest">${tx('টেস্ট ডেটা মুছুন','Remove test data')}</button></div>
+  </div>`:''}`);
+}
+let PAYF={status:'all',method:'',from:'',to:'',test:false};
 function paymentsListHTML(){
   const q=($('#payq')?.value||'').trim().toLowerCase();
   const list=(S.payments||[]).slice().sort((a,b)=>(a.status==='pending'?0:1)-(b.status==='pending'?0:1)||b.createdAt-a.createdAt)
+    .filter(x=>PAYF.test||!isTestPayment(x))
+    .filter(x=>PAYF.status==='all'||x.status===PAYF.status)
+    .filter(x=>!PAYF.method||(x.methodName||'')===PAYF.method||(x.methodType||'')===PAYF.method)
+    .filter(x=>!PAYF.from||x.createdAt>=new Date(PAYF.from).getTime())
+    .filter(x=>!PAYF.to||x.createdAt<new Date(PAYF.to).getTime()+DAY)
     .filter(x=>{if(!q) return true;
       const u=S.users.find(y=>y.id===x.ownerId)||{};
       return [u.name,u.clientId,x.ownerName,x.ownerClientId,u.email,x.ownerEmail,x.trxId,x.planName,x.senderName,x.senderAccount]
@@ -4044,13 +4340,16 @@ function paymentsListHTML(){
     const st=PAY_STATUS[x.status]||PAY_STATUS.pending;
     return `<div class="card stack">
       <div class="row"><b class="grow">${nameWithClientId(u)} <span class="muted small">· ${esc(u.email||'')}</span></b>
+        ${isTestPayment(x)?`<span class="pill st-pending">${tx('টেস্ট মনে হচ্ছে','Looks like a test')}</span>`:''}
+        ${dupTrxCount(x)?`<span class="pill st-rejected">${tx('একই আইডি আবার এসেছে','Same ID seen again')}</span>`:''}
         <span class="pill ${st.c}">${tx(st.bn,st.en)}</span></div>
-      <div class="small">${esc(x.planName||x.planId)} · <b>৳${N(x.amount)}</b>${x.methodName?' · '+esc(x.methodName):''} · ${fmtTime(x.createdAt)}</div>
+      <div class="small">${esc(payPlanLabel(x))} · <b>৳${N(x.amount)}</b>${x.methodName?' · '+esc(x.methodName):''} · ${fmtTime(x.createdAt)}${x.status==='pending'?' · '+waitLabel(x.createdAt):''}</div>
       <dl class="dl">
         <dt>${tx('ট্রানজেকশন আইডি','Transaction ID')}</dt><dd><b>${esc(x.trxId)}</b></dd>
         <dt>${tx('পাঠিয়েছেন','Sender')}</dt><dd>${esc(x.senderName)} · ${esc(x.senderAccount)}</dd>
         ${x.note?`<dt>${tx('নোট','Note')}</dt><dd>${esc(x.note)}</dd>`:''}
         ${x.status==='rejected'&&x.rejectReason?`<dt>${tx('কারণ','Reason')}</dt><dd>${esc(x.rejectReason)}</dd>`:''}
+        ${x.status==='refunded'&&x.refundReason?`<dt>${tx('ফেরতের কারণ','Refund reason')}</dt><dd>${esc(x.refundReason)}</dd>`:''}
       </dl>
       <div class="row">
         ${u.id?`<a class="btn sm" href="/admin/customer/${u.id}">${tx('গ্রাহক দেখুন','View customer')}</a>`:''}
@@ -4058,26 +4357,48 @@ function paymentsListHTML(){
         <div class="grow"></div>
         ${x.status==='pending'?`<button class="btn sm danger" data-act="payreject" data-id="${x.id}">${tx('গ্রহণ করবেন না','Reject')}</button>
         <button class="btn sm primary" data-act="payapprove" data-id="${x.id}">${ic('check')}${tx('অনুমোদন দিন','Approve')}</button>`:''}
+        ${x.status==='approved'?`<button class="btn sm danger" data-act="payrefund" data-id="${x.id}">${tx('টাকা ফেরত / প্ল্যান বাতিল','Refund / revoke plan')}</button>`:''}
       </div></div>`;}).join('')}</div>`
     :`<div class="card center muted" style="padding:26px;margin-bottom:16px"><p>${q?tx('এই খোঁজে কোনো পেমেন্ট পাওয়া গেল না।','No payment matched that search.'):tx('এখনো কোনো পেমেন্ট আসেনি।','No payments yet.')}</p></div>`;
 }
 function paymentsAdmin(){
   const pend=pendingPayments().length;
   shell('payments',tx('পেমেন্ট যাচাই','Payment review'),`
-  <div class="page-h"><div><h2>${tx('পেমেন্ট যাচাই','Payment review')}</h2>
-    <p class="muted small">${pend?N(pend)+' '+tx('টি পেমেন্ট যাচাইয়ের অপেক্ষায়','payments waiting to be checked'):tx('যাচাইয়ের অপেক্ষায় কোনো পেমেন্ট নেই।','No payments waiting.')}</p></div></div>
-  <div class="toolbar" style="margin-bottom:12px"><div class="searchbar">${ic('search')}<input id="payq" type="search" placeholder="${tx('খুঁজুন: নাম, গ্রাহক আইডি, ট্রানজেকশন আইডি…','Search: name, client ID, transaction ID…')}" aria-label="${tx('পেমেন্ট খুঁজুন','Search payments')}"></div></div>
+  <div class="page-h"><div><p class="muted small">${pend?N(pend)+' '+tx('টি পেমেন্ট যাচাইয়ের অপেক্ষায়','payments waiting to be checked'):tx('যাচাইয়ের অপেক্ষায় কোনো পেমেন্ট নেই।','No payments waiting.')}</p></div></div>
+  <div class="toolbar" style="margin-bottom:12px"><div class="searchbar">${ic('search')}<input id="payq" type="search" placeholder="${tx('খুঁজুন: নাম, গ্রাহক আইডি, ট্রানজেকশন আইডি…','Search: name, client ID, transaction ID…')}" aria-label="${tx('পেমেন্ট খুঁজুন','Search payments')}"></div>
+    <div class="toolbar-row">
+      <div class="chips">${[['all',tx('সব','All')],['pending',tx('যাচাই চলছে','Under review')],['approved',tx('যাচাই হয়েছে','Verified')],['rejected',tx('গ্রহণ করা হয়নি','Not accepted')],['refunded',tx('ফেরত','Refunded')]]
+        .map(([k,l])=>`<button class="chip ${PAYF.status===k?'on':''}" data-act="payfstatus" data-v="${k}">${l}</button>`).join('')}</div>
+      <select id="payfmethod" aria-label="${tx('মাধ্যম','Method')}"><option value="">${tx('সব মাধ্যম','All methods')}</option>
+        ${[...new Set([...payMethods().map(m=>m.name),...(S.payments||[]).map(x=>x.methodName).filter(Boolean)])]
+          .map(m=>`<option value="${esc(m)}" ${PAYF.method===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
+      <label class="small muted">${tx('থেকে','From')} <input type="date" id="payffrom" value="${PAYF.from}"></label>
+      <label class="small muted">${tx('পর্যন্ত','To')} <input type="date" id="payfto" value="${PAYF.to}"></label>
+      <label class="chk small"><input type="checkbox" id="payftest" ${PAYF.test?'checked':''}> ${tx('টেস্ট ডেটাও দেখান','Show test data too')}</label>
+    </div></div>
   <div id="paylist">${paymentsListHTML()}</div>`);
+  const rerender=()=>{const el=$('#paylist');if(el) el.innerHTML=paymentsListHTML();};
+  const fm=$('#payfmethod');if(fm) fm.addEventListener('change',()=>{PAYF.method=fm.value;rerender();});
+  const ff=$('#payffrom');if(ff) ff.addEventListener('change',()=>{PAYF.from=ff.value;rerender();});
+  const ft=$('#payfto');if(ft) ft.addEventListener('change',()=>{PAYF.to=ft.value;rerender();});
+  const fx=$('#payftest');if(fx) fx.addEventListener('change',()=>{PAYF.test=fx.checked;rerender();});
 }
 function paymentMethodsAdmin(){
   shell('paymentmethods',tx('পেমেন্টের মাধ্যম','Payment methods'),`
-  <div class="page-h"><div><h2>${tx('পেমেন্টের মাধ্যম','Payment methods')}</h2>
-    <p class="muted small">${tx('bKash, Nagad, Rocket, ব্যাংক অ্যাকাউন্ট, Bangla QR, Personal QR, যেভাবে টাকা নিতে চান সাজিয়ে রাখুন। চালু করলেই পেমেন্ট পেজে দেখা যাবে।','Set up bKash, Nagad, Rocket, bank account, Bangla QR or Personal QR, however you want to be paid. Switch one on and it shows on the payment page.')}</p></div></div>
+  <div class="page-h"><div><p class="muted small">${tx('bKash, Nagad, Rocket, ব্যাংক অ্যাকাউন্ট, Bangla QR, Personal QR, যেভাবে টাকা নিতে চান সাজিয়ে রাখুন। চালু করলেই পেমেন্ট পেজে দেখা যাবে।','Set up bKash, Nagad, Rocket, bank account, Bangla QR or Personal QR, however you want to be paid. Switch one on and it shows on the payment page.')}</p></div></div>
+  ${payMethods().some(m=>m.enabled&&!payMethodComplete(m))?`<div class="card stack warn-card" style="margin-bottom:12px">
+    <b>${tx('কিছু মাধ্যম চালু আছে, কিন্তু নম্বর বা অ্যাকাউন্টের নাম নেই','Some methods are on without a number or account name')}</b>
+    <span class="small">${tx('নম্বর আর অ্যাকাউন্টের নাম না দিলে সেগুলো গ্রাহকদের দেখানো হবে না। শুধু QR যথেষ্ট নয়।','Without both, they are not shown to customers. A QR code alone is not enough.')}</span></div>`:''}
   <form class="stack" data-form="paymethods" novalidate style="margin-bottom:14px">
     ${payMethods().map(payMethodFieldsHTML).join('')}
     <p class="err" data-err></p>
     <div class="row"><div class="grow"></div><button class="btn primary">${tx('সব মাধ্যম সেভ করুন','Save all methods')}</button></div>
   </form>
+  <div class="card stack" style="margin-bottom:14px">
+    <h3>${tx('গ্রাহক যা দেখবেন','What customers see')}</h3>
+    ${enabledPayMethods().length?`<div class="pay-grid">${enabledPayMethods().map((m,i)=>payMethodCard(m,i)).join('')}</div>`
+      :`<p class="muted small" style="margin:0">${tx('এখন কোনো মাধ্যমই গ্রাহকদের দেখানো হচ্ছে না। নম্বর আর অ্যাকাউন্টের নাম দিয়ে চালু করুন।','No method is shown to customers right now. Add a number and account name, then switch one on.')}</p>`}
+  </div>
   <form class="card stack" data-form="paymethodadd" novalidate>
     <h3>${tx('নতুন মাধ্যম যোগ করুন','Add a payment method')}</h3>
     <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px">
@@ -4094,11 +4415,11 @@ function paymentMethodsAdmin(){
   </form>`);
 }
 function faqFieldsHTML(f,i,total){
-  return `<div class="card stack">
-    <div class="row"><b class="grow">${N(i+1)}. ${esc(UL==='bn'?(f.qBn||f.qEn||''):(f.qEn||f.qBn||''))}</b>
+  return `<details class="card stack faq-acc" data-faqsearch="${esc(((f.qBn||'')+' '+(f.qEn||'')+' '+(f.aBn||'')+' '+(f.aEn||'')).toLowerCase())}">
+    <summary class="row"><b class="grow">${N(i+1)}. ${esc(UL==='bn'?(f.qBn||f.qEn||''):(f.qEn||f.qBn||''))}</b>
       <button type="button" class="btn sm" data-act="faqup" data-id="${esc(f.id)}" ${i===0?'disabled':''} aria-label="${tx('ওপরে তুলুন','Move up')}">↑</button>
       <button type="button" class="btn sm" data-act="faqdown" data-id="${esc(f.id)}" ${i===total-1?'disabled':''} aria-label="${tx('নিচে নামান','Move down')}">↓</button>
-      <button type="button" class="btn sm danger" data-act="faqdel" data-id="${esc(f.id)}">${tx('মুছুন','Delete')}</button></div>
+      <button type="button" class="btn sm danger" data-act="faqdel" data-id="${esc(f.id)}">${tx('মুছুন','Delete')}</button></summary>
     <label class="field"><span class="lbl">${tx('প্রশ্ন (বাংলা)','Question (Bangla)')}</span>
       <input name="f__${esc(f.id)}__qBn" value="${esc(f.qBn||'')}"></label>
     <label class="field"><span class="lbl">${tx('উত্তর (বাংলা)','Answer (Bangla)')}</span>
@@ -4107,13 +4428,16 @@ function faqFieldsHTML(f,i,total){
       <input name="f__${esc(f.id)}__qEn" value="${esc(f.qEn||'')}"></label>
     <label class="field"><span class="lbl">${tx('উত্তর (English)','Answer (English)')}</span>
       <textarea name="f__${esc(f.id)}__aEn" rows="3">${esc(f.aEn||'')}</textarea></label>
-  </div>`;
+    <div class="row"><div class="grow"></div>
+      <button type="button" class="btn sm primary" data-act="faqsaveone" data-id="${esc(f.id)}">${tx('শুধু এটা সেভ করুন','Save this one')}</button></div>
+  </details>`;
 }
 function faqAdmin(){
   const list=faqList();
   shell('faq',tx('প্রশ্নোত্তর','FAQ'),`
-  <div class="page-h"><div><h2>${tx('প্রশ্নোত্তর','FAQ')}</h2>
-    <p class="muted small">${tx('হোম পেজে যে প্রশ্নোত্তর দেখা যায়, সেগুলো এখান থেকে যোগ, বদল, মোছা আর সাজানো যাবে। সেভ করলেই হোম পেজে বদলে যাবে।','Add, edit, delete and reorder the questions shown on the home page. Saving updates the home page right away.')}</p></div></div>
+  <div class="page-h"><div><p class="muted small">${tx('হোম পেজে যে প্রশ্নোত্তর দেখা যায়, সেগুলো এখান থেকে যোগ, বদল, মোছা আর সাজানো যাবে। সেভ করলেই হোম পেজে বদলে যাবে।','Add, edit, delete and reorder the questions shown on the home page. Saving updates the home page right away.')}</p></div></div>
+  <div class="toolbar" style="margin-bottom:12px"><div class="searchbar">${ic('search')}
+    <input type="search" id="faqq" placeholder="${tx('প্রশ্ন খুঁজুন…','Search questions…')}" aria-label="${tx('প্রশ্ন খুঁজুন','Search questions')}"></div></div>
   <form class="stack" data-form="faqsave" novalidate style="margin-bottom:14px">
     ${list.map((f,i)=>faqFieldsHTML(f,i,list.length)).join('')||`<div class="card center muted" style="padding:22px"><p>${tx('কোনো প্রশ্ন নেই। নিচ থেকে যোগ করুন।','No questions yet. Add one below.')}</p></div>`}
     <p class="err" data-err></p>
@@ -4145,8 +4469,7 @@ function pagesAdmin(){
       ${inp('bn',tx('বাংলা','Bangla'))}${inp('en','English')}</div>`;
   };
   shell('pages',tx('পেজ ম্যানেজমেন্ট','Page management'),`
-  <div class="page-h"><div><h2>${tx('পেজ ম্যানেজমেন্ট','Page management')}</h2>
-    <p class="muted small">${tx('ওয়েবসাইটের প্রতিটা পেজের লেখা এখান থেকে বদলাতে পারবেন, বাংলা আর English দুটোই। সেভ করলেই ওয়েবসাইটে বদলে যাবে। প্রশ্নোত্তর বদলাতে প্রশ্নোত্তর পেজে যান।','Change the words on every page of the website, in Bangla and English. Saving updates the site right away. FAQs live on the FAQ page.')}</p></div></div>
+  <div class="page-h"><div><p class="muted small">${tx('ওয়েবসাইটের প্রতিটা পেজের লেখা এখান থেকে বদলাতে পারবেন, বাংলা আর English দুটোই। সেভ করলেই ওয়েবসাইটে বদলে যাবে। প্রশ্নোত্তর বদলাতে প্রশ্নোত্তর পেজে যান।','Change the words on every page of the website, in Bangla and English. Saving updates the site right away. FAQs live on the FAQ page.')}</p></div></div>
   <form class="stack acc-form" data-form="pagesave" novalidate>
     <details class="card acc" open><summary>${tx('সাইটের নাম ও লোগো','Site name & logo')}</summary><div class="acc-body">
       <label class="field"><span class="lbl">${tx('সাইটের নাম','Site name')}</span>
@@ -4196,7 +4519,7 @@ function plansView(){
 function siteView(){
   const st=S.site;
   shell('brand',tx('ব্র্যান্ড সেটিংস','Brand settings'),`
-  <div class="page-h"><div><h2>${tx('ব্র্যান্ড সেটিংস','Brand settings')}</h2><p class="muted small">${tx('সাইটের নাম, লোগো আর রং এখান থেকে বদলান। পেজের লেখা বদলাতে পেজ ম্যানেজমেন্টে যান।','Change the site name, logo and colours here. Page words live under Page management.')}</p></div></div>
+  <div class="page-h"><div><p class="muted small">${tx('সাইটের নাম, লোগো আর রং এখান থেকে বদলান। পেজের লেখা বদলাতে পেজ ম্যানেজমেন্টে যান।','Change the site name, logo and colours here. Page words live under Page management.')}</p></div></div>
   <form class="settings-stack" data-form="site" novalidate>
       <div class="card stack">
         <h3>${tx('ব্র্যান্ড','Branding')}</h3>
@@ -4217,17 +4540,48 @@ function siteView(){
         <div class="field"><label class="lbl" for="s3e">${tx('শিরোনাম (English)','Headline (English)')}</label><input id="s3e" name="heroTitleEn" value="${esc(st.heroTitleEn||'')}"></div>
         <div class="field"><label class="lbl" for="s4e">${tx('উপশিরোনাম (English)','Sub-headline (English)')}</label><textarea id="s4e" name="heroSubEn">${esc(st.heroSubEn||'')}</textarea></div>
       </div>
-    <div class="card stack">
-      <h3>${tx('পাসওয়ার্ড সার্ভার','Password server')}</h3>
-      <div class="field"><label class="lbl" for="s5">${tx('পাসওয়ার্ড সার্ভার URL','Password server URL')}</label>
-      <input id="s5" name="passwordServerUrl" type="url" placeholder="https://motamot-password.example.workers.dev" value="${esc(st.passwordServerUrl||'')}"></div>
-      <p class="muted small" style="margin:0">${tx('গ্রাহকের পাসওয়ার্ড নিজে বসিয়ে দেওয়ার সার্ভারের ঠিকানাটা এখানে বসান। খালি রাখলে ওই সুবিধাটা বন্ধ থাকবে, তবে রিসেট লিংক ঠিকই কাজ করবে।','Paste the address of the server that lets you set a customer password yourself. Leave it empty and that option stays off; the reset link still works.')}</p>
-    </div>
+    ${String(st.support||'').trim()?'':`<div class="card stack warn-card">
+      <h3>${tx('সাপোর্ট যোগাযোগ খালি আছে','Support contact is empty')}</h3>
+      <p class="small" style="margin:0">${tx('ওপরের সাপোর্ট ইমেইল / ফোন ঘরে নম্বর বা ইমেইল বসিয়ে সেভ করুন। নম্বর দিলে ওয়েবসাইটে WhatsApp সাহায্যের বাটনও দেখা যাবে।','Add a number or email in the support box above and save. A phone number also switches on the WhatsApp help button on the website.')}</p>
+    </div>`}
       <div class="card stack"><h3>${tx('গোপনীয়তা নীতি','Privacy policy')}</h3><textarea name="privacy" style="min-height:180px">${esc(st.privacy)}</textarea></div>
       <div class="card stack"><h3>${tx('শর্তাবলী','Terms of use')}</h3><textarea name="terms" style="min-height:180px">${esc(st.terms)}</textarea></div>
     <p class="err" data-err></p>
     <div class="row"><div class="grow"></div><button class="btn primary">${tx('সব বদল সেভ করুন','Save all changes')}</button></div>
   </form>`);
+}
+function systemView(){
+  const st=S.site;
+  const incomplete=payMethods().filter(m=>m.enabled&&!payMethodComplete(m));
+  shell('system',tx('সিস্টেম সেটিংস','System settings'),`
+  <div class="page-h"><div><h2>${tx('সিস্টেম সেটিংস','System settings')}</h2>
+    <p class="muted small">${tx('সংবেদনশীল সেটিংস এখানে থাকে, ব্র্যান্ড সেটিংস থেকে আলাদা।','Sensitive settings live here, apart from brand settings.')}</p></div></div>
+  <div class="settings-stack">
+    <form class="card stack" data-form="system" novalidate>
+      <h3>${tx('পাসওয়ার্ড সার্ভার','Password server')}</h3>
+      <div class="field"><label class="lbl" for="syspw">${tx('পাসওয়ার্ড সার্ভার URL','Password server URL')}</label>
+      <input id="syspw" name="passwordServerUrl" type="url" placeholder="https://motamot-password.example.workers.dev" value="${esc(st.passwordServerUrl||'')}"></div>
+      <p class="muted small" style="margin:0">${tx('গ্রাহকের পাসওয়ার্ড নিজে বসিয়ে দেওয়ার সার্ভারের ঠিকানা। খালি রাখলে ওই সুবিধা বন্ধ থাকবে, রিসেট লিংক ঠিকই কাজ করবে। বদলাতে পাসওয়ার্ড দিয়ে নিশ্চিত করতে হবে।','The server that lets you set a customer password yourself. Empty keeps that option off; reset links still work. Changing it asks for your password.')}</p>
+      <p class="err" data-err></p>
+      <div class="row"><div class="grow"></div><button class="btn primary">${tx('সেভ করুন','Save')}</button></div>
+    </form>
+    <div class="card stack">
+      <h3>${tx('অ্যাকাউন্ট নিরাপত্তা','Account security')}</h3>
+      <p class="small" style="margin:0">${FB.user&&FB.user.emailVerified?tx('ইমেইল যাচাই করা আছে।','Email verified.'):tx('ইমেইল এখনো যাচাই হয়নি।','Email is not verified yet.')}</p>
+      ${FB.user&&!FB.user.emailVerified?`<div class="row"><button type="button" class="btn sm primary" data-act="verify">${tx('যাচাইয়ের লিংক পাঠান','Send verification link')}</button></div>`:''}
+      <p class="muted small" style="margin:0">${tx('ব্যাকআপ নামানো, পেমেন্টের মাধ্যম আর প্ল্যান সেভ করার আগে পাসওয়ার্ড দিয়ে নিশ্চিত করতে হয়।','Downloading a backup, and saving payment methods or plans, asks for your password first.')}</p>
+    </div>
+    ${incomplete.length?`<div class="card stack warn-card">
+      <h3>${tx('অসম্পূর্ণ পেমেন্ট মাধ্যম চালু আছে','Incomplete payment methods are switched on')}</h3>
+      <p class="small" style="margin:0">${incomplete.map(m=>esc(m.name)).join(', ')}: ${tx('নম্বর আর অ্যাকাউন্টের নাম ছাড়া এগুলো গ্রাহকদের দেখানো হচ্ছে না।','without a number and account name these are not shown to customers.')}</p>
+      <div class="row"><a class="btn sm primary" href="/admin/payment-methods">${tx('ঠিক করুন','Fix now')}</a></div>
+    </div>`:''}
+    ${String(st.support||'').trim()?'':`<div class="card stack warn-card">
+      <h3>${tx('সাপোর্ট যোগাযোগ খালি','Support contact is empty')}</h3>
+      <p class="small" style="margin:0">${tx('গ্রাহকরা ওয়েবসাইট থেকে সরাসরি সাহায্য চাওয়ার জায়গা পাচ্ছেন না।','Customers have no direct help contact on the website.')}</p>
+      <div class="row"><a class="btn sm primary" href="/admin/brand">${tx('যোগাযোগ বসান','Add contact')}</a></div>
+    </div>`}
+  </div>`);
 }
 /* ---------- storage status (super admin) ---------- */
 const fmtBytes=b=>{
@@ -4260,9 +4614,22 @@ function storageView(){
       <span class="small">${fmtBytes(bytes)}</span>
       <div class="bar"><i style="width:${total?Math.max(0.4,bytes/total*100):0}%"></i></div>
     </div>`;
+  let growthNote='';
+  try{
+    const prev=JSON.parse(localStorage.getItem('mm_storage_snap')||'null');
+    if(prev&&prev.at&&Date.now()-prev.at>36e5){
+      const diff=total-prev.bytes, days=Math.max(1,Math.round((Date.now()-prev.at)/DAY));
+      growthNote=tx('গত '+bnNum(days)+' দিনে বেড়েছে প্রায় '+fmtBytes(Math.max(0,diff))+'.',
+        'Grew by about '+fmtBytes(Math.max(0,diff))+' in the last '+days+' day(s).');
+    }
+    if(!prev||Date.now()-prev.at>DAY)
+      localStorage.setItem('mm_storage_snap',JSON.stringify({at:Date.now(),bytes:total}));
+  }catch(e){}
+  const lastBackup=(()=>{try{return +localStorage.getItem('mm_last_backup')||0;}catch(e){return 0;}})();
+  const biggest=customers().map(u=>({u,bytes:estBytes(mySurveys(u))+estBytes(ownerResponses(u))}))
+    .sort((a,b)=>b.bytes-a.bytes).slice(0,5).filter(x=>x.bytes>0);
   shell('storage',tx('স্টোরেজ স্ট্যাটাস','Storage Status'),`
-  <div class="page-h"><div><h2>${tx('স্টোরেজ স্ট্যাটাস','Storage Status')}</h2>
-    <p class="muted small">${tx('কতটা ডাটা জমেছে, তার একটা আনুমানিক হিসাব।','A rough idea of how much data has piled up.')}</p></div>
+  <div class="page-h"><div><p class="muted small">${tx('কতটা ডাটা জমেছে, তার একটা আনুমানিক হিসাব।','A rough idea of how much data has piled up.')}</p></div>
     <div class="grow"></div><button class="btn" data-act="storrefresh">${ic('refresh')}${tx('আবার হিসাব করুন','Recalculate')}</button></div>
   <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
     ${kpi(tx('মোট ব্যবহৃত (আনুমানিক)','Total used (estimated)'),fmtBytes(total))}
@@ -4272,6 +4639,23 @@ function storageView(){
   <div class="card stack" style="margin-bottom:12px">
     <div class="bar" style="height:10px"><i style="width:${Math.max(pct,0.4)}%"></i></div>
     <p class="muted small" style="margin:0">${tx('এটা আনুমানিক হিসাব। আসল হিসাব Firebase-এ দেখা যাবে। ছবির মাপ সরাসরি ছবি থেকেই নেওয়া হয়েছে।','This is a rough estimate. The exact figure lives in Firebase. Image sizes are measured from the images themselves.')}</p>
+  </div>
+  ${pct>=70?`<div class="card stack warn-card" style="margin-bottom:12px"><b>${pct>=90
+    ?tx('স্টোরেজ প্রায় শেষ, এখনই ব্যবস্থা নিন','Storage is nearly full. Act now')
+    :tx('স্টোরেজ অনেকটা ভরে গেছে','Storage is filling up')}</b>
+    <span class="small">${tx('ব্যবহার','Usage')}: ${N(pct.toFixed(1))}% · ${fmtBytes(total)} / 1 GB</span></div>`:''}
+  <div class="two" style="margin-bottom:12px">
+    <div class="card stack"><h3>${tx('বৃদ্ধি আর ব্যাকআপ','Growth and backup')}</h3>
+      <p class="small" style="margin:0">${growthNote||tx('বৃদ্ধির হিসাব পেতে কয়েকদিন পর আবার এই পেজে আসুন।','Come back in a few days to see growth.')}</p>
+      <p class="small" style="margin:0">${lastBackup
+        ?tx('শেষ ব্যাকআপ: ','Last backup: ')+fmtTime(lastBackup)
+        :tx('এই ব্রাউজার থেকে এখনো ব্যাকআপ নামানো হয়নি।','No backup downloaded from this browser yet.')}</p>
+      <div class="row"><a class="btn sm" href="/admin/audit">${tx('ব্যাকআপ নামান','Download backup')}</a></div>
+    </div>
+    <div class="card stack"><h3>${tx('সবচেয়ে বেশি জায়গা নিচ্ছেন','Using the most space')}</h3>
+      ${biggest.length?biggest.map(x=>`<div class="row small"><a class="link-t grow" href="/admin/customer/${x.u.id}">${nameWithClientId(x.u)}</a><b>${fmtBytes(x.bytes)}</b></div>`).join('')
+        :`<p class="muted small" style="margin:0">${tx('এখনো তেমন ডেটা জমেনি।','Not much data yet.')}</p>`}
+    </div>
   </div>
   <div class="card">
     ${rows.map(rowHTML).join('')}
@@ -4316,8 +4700,11 @@ function notifItemHTML(n,admin){
     ${unread?'<span class="unread-dot"></span>':''}
     <div class="stack" style="gap:4px;flex:1;min-width:0">
       <div class="row"><b>${esc(n.title)}</b>${unread?`<span class="pill st-draft">${tx('নতুন','New')}</span>`:''}
+        ${admin&&isTestNotification(n)?`<span class="pill st-pending">${tx('টেস্ট মনে হচ্ছে','Looks like a test')}</span>`:''}
+        ${admin&&n.scheduledAt&&!n.sentAt?`<span class="pill st-draft">${tx('পাঠানো হবে','Scheduled')}: ${fmtTime(n.scheduledAt)}</span>`:''}
         <span class="muted small">${fmtTime(n.createdAt)}</span></div>
       <p style="margin:0;white-space:pre-line">${esc(n.body)}</p>
+      ${n.ctaUrl&&/^(https:\/\/|\/)/.test(n.ctaUrl)?`<div class="row"><a class="btn sm primary" href="${esc(n.ctaUrl)}" ${n.ctaUrl.startsWith('http')?'target="_blank" rel="noopener"':''}>${esc(n.ctaLabel||tx('দেখুন','Open'))}</a></div>`:''}
       ${admin?(()=>{const st=notifReadStats(n);return `<div class="muted small">${(NOTIF_TARGET_LABEL[n.targetType]||NOTIF_TARGET_LABEL.all)()}
         ${n.targetType==='division'?'· '+esc(divisionLabel(n.division)):''}
         ${n.targetType==='district'?'· '+esc(districtLabel(n.district)):''}</div>
@@ -4389,6 +4776,15 @@ function notificationsAdmin(){
       <div class="field" id="ndistwrap" ${tt==='district'?'':'hidden'}><label class="lbl" for="ndist">${tx('জেলা','District')}</label>
         <select id="ndist" name="district" style="width:100%" data-search>${districtOptionsHTML(ed?ed.district:'')}</select></div>
     </div>
+    <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label class="lbl" for="ncta">${tx('বাটনের লিংক (ঐচ্ছিক)','Button link (optional)')}</label>
+        <input id="ncta" name="ctaUrl" value="${esc(ed?ed.ctaUrl||'':'')}" placeholder="/pricing"></div>
+      <div class="field"><label class="lbl" for="nctal">${tx('বাটনের লেখা','Button text')}</label>
+        <input id="nctal" name="ctaLabel" value="${esc(ed?ed.ctaLabel||'':'')}" placeholder="${tx('যেমন: প্ল্যান দেখুন','e.g. See plans')}"></div>
+      <div class="field"><label class="lbl" for="nsched">${tx('কখন পাঠাবেন (খালি রাখলে এখনই)','When to send (empty means now)')}</label>
+        <input id="nsched" type="datetime-local" name="scheduledAt" value="${ed&&ed.scheduledAt&&!ed.sentAt?new Date(ed.scheduledAt-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):''}"></div>
+    </div>
+    <p class="muted small" style="margin:0">${tx('সময় ঠিক করে রাখলে, ওই সময়ের পর আপনি অ্যাডমিন প্যানেল খুললেই নোটিফিকেশনটা যাবে।','If you schedule it, it goes out the next time you open the admin panel after that time.')}</p>
     <p class="err" data-err></p>
     <div class="row">
       ${ed?`<button type="button" class="btn" data-act="notifcanceledit">${tx('বাতিল','Cancel')}</button>`:''}
@@ -4461,7 +4857,9 @@ function reportItemHTML(r,admin){
     <div class="row"><b>${esc(r.title)}</b><span class="pill">${tx('টিকিট','Ticket')} ${esc(r.ticketNo||r.id.slice(0,6).toUpperCase())}</span><span class="pill ${st.c}">${tx(st.bn,st.en)}</span>${r.priority==='high'?`<span class="pill st-suspended">${tx('জরুরি','High')}</span>`:''}
       <span class="muted small">${fmtTime(r.createdAt)}</span><div class="grow"></div>
       ${admin?`<button class="btn sm danger" data-act="reportdel" data-id="${r.id}">${ic('trash')}${tx('মুছুন','Delete')}</button>`:''}</div>
-    <div class="muted small">${reportTypeLabel(r.type)}${admin?' · '+nameWithClientId({name:owner.name||r.ownerName||'',clientId:owner.clientId||r.ownerClientId||''})+' · '+esc(owner.email||r.ownerEmail||''):''}</div>
+    <div class="muted small">${reportTypeLabel(r.type)}${admin?' · '+nameWithClientId({name:owner.name||r.ownerName||'',clientId:owner.clientId||r.ownerClientId||''})+' · '+esc(owner.email||r.ownerEmail||''):''}
+      ${r.status!=='solved'?` · <b>${waitLabel(r.createdAt)}</b>${Date.now()-r.createdAt>DAY?` <span class="pill st-rejected">${tx('২৪ ঘণ্টা পেরিয়ে গেছে','Over 24 hours')}</span>`:''}`:''}
+      ${admin&&owner.id?` · <a class="link-t" href="/admin/customer/${owner.id}">${tx('গ্রাহক দেখুন','View customer')}</a>`:''}</div>
     <p style="margin:0;white-space:pre-line">${esc(r.desc)}</p>
     ${r.imageMediaId?`<div>${mediaImg(r.imageMediaId,'cover-img')}</div>`:''}
     ${(r.thread||[]).map(m=>`<div class="card" style="background:var(--bg)"><b class="small">${m.from==='admin'?tx('অ্যাডমিন','Admin'):tx('আপনি','You')}</b> <span class="muted small">${fmtTime(m.at)}</span><p style="margin:4px 0 0;white-space:pre-line">${esc(m.text)}</p></div>`).join('')}
@@ -4475,6 +4873,9 @@ function reportItemHTML(r,admin){
         <select name="status" aria-label="${tx('অবস্থা','Status')}">
           ${Object.keys(REPORT_STATUS).map(k=>`<option value="${k}" ${r.status===k?'selected':''}>${tx(REPORT_STATUS[k].bn,REPORT_STATUS[k].en)}</option>`).join('')}
         </select>
+        <select name="priority" aria-label="${tx('জরুরি কতটা','Priority')}">
+          ${[['low',tx('কম জরুরি','Low')],['normal',tx('সাধারণ','Normal')],['high',tx('জরুরি','High')]].map(([v,l])=>`<option value="${v}" ${(r.priority||'normal')===v?'selected':''}>${l}</option>`).join('')}
+        </select>
         <input name="reply" value="${esc(r.reply||'')}" placeholder="${tx('গ্রাহককে উত্তর লিখুন (ঐচ্ছিক)','Reply to customer (optional)')}" style="flex:1;min-width:180px">
         <button class="btn sm primary">${tx('সেভ করুন','Save')}</button>
       </form>`:''}
@@ -4483,7 +4884,9 @@ function reportItemHTML(r,admin){
 let REPORT_FILTER='all';
 function reportsListHTML(){
   const q=($('#repq')?.value||'').trim().toLowerCase();
-  const list=(S.reports||[]).slice().sort((a,b)=>b.createdAt-a.createdAt)
+  const list=(S.reports||[]).slice()
+    .sort((a,b)=>((a.status==='solved')-(b.status==='solved'))
+      ||((b.priority==='high')-(a.priority==='high'))||a.createdAt-b.createdAt)
     .filter(r=>REPORT_FILTER==='all'||r.status===REPORT_FILTER)
     .filter(r=>{if(!q) return true;
       const owner=S.users.find(x=>x.id===r.ownerId)||{};
@@ -4545,21 +4948,40 @@ function auditLabel(what){
 const auditActor=a=>(S.users||[]).find(u=>u.id===a.whoUid)||(S.users||[]).find(u=>u.email&&u.email===a.who)||null;
 const auditWhoHTML=a=>{const u=auditActor(a);
   return esc(a.who)+(u&&validClientId(u.clientId)?` <span class="muted small">(${tx('গ্রাহক আইডি','Client ID')}: ${esc(u.clientId)})</span>`:'');};
-function auditRows(){
+let AUDITF={who:'',from:'',to:''};
+function auditFiltered(){
   const q=($('#aq')?.value||'').trim().toLowerCase();
-  const list=S.audit.filter(a=>{if(!q) return true;
+  return S.audit.filter(a=>{
+    if(AUDITF.who&&a.who!==AUDITF.who) return false;
+    if(AUDITF.from&&a.at<new Date(AUDITF.from).getTime()) return false;
+    if(AUDITF.to&&a.at>=new Date(AUDITF.to).getTime()+DAY) return false;
+    if(!q) return true;
     const actor=auditActor(a),target=(S.users||[]).find(u=>u.id===a.target)||{};
     return [a.what,a.who,actor&&actor.name,actor&&actor.clientId,target.name,target.clientId,target.email]
-      .join(' ').toLowerCase().includes(q);}).slice(0,200);
+      .join(' ').toLowerCase().includes(q);});
+}
+function auditRows(){
+  const list=auditFiltered().slice(0,200);
   return list.length?list.map(a=>`<tr><td class="muted small">${fmtTime(a.at)}</td><td class="small">${auditWhoHTML(a)}</td><td>${esc(auditLabel(a.what))}</td></tr>`).join('')
     :`<tr><td colspan="3" class="muted">${tx('কোনো রেকর্ড নেই।','No records.')}</td></tr>`;
 }
 function auditView(){
   shell('audit',tx('কে কী করেছেন','Who did what'),`
-  <div class="page-h"><div><h2>${tx('কে কী করেছেন','Who did what')}</h2><p class="muted small">${tx('কে, কখন, কী বদলেছেন, সব এখানে থাকবে।','Every change, with who made it and when.')}</p></div><div class="grow"></div>
+  <div class="page-h"><div><p class="muted small">${tx('কে, কখন, কী বদলেছেন, সব এখানে থাকবে।','Every change, with who made it and when.')}</p></div><div class="grow"></div>
+    <button class="btn" data-act="auditcsv">${tx('তালিকা নামান (CSV)','Download list (CSV)')}</button>
     <button class="btn" data-act="backup">${tx('ব্যাকআপ (JSON)','Backup (JSON)')}</button></div>
-  <div class="card stack"><div class="toolbar"><div class="searchbar">${ic('search')}<input id="aq" type="search" placeholder="${tx('খুঁজুন: নাম, গ্রাহক আইডি, ইমেইল…','Search: name, client ID, email…')}" aria-label="${tx('খুঁজুন','Search')}"></div></div>
+  <div class="card stack"><div class="toolbar"><div class="searchbar">${ic('search')}<input id="aq" type="search" placeholder="${tx('খুঁজুন: নাম, গ্রাহক আইডি, ইমেইল, কাজ…','Search: name, client ID, email, action…')}" aria-label="${tx('খুঁজুন','Search')}"></div>
+    <div class="toolbar-row">
+      <select id="awho" aria-label="${tx('কে','Who')}"><option value="">${tx('সবাই','Everyone')}</option>
+        ${[...new Set(S.audit.map(a=>a.who).filter(Boolean))].map(w=>`<option value="${esc(w)}" ${AUDITF.who===w?'selected':''}>${esc(w)}</option>`).join('')}</select>
+      <label class="small muted">${tx('থেকে','From')} <input type="date" id="afrom" value="${AUDITF.from}"></label>
+      <label class="small muted">${tx('পর্যন্ত','To')} <input type="date" id="ato" value="${AUDITF.to}"></label>
+    </div></div>
     <div class="tbl"><table><thead><tr><th>${tx('সময়','Time')}</th><th>${tx('কে','Who')}</th><th>${tx('কী','What')}</th></tr></thead><tbody id="arows">${auditRows()}</tbody></table></div></div>`);
+  const rr=()=>{const el=$('#arows');if(el) el.innerHTML=auditRows();};
+  const aw=$('#awho');if(aw) aw.addEventListener('change',()=>{AUDITF.who=aw.value;rr();});
+  const af=$('#afrom');if(af) af.addEventListener('change',()=>{AUDITF.from=af.value;rr();});
+  const at=$('#ato');if(at) at.addEventListener('change',()=>{AUDITF.to=at.value;rr();});
 }
 
 /* ---------- actions ---------- */
@@ -4608,8 +5030,8 @@ const ACT={
   },
   async logout(){
     try{await FB.auth.signOut();}catch(e){}
-    const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,st2=S.seedTemplatesV2,st3=S.seedTemplatesV3,pm=S.paymentMethods,fq=S.faqs,ptx=S.pageTexts;
-    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;S.seedTemplatesV3=st3;S.paymentMethods=pm;S.faqs=fq;S.pageTexts=ptx;S.session=null;
+    const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,sp3=S.seedPlansV3,st2=S.seedTemplatesV2,st3=S.seedTemplatesV3,pm=S.paymentMethods,fq=S.faqs,ptx=S.pageTexts;
+    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedPlansV3=sp3;S.seedTemplatesV2=st2;S.seedTemplatesV3=st3;S.paymentMethods=pm;S.faqs=fq;S.pageTexts=ptx;S.session=null;
     snapshotSynced();go('/');route();
   },
   async google(){
@@ -4657,8 +5079,9 @@ const ACT={
       <p class="muted">${esc(tplDesc(t))}</p>
       <p class="small">${esc(tplCat(t))} · ${N(t.questions.length)} ${tx('প্রশ্ন','questions')} · ${tx('আনুমানিক','about')} ${N(mins)} ${tx('মিনিট','min')}</p>
       <ol class="ans">${t.questions.map(q=>`<li>${esc(q.text)} <span class="muted small">(${(QTYPES.find(x=>x[0]===q.type)||[])[UL==='bn'?1:2]||q.type})</span></li>`).join('')}</ol>
-      <div class="row" style="justify-content:center"><button type="button" class="btn" data-act="modalclose">${tx('পরে দেখব','Maybe later')}</button>
-      <button type="button" class="btn primary" data-act="use" data-id="${t.id}">${tx('এটা দিয়ে শুরু করুন','Use this template')}</button></div>
+      <div class="row" style="justify-content:center"><button type="button" class="btn" data-act="modalclose">${tx('বন্ধ করুন','Close')}</button>
+      ${isSuper(me())?`<a class="btn primary" href="/admin/templates/${t.id}">${tx('এডিট করুন','Edit template')}</a>`
+        :`<button type="button" class="btn primary" data-act="use" data-id="${t.id}">${tx('এটা দিয়ে শুরু করুন','Use this template')}</button>`}</div>
       </div></div>`;
   },
   async use(el){
@@ -4671,7 +5094,7 @@ const ACT={
     closeModal();
     if(!beginCreate()) return;
     if(!spendSurveyCredit(u)) return;
-    const s=newSurvey(u.id,t); S.surveys.push(s); audit('survey from template: '+t.title,s.id); save(); go('/app/builder/'+s.id);
+    const s=newSurvey(u.id,t); t.uses=(t.uses||0)+1; S.surveys.push(s); audit('survey from template: '+t.title,s.id); save(); go('/app/builder/'+s.id);
   },
   async dup(el){
     const src=ownSurvey(el.dataset.id); if(!src) return;
@@ -4832,7 +5255,7 @@ const ACT={
       surveys:mySurveys(u),responses:ownerResponses(u),payments:myPayments(u)},null,2),'application/json');
   },
   async delaccount(){
-    const u=me();if(!u) return;
+    const u=me();if(!u||isSuper(u)) return;
     if(!await confirmDialog({icon:'🗑',danger:true,title:tx('অ্যাকাউন্ট মোছার অনুরোধ পাঠাবেন?','Request account deletion?'),
       body:tx('অ্যাডমিন যাচাই করে আপনার অ্যাকাউন্ট ও তথ্য মুছে দেবেন। সার্ভে আর উত্তরও মুছে যাবে।','An admin will check and delete your account and data, including surveys and responses.'),
       ok:tx('অনুরোধ পাঠান','Send request')})) return;
@@ -4900,11 +5323,14 @@ const ACT={
     if(!isSuper(me())) return;
     const x=(S.payments||[]).find(y=>y.id===el.dataset.id);if(!x||x.status!=='pending') return;
     const u=flipUser(x.ownerId);
+    const dupN=dupTrxCount(x);
     if(!await confirmDialog({icon:'✓',title:tx('পেমেন্ট অনুমোদন দেবেন?','Approve this payment?'),
-      body:tx(`${u?u.name:''} ${x.planName||''} প্ল্যান পেয়ে যাবেন, ড্যাশবোর্ডও খুলে যাবে।`,`${u?u.name:''} gets the ${x.planName||''} plan and dashboard access.`),
+      body:tx(`${u?u.name:''} ${payPlanLabel(x)} প্ল্যান পেয়ে যাবেন, মেয়াদ ৩০ দিন।${dupN?' সাবধান: এই ট্রানজেকশন আইডি আগেও এসেছে।':''}`,
+              `${u?u.name:''} gets the ${payPlanLabel(x)} plan for 30 days.${dupN?' Careful: this transaction ID has been seen before.':''}`),
       ok:tx('অনুমোদন দিন','Approve')})) return;
     x.status='approved';x.reviewedAt=Date.now();x.reviewedBy=me().id;x.rejectReason='';
     if(u){u.plan=(S.plans&&S.plans[x.planId])?x.planId:u.plan;u.status='active';u.approvedAt=Date.now();u.rejectReason='';
+      u.planExpiresAt=Math.max(Date.now(),u.planExpiresAt||0)+30*DAY;
       S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=true;});}
     autoNotify(x.ownerId,tx('পেমেন্ট যাচাই হয়েছে','Payment verified'),tx('আপনার পেমেন্ট অনুমোদন হয়েছে, ড্যাশবোর্ড চালু হয়ে গেছে।','Your payment is approved and your dashboard is open.'));audit('payment approved: '+(x.planName||x.planId)+' ৳'+x.amount,x.ownerId);save();route();
     showPopup({icon:'✓',title:tx('পেমেন্ট অনুমোদন হয়ে গেছে','Payment approved'),
@@ -4936,6 +5362,16 @@ const ACT={
     const m=payMethods().find(y=>y.id===el.dataset.id);if(!m) return;
     m.qrMediaId='';audit('payment QR removed: '+m.name);save();route();
   },
+  faqsaveone(el){
+    if(!isSuper(me())) return;
+    const f=faqList().find(y=>y.id===el.dataset.id);if(!f) return;
+    const form=document.querySelector('[data-form="faqsave"]');if(!form) return;
+    ['qBn','aBn','qEn','aEn'].forEach(k=>{
+      const inp=form.querySelector(`[name="f__${f.id}__${k}"]`);if(inp) f[k]=inp.value.trim();});
+    if(!f.qBn&&!f.qEn) return toast(tx('প্রশ্নটা অন্তত এক ভাষায় লিখুন','Write the question in at least one language'));
+    audit('faq updated: '+(f.qBn||f.qEn));save();
+    toast(tx('প্রশ্নটা সেভ হয়েছে','Question saved'));
+  },
   faqup(el){faqMove(el.dataset.id,-1);},
   faqdown(el){faqMove(el.dataset.id,1);},
   async faqdel(el){
@@ -4948,9 +5384,26 @@ const ACT={
     S.faqs=faqList().filter(y=>y.id!==f.id);
     audit('faq deleted: '+(f.qBn||f.qEn));save();route();
   },
+  async plansaveone(el){
+    if(!isSuper(me())) return;
+    const id=el.dataset.id, p=S.plans[id];if(!p) return;
+    const f=el.closest('form');if(!f) return;
+    const get=k=>f.querySelector(`[name="p__${id}__${k}"]`)?.value;
+    if(!String(get('name')||'').trim()) return toast(tx('প্ল্যানের নাম দিন','Give the plan a name'));
+    if(!await reauthDialog(tx('প্ল্যান বদলাচ্ছেন: ','You are changing the plan: ')+p.name)) return;
+    p.name=String(get('name')).trim();
+    p.price=Math.max(0,+get('price')||0);
+    p.desc=String(get('desc')||'').trim();
+    PLAN_LIMITS.forEach(k=>{p[k]=Math.max(1,Math.round(+get(k)||1));});
+    const def=f.querySelector('[name="defaultPlan"]:checked');
+    if(def&&S.plans[def.value]) S.defaultPlanId=def.value;
+    audit('plan updated: '+p.name);save();toast(tx('প্ল্যান সেভ হয়েছে','Plan saved'));route();
+  },
   async plandel(el){
     if(!isSuper(me())) return;
     const id=el.dataset.id, p=S.plans[id];if(!p) return;
+    if(id===defaultPlanId()||p.price===0)
+      return toast(tx('ডিফল্ট / ফ্রি প্ল্যান মোছা যাবে না','The default / free plan cannot be deleted'));
     const list=planList();
     if(list.length<=1) return toast(tx('অন্তত একটা প্ল্যান তো থাকতেই হবে','At least one plan has to stay'));
     const onPlan=customers().filter(x=>x.plan===id);
@@ -4984,6 +5437,14 @@ const ACT={
     if(issues.length) return showPopup({icon:'📋',title:tx('চালু করার আগে এগুলো ঠিক করুন','Fix these before turning it on'),body:issues.join(' '),btn:tx('ঠিক আছে','OK')});
     if(!maybeCountSurvey(s)) return;
     s.status='live';audit('admin reactivated survey: '+s.title,s.id);save();toast(tx('সার্ভেটা আবার চালু হয়েছে','Survey is live again'));route();
+  },
+  tpldup(el){
+    if(!isSuper(me())) return;
+    const t=S.templates.find(x=>x.id===el.dataset.id);if(!t) return;
+    const c=clone(t);c.id='tpl'+uid();c.title=t.title+' ('+tx('কপি','copy')+')';
+    c.titleEn=t.titleEn?t.titleEn+' (copy)':'';c.published=false;c.uses=0;c.updatedAt=Date.now();
+    S.templates.push(c);audit('template duplicated: '+t.title);save();
+    toast(tx('টেমপ্লেটের কপি তৈরি, লুকানো আছে','Template copied, kept hidden'));route();
   },
   tpub(el){const t=S.templates.find(x=>x.id===el.dataset.id);if(!t) return;t.published=!t.published;audit((t.published?'template published: ':'template hidden: ')+t.title);save();route();},
   async tdel(el){
@@ -5064,7 +5525,59 @@ const ACT={
     S.reports=S.reports.filter(x=>x.id!==r.id);
     audit('report deleted: '+r.title);save();toast(tx('রিপোর্ট মুছে ফেলা হয়েছে','Report deleted'));route();
   },
-  backup(){const data=clone(S);delete data.session;download(`motamot-backup-${ymd(new Date())}.json`,JSON.stringify(data,null,2),'application/json');}
+  payfstatus(el){PAYF.status=el.dataset.v;paymentsAdmin();},
+  async payrefund(el){
+    if(!isSuper(me())) return;
+    const x=(S.payments||[]).find(y=>y.id===el.dataset.id);if(!x||x.status!=='approved') return;
+    const reason=await promptDialog({title:tx('টাকা ফেরত / প্ল্যান বাতিল','Refund / revoke plan'),
+      body:tx('কারণ লিখুন। গ্রাহকের প্ল্যান ফ্রি প্ল্যানে ফিরে যাবে, সার্ভে আর উত্তর থাকবে।','Write the reason. The customer goes back to the free plan; surveys and answers stay.'),
+      placeholder:tx('কারণ, যেমন: ভুল করে দুইবার পেমেন্ট','Reason, e.g. paid twice by mistake'),ok:tx('ফেরত হিসেবে ধরুন','Mark refunded')});
+    if(reason===null) return;
+    if(!await reauthDialog(tx('পেমেন্ট ফেরত হিসেবে ধরছেন এবং প্ল্যান বাতিল করছেন।','You are marking a payment refunded and revoking the plan.'))) return;
+    x.status='refunded';x.refundReason=reason.trim();x.reviewedAt=Date.now();x.reviewedBy=me().id;
+    const u=flipUser(x.ownerId);
+    if(u){u.plan=defaultPlanId();u.planExpiresAt=0;}
+    autoNotify(x.ownerId,tx('পেমেন্ট ফেরত','Payment refunded'),
+      tx('আপনার পেমেন্ট ফেরত হিসেবে ধরা হয়েছে, প্ল্যান ফ্রি প্ল্যানে ফিরে গেছে। কারণ: ','Your payment was marked refunded and your plan is back to free. Reason: ')+x.refundReason);
+    audit('payment refunded: '+payPlanLabel(x)+' ৳'+x.amount,x.ownerId);save();route();
+    toast(tx('ফেরত হিসেবে ধরা হয়েছে','Marked as refunded'));
+  },
+  async purgetest(){
+    if(!isSuper(me())) return;
+    const tp=(S.payments||[]).filter(isTestPayment), tn=(S.notifications||[]).filter(isTestNotification);
+    if(!tp.length&&!tn.length) return toast(tx('টেস্ট ডেটা নেই','No test data'));
+    if(!await confirmDialog({icon:'🗑',danger:true,title:tx('টেস্ট ডেটা মুছবেন?','Remove test data?'),
+      body:tx(`${bnNum(tp.length)}টি পেমেন্ট আর ${bnNum(tn.length)}টি নোটিফিকেশন মুছে যাবে। আসল গ্রাহকের ডেটা মুছবে না।`,
+              `${tp.length} payment(s) and ${tn.length} notification(s) will be removed. Real customer data stays.`),
+      ok:tx('মুছে ফেলুন','Remove')})) return;
+    S.payments=(S.payments||[]).filter(x=>!isTestPayment(x));
+    S.notifications=(S.notifications||[]).filter(n=>!isTestNotification(n));
+    audit('test data purged: '+tp.length+' payments, '+tn.length+' notifications');
+    save();route();toast(tx('টেস্ট ডেটা মোছা হয়েছে','Test data removed'));
+  },
+  financecsv(){
+    if(!isSuper(me())) return;
+    const rows=[['date','customer','clientId','plan','amount','method','trxId','status','test'].join(',')];
+    (S.payments||[]).slice().sort((a,b)=>a.createdAt-b.createdAt).forEach(x=>{
+      const u=S.users.find(y=>y.id===x.ownerId)||{};
+      rows.push([new Date(x.createdAt).toISOString(),x.ownerName||u.name||'',x.ownerClientId||u.clientId||'',
+        payPlanLabel(x),x.amount||0,x.methodName||'',x.trxId||'',x.status,isTestPayment(x)?'yes':'']
+        .map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','));
+    });
+    download('motamot-payments-'+ymd(new Date())+'.csv','\ufeff'+rows.join('\n'),'text/csv;charset=utf-8');
+  },
+  auditcsv(){
+    if(!isSuper(me())) return;
+    const rows=[['time','who','what','target'].join(',')];
+    auditFiltered().forEach(a=>rows.push([new Date(a.at).toISOString(),a.who||'',auditLabel(a.what),a.target||'']
+      .map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')));
+    download('motamot-audit-'+ymd(new Date())+'.csv','\ufeff'+rows.join('\n'),'text/csv;charset=utf-8');
+  },
+  async backup(){
+    if(!await reauthDialog(tx('পুরো প্ল্যাটফর্মের ব্যাকআপ নামাচ্ছেন।','You are downloading a full platform backup.'))) return;
+    try{localStorage.setItem('mm_last_backup',String(Date.now()));}catch(e){}
+    audit('backup downloaded');save();
+    const data=clone(S);delete data.session;download(`motamot-backup-${ymd(new Date())}.json`,JSON.stringify(data,null,2),'application/json');},
 };
 document.addEventListener('click',e=>{
   const dd=$('#dd');
@@ -5091,6 +5604,10 @@ const ROWS={cq:['clist',custListHTML],myq:['slist',mySurveyListHTML],asq:['alist
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id&&ROWS[t.id]) $('#'+ROWS[t.id][0]).innerHTML=ROWS[t.id][1]();
+  if(t.id==='faqq'){const q=t.value.trim().toLowerCase();
+    $$('[data-faqsearch]').forEach(c=>{c.style.display=(!q||c.dataset.faqsearch.includes(q))?'':'none';});}
+  if(t.id==='apq'){APPROVE_Q=t.value;const v=t.value,st=t.selectionStart;approvalsView();
+    const el=$('#apq');if(el){el.focus();el.setSelectionRange(st,st);}}
   if(t.dataset&&t.dataset.tplsearch!==undefined){const q=t.value.trim().toLowerCase();$$('.tcard').forEach(c=>{c.style.display=(!q||(c.dataset.tsearch||'').includes(q))?'':'none';});}
   if(t.dataset&&t.dataset.f&&t.closest('#ed')) editField(t);
   if(t.name==='pal'||t.name==='lang') return;
@@ -5247,7 +5764,7 @@ document.addEventListener('submit',async e=>{
       const batch=FB.db.batch();
       batch.set(FB.db.collection('users').doc(uid2),cleanDoc(master));
       batch.set(FB.db.collection('settings').doc('site'),
-        cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:seedFaqs(),pageTexts:{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:true,seedTemplatesV3:true,seedPlansV2:true,setupDone:true,masterUid:uid2}));
+        cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:seedFaqs(),pageTexts:{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:true,seedTemplatesV3:true,seedPlansV2:true,seedPlansV3:true,setupDone:true,masterUid:uid2}));
       seedTemplates().forEach(tpl=>{
         batch.set(FB.db.collection('templates').doc(tpl.id),cleanDoc(tpl));
       });
@@ -5331,9 +5848,28 @@ document.addEventListener('submit',async e=>{
     save();toast(tx('ব্র্যান্ড সেটিংস সেভ হয়েছে','Brand settings saved'));route();
   }
   else if(kind==='cplan'){
+    if(!isSuper(u)) return;
     const x=flipUser(f.dataset.id);if(!x) return;
     x.plan=(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId();
+    if(planOf(x).price>0&&(!x.planExpiresAt||x.planExpiresAt<Date.now())) x.planExpiresAt=Date.now()+30*DAY;
+    if(planOf(x).price<=0) x.planExpiresAt=0;
     audit('plan set to '+planName(x),x.id);save();toast(tx('প্ল্যান বদলে দেওয়া হয়েছে','Plan updated'));route();
+  }
+  else if(kind==='cexpiry'){
+    if(!isSuper(u)) return;
+    const x=flipUser(f.dataset.id);if(!x) return;
+    x.planExpiresAt=d.planExpires?new Date(d.planExpires+'T23:59:59').getTime():0;
+    audit('plan expiry set: '+(d.planExpires||'none'),x.id);save();
+    toast(tx('মেয়াদের তারিখ বসানো হয়েছে','Expiry date set'));route();
+  }
+  else if(kind==='cnotes'){
+    if(!isSuper(u)) return;
+    const x=flipUser(f.dataset.id);if(!x) return;
+    const note={id:x.id,notes:String(d.adminNotes||'').trim(),
+      tags:String(d.adminTags||'').trim(),updatedAt:Date.now()};
+    S.adminNotes=[...(S.adminNotes||[]).filter(n=>n.id!==x.id),note];
+    audit('customer notes updated',x.id);save();
+    toast(tx('নোট সেভ হয়েছে','Notes saved'));route();
   }
   else if(kind==='ccredit'){
     if(!isSuper(u)) return;
@@ -5347,7 +5883,7 @@ document.addEventListener('submit',async e=>{
     if(!isSuper(u)) return;
     const x=flipUser(f.dataset.id);if(!x) return;
     const pwUrl=String(S.site.passwordServerUrl||'').trim();
-    if(!pwUrl) return formError(f,tx('পাসওয়ার্ড সার্ভার এখনো যুক্ত হয়নি। ব্র্যান্ড সেটিংসে সার্ভার URL বসান।','Password server is not connected yet. Add the server URL in Brand settings.'));
+    if(!pwUrl) return formError(f,tx('পাসওয়ার্ড সার্ভার এখনো যুক্ত হয়নি। সিস্টেম সেটিংসে সার্ভার URL বসান।','Password server is not connected yet. Add the server URL in System settings.'));
     const newPassword=String(d.newPassword||'');
     if(newPassword.length<8) return formError(f,tx('নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে','New password must be at least 8 characters'));
     if(!await confirmDialog({icon:'🔑',title:tx('নতুন পাসওয়ার্ড বসাবেন?','Set a new password?'),
@@ -5371,6 +5907,7 @@ document.addEventListener('submit',async e=>{
   }
   else if(kind==='plans'){
     if(!isSuper(u)) return;
+    if(!await reauthDialog(tx('প্ল্যানের নাম, দাম আর সীমা বদলাচ্ছেন।','You are changing plan names, prices and limits.'))) return;
     const ids=Object.keys(S.plans);
     for(const id of ids){
       if(!String(d['p__'+id+'__name']||'').trim())
@@ -5402,12 +5939,14 @@ document.addEventListener('submit',async e=>{
     showPopup({icon:'✓',title:tx('নতুন প্ল্যান যোগ হয়ে গেছে','New plan added'),
       body:tx(`"${name}" প্ল্যানটি যোগ হয়েছে। গ্রাহকের পেজ থেকে এই প্ল্যান দেওয়া যাবে।`,`The "${name}" plan was added. You can assign it from a customer page.`)});
   }
-  else if(kind==='site'){
+  else if(kind==='site'||kind==='system'){
     const st=S.site, has=k=>Object.prototype.hasOwnProperty.call(d,k);
     if(has('name')&&!String(d.name||'').trim()) return formError(f,tx('সাইটের নাম লিখুন','Enter a site name'));
     const pwUrl=has('passwordServerUrl')?String(d.passwordServerUrl||'').trim().replace(/\/+$/,''):null;
     if(pwUrl&&!/^https:\/\/[^\s]+$/i.test(pwUrl))
       return formError(f,tx('পাসওয়ার্ড সার্ভার URL অবশ্যই https:// দিয়ে শুরু হতে হবে','Password server URL must start with https://'));
+    if(pwUrl!==null&&pwUrl!==String(st.passwordServerUrl||'').trim()
+      &&!await reauthDialog(tx('পাসওয়ার্ড সার্ভারের ঠিকানা বদলাচ্ছেন।','You are changing the password server address.'))) return;
     if(has('name')) st.name=d.name.trim();
     if(has('support')) st.support=(d.support||'').trim();
     if(has('primary')&&d.primary) st.primary=d.primary;
@@ -5433,9 +5972,20 @@ document.addEventListener('submit',async e=>{
     if(targetType==='district'&&!d.district)
       return formError(f,tx('জেলা বেছে নিন','Choose a district'));
     const audienceIds=resolveAudience(targetType,targetIds,d.division||'',d.district||'');
+    const ctaUrl=String(d.ctaUrl||'').trim(), ctaLabel=String(d.ctaLabel||'').trim();
+    if(ctaUrl&&!/^(https:\/\/|\/)/.test(ctaUrl))
+      return formError(f,tx('বাটনের লিংক https:// দিয়ে, নয়তো / দিয়ে শুরু হতে হবে','The button link must start with https:// or /'));
+    const scheduledAt=d.scheduledAt?new Date(d.scheduledAt).getTime():0;
     const editing=NOTIF_EDIT?(S.notifications||[]).find(n=>n.id===NOTIF_EDIT):null;
+    if(!editing&&!await confirmDialog({icon:'🔔',
+      title:scheduledAt&&scheduledAt>Date.now()?tx('সময় ঠিক করে রাখবেন?','Schedule this notification?'):tx('নোটিফিকেশন পাঠাবেন?','Send this notification?'),
+      body:tx(`"${title}" ${bnNum(audienceIds.length)} জন গ্রাহকের কাছে যাবে${scheduledAt&&scheduledAt>Date.now()?', '+fmtTime(scheduledAt)+' নাগাদ':''}।`,
+              `"${title}" will go to ${audienceIds.length} customer(s)${scheduledAt&&scheduledAt>Date.now()?', around '+fmtTime(scheduledAt):''}.`),
+      ok:scheduledAt&&scheduledAt>Date.now()?tx('সময় ঠিক করুন','Schedule it'):tx('পাঠান','Send')})) return;
     if(editing){
-      Object.assign(editing,{title,body,targetType,targetIds,
+      Object.assign(editing,{title,body,targetType,targetIds,ctaUrl,ctaLabel,
+        scheduledAt:scheduledAt&&scheduledAt>Date.now()?scheduledAt:0,
+        sentAt:scheduledAt&&scheduledAt>Date.now()?0:(editing.sentAt||Date.now()),
         division:d.division||'',district:d.district||'',audienceIds,updatedAt:Date.now()});
       audit('notification edited: '+title);
       NOTIF_EDIT=null;save();route();
@@ -5443,11 +5993,13 @@ document.addEventListener('submit',async e=>{
         body:tx(`\"${title}\" নোটিফিকেশনটা ${bnNum(audienceIds.length)} জন গ্রাহকের জন্য সেভ করা হয়েছে।`,
                 `"${title}" was saved for ${audienceIds.length} customer(s).`)});
     }else{
-      const n={id:uid(),title,body,targetType,targetIds,
+      const n={id:uid(),title,body,targetType,targetIds,ctaUrl,ctaLabel,
+        scheduledAt:scheduledAt&&scheduledAt>Date.now()?scheduledAt:0,
+        sentAt:scheduledAt&&scheduledAt>Date.now()?0:Date.now(),
         division:d.division||'',district:d.district||'',audienceIds,
         readBy:[],createdBy:u.id,createdAt:Date.now()};
       S.notifications=[...(S.notifications||[]),n];
-      audit('notification sent: '+title+' ('+targetType+', '+audienceIds.length+' customers)');
+      audit((n.scheduledAt?'notification scheduled: ':'notification sent: ')+title+' ('+targetType+', '+audienceIds.length+' customers)');
       save();route();
       showPopup({icon:'🔔',title:tx('নোটিফিকেশন পাঠিয়ে দেওয়া হয়েছে','Notification sent'),
         body:tx(`\"${title}\" নোটিফিকেশনটি ${bnNum(audienceIds.length)} জন গ্রাহকের কাছে পাঠানো হয়েছে।`,
@@ -5493,6 +6045,7 @@ document.addEventListener('submit',async e=>{
     if(!isSuper(u)) return;
     const r=(S.reports||[]).find(x=>x.id===f.dataset.id);if(!r) return;
     r.status=REPORT_STATUS[d.status]?d.status:r.status;
+    if(['low','normal','high'].includes(d.priority)) r.priority=d.priority;
     const replyTxt=String(d.reply||'').trim();
     if(replyTxt&&replyTxt!==r.reply){r.thread=[...(r.thread||[]),{from:'admin',text:replyTxt,at:Date.now()}];}
     r.reply=replyTxt;
@@ -5579,7 +6132,12 @@ document.addEventListener('submit',async e=>{
     for(const m of payMethods()){
       if(!String(d['m__'+m.id+'__name']||'').trim())
         return formError(f,tx('প্রতিটা মাধ্যমের একটা নাম দিন','Give every method a name'));
+      const on=!!f.querySelector(`[name="m__${m.id}__enabled"]`)?.checked;
+      if(on&&(!String(d['m__'+m.id+'__account']||'').trim()||!String(d['m__'+m.id+'__accountName']||'').trim()))
+        return formError(f,tx('"'+String(d['m__'+m.id+'__name']).trim()+'" চালু করতে নম্বর আর অ্যাকাউন্টের নাম দুটোই লাগবে। শুধু QR যথেষ্ট নয়।',
+          'To switch on "'+String(d['m__'+m.id+'__name']).trim()+'" you need both the number and the account name. A QR code alone is not enough.'));
     }
+    if(!await reauthDialog(tx('পেমেন্টের মাধ্যম বদলাচ্ছেন, গ্রাহকরা এই নম্বরেই টাকা পাঠাবেন।','You are changing payment methods. Customers will send money to these numbers.'))) return;
     payMethods().forEach(m=>{
       m.name=String(d['m__'+m.id+'__name']).trim();
       m.type=d['m__'+m.id+'__type']||m.type||'other';
@@ -5596,6 +6154,9 @@ document.addEventListener('submit',async e=>{
     if(!isSuper(u)) return;
     const name=String(d.name||'').trim();
     if(!name) return formError(f,tx('মাধ্যমের নাম লিখুন','Write a name for the method'));
+    if(f.querySelector('[name=enabled]')?.checked&&(!String(d.account||'').trim()||!String(d.accountName||'').trim()))
+      return formError(f,tx('চালু রাখতে নম্বর আর অ্যাকাউন্টের নাম দুটোই লাগবে।','To keep it on, add both the number and the account name.'));
+    if(!await reauthDialog(tx('নতুন পেমেন্ট মাধ্যম যোগ করছেন।','You are adding a payment method.'))) return;
     S.paymentMethods=[...payMethods(),{id:'pm'+uid(),name,type:d.type||'other',
       account:String(d.account||'').trim(),accountName:String(d.accountName||'').trim(),
       instructions:String(d.instructions||'').trim(),enabled:!!f.querySelector('[name=enabled]')?.checked,qrMediaId:''}];
@@ -5610,7 +6171,7 @@ document.addEventListener('submit',async e=>{
     if(!String(d.title||'').trim()) return formError(f,tx('শিরোনাম লিখুন','Enter a title'));
     if(!qs.length||qs.some(q=>!q.text)) return formError(f,tx('প্রতিটা প্রশ্নে কিছু লিখুন, নয়তো প্রশ্নটা মুছে ফেলুন','Write something for each question, or remove it'));
     if(qs.some(q=>CHOICE.includes(q.type)&&!q.options.length)) return formError(f,tx('পছন্দের প্রশ্নে অপশনগুলো লিখে দিন','Choice questions need some options'));
-    const data={title:d.title.trim(),desc:(d.desc||'').trim(),titleEn:(d.titleEn||'').trim(),descEn:(d.descEn||'').trim(),categoryEn:(d.categoryEn||'').trim(),icon:(d.icon||'📝').trim()||'📝',category:d.category||'other',published:!!f.published.checked,questions:qs};
+    const data={updatedAt:Date.now(),title:d.title.trim(),desc:(d.desc||'').trim(),titleEn:(d.titleEn||'').trim(),descEn:(d.descEn||'').trim(),categoryEn:(d.categoryEn||'').trim(),icon:(d.icon||'📝').trim()||'📝',category:d.category||'other',published:!!f.published.checked,questions:qs};
     const id=f.dataset.id;
     if(id==='new'){S.templates.push({id:'tpl'+uid(),...data});audit('template created: '+data.title);}
     else{const t=S.templates.find(x=>x.id===id);if(t) Object.assign(t,data);audit('template updated: '+data.title);}
@@ -5633,6 +6194,8 @@ function routeSuper(b,c,d){
   if(b==='customers') return customersView();
   if(b==='customer'&&c) return customerDetail(c);
   if(b==='approvals') return approvalsView();
+  if(b==='finance') return financeView();
+  if(b==='system') return systemView();
   if(b==='payments') return paymentsAdmin();
   if(b==='payment-methods') return paymentMethodsAdmin();
   if(b==='faq') return faqAdmin();
@@ -5679,6 +6242,7 @@ function configNeededView(){
   </div>`);
 }
 function route(){
+  hideToast();
   if(!FB.configOk) return configNeededView();
   const parts=appPath().split('/').filter(Boolean)
     .map(p=>{try{return decodeURIComponent(p);}catch(e){return p;}});
@@ -5792,7 +6356,7 @@ function route(){
           if(doc&&doc.exists){
             FB.noProfile=false;const profile=Object.assign({id:doc.id},doc.data());
             S.users=[profile];S.session=user.uid;
-            profile.lastLoginAt=Date.now();
+            profile.lastLoginAt=Date.now();profile.emailVerified=!!user.emailVerified;
             profileUnsub=FB.db.collection('users').doc(user.uid).onSnapshot(async snap=>{
               if(!snap.exists) return;
               const fresh=Object.assign({id:snap.id},snap.data());
@@ -5825,8 +6389,8 @@ function route(){
         }else{
           S.session=null;
           if(!firstAuth){
-            const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,st2=S.seedTemplatesV2,st3=S.seedTemplatesV3,pm=S.paymentMethods,fq=S.faqs,ptx=S.pageTexts;
-            S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;S.seedTemplatesV3=st3;S.paymentMethods=pm;S.faqs=fq;S.pageTexts=ptx;
+            const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,sp3=S.seedPlansV3,st2=S.seedTemplatesV2,st3=S.seedTemplatesV3,pm=S.paymentMethods,fq=S.faqs,ptx=S.pageTexts;
+            S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedPlansV3=sp3;S.seedTemplatesV2=st2;S.seedTemplatesV3=st3;S.paymentMethods=pm;S.faqs=fq;S.pageTexts=ptx;
             snapshotSynced();
           }
         }

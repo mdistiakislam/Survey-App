@@ -2656,7 +2656,6 @@ function loginView(){
       <div class="field"><label class="lbl" for="lp">${tx('পাসওয়ার্ড','Password')}</label><input id="lp" name="pass" type="password" autocomplete="current-password" required></div>
       <p class="err" data-err></p>
       <button class="btn primary" style="width:100%">${tx('লগইন করুন','Log in')}</button>
-      <button type="button" class="btn google-btn" data-act="google">Google ${tx('দিয়ে লগইন','sign-in')}</button>
       <p class="muted small" style="margin:0;text-align:center"><a href="/forgot">${tx('পাসওয়ার্ড ভুলে গেছেন?','Forgot password?')}</a></p>
     </form>
     <p class="muted small" style="margin:0">${tx('অ্যাকাউন্ট নেই?','No account?')} <a href="/register">${tx('নিবন্ধন করুন','Register')}</a></p>
@@ -2718,7 +2717,7 @@ function registerView(){
       <label class="chk"><input type="checkbox" name="agree" required> <span>${tx('আমি শর্তাবলী আর গোপনীয়তা নীতি পড়েছি, রাজি আছি।','I have read and agree to the Terms and Privacy Policy.')}</span></label>
       <p class="err" data-err></p>
       <button class="btn primary" style="width:100%">${tx('নিবন্ধন জমা দিন','Submit registration')}</button>
-      ${gu?'':`<button type="button" class="btn google-btn" data-act="google">Google ${tx('দিয়ে নিবন্ধন','sign-up')}</button>`}
+      ${gu?'':``}
     </form>
     <p class="muted small" style="margin:0">${tx('আগে থেকে অ্যাকাউন্ট আছে?','Already registered?')} <a href="/login">${tx('লগইন','Log in')}</a></p>
   </div>`);

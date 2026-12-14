@@ -125,7 +125,13 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--mu
 .pub-nav{display:flex;gap:14px;margin-left:14px;font-size:13.5px}
 .pub-nav a{text-decoration:none;color:var(--mut)}
 .pub-main{min-height:calc(100vh - 140px)}
-.pub-foot{border-top:1px solid var(--line);padding:16px 0;color:var(--mut);font-size:12.5px}
+.pub-foot{border-top:1px solid var(--line);padding:28px 0 18px;color:var(--mut);font-size:13px;background:var(--card);margin-top:10px}
+.foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:20px}
+@media(max-width:640px){.foot-grid{grid-template-columns:1fr 1fr}}
+.foot-grid h4{margin:0 0 8px;color:var(--tx);font-size:14px}
+.foot-grid a{display:block;margin:0 0 6px;color:var(--mut)}
+.foot-bottom{border-top:1px solid var(--line);margin-top:18px;padding-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.foot-credit{font-weight:700;color:var(--p)}
 .pub-foot a{margin-left:12px}
 .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center;padding:52px 18px 28px}
 .hero-h{font-size:clamp(28px,4vw,44px);margin:12px 0;background:linear-gradient(135deg,var(--p),var(--a));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.2}
@@ -136,11 +142,15 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--mu
 .mock .opt.on{border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
 .sec-s{padding:26px 18px}
 .sec-s h2{font-size:22px;margin-bottom:12px}
-.feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:8px}
+.feat{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:640px){.feat{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1024px){.feat{grid-template-columns:repeat(4,1fr)}}
 .feat .card{padding:10px}
 .feat h3{font-size:14.5px;margin:0}
 .feat .ico svg{width:20px;height:20px}
-.compact-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.compact-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:640px){.compact-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1024px){.compact-grid{grid-template-columns:repeat(4,1fr)}}
 .compact-grid .card{padding:10px}
 .faq details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
 .faq summary{cursor:pointer;font-weight:600}
@@ -1051,6 +1061,7 @@ up:'<path d="m18 15-6-6-6 6"/>',
 down:'<path d="m6 9 6 6 6-6"/>',
 database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>',
 flag:'<path d="M4 22V4c4-2 8 2 12 0v10c-4 2-8-2-12 0"/><path d="M4 22h16"/>',
+link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
 building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>'
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
@@ -1151,9 +1162,16 @@ function pubShell(body){
           :`<a class="btn sm" href="/login">${tx('লগইন','Log in')}</a><a class="btn sm primary" href="/register">${tx('নিবন্ধন','Register')}</a>`}
     </div></header>
     <main class="pub-main">${body}</main>
-    <footer class="pub-foot"><div class="wrap row"><span>© ${new Date().getFullYear()} ${esc(S.site.name)}</span><div class="grow"></div>
-      ${S.site.support?`<span>${esc(S.site.support)}</span>`:''}
-      <a href="/privacy">${tx('গোপনীয়তা নীতি','Privacy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a></div></footer>`);
+    <footer class="pub-foot"><div class="wrap">
+      <div class="foot-grid">
+        <div><a class="brand" href="/"><span class="logo">${logoHTML()}</span><span>${esc(S.site.name)}</span></a>
+          <p style="margin:10px 0 0;max-width:320px">${tx('বাংলায় সহজে সার্ভে তৈরি করুন, লিংক বা QR শেয়ার করুন, লাইভ ফলাফল দেখুন।','Create surveys easily in Bangla, share by link or QR, and see live results.')}</p></div>
+        <div><h4>${tx('লিংক','Links')}</h4><a href="/templates">${tx('টেমপ্লেট','Templates')}</a><a href="/register">${tx('নিবন্ধন','Register')}</a><a href="/login">${tx('লগইন','Log in')}</a></div>
+        <div><h4>${tx('সহায়তা','Support')}</h4><a href="/privacy">${tx('গোপনীয়তা নীতি','Privacy policy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a>${S.site.support?`<span>${esc(S.site.support)}</span>`:''}</div>
+      </div>
+      <div class="foot-bottom"><span>© ${new Date().getFullYear()} ${esc(S.site.name)} · ${tx('সর্বস্বত্ব সংরক্ষিত','All rights reserved')}</span><div class="grow"></div>
+      <span>${tx('তৈরি করেছেন','Developed by')} <span class="foot-credit">Md Istiak Islam</span></span></div>
+    </div></footer>`);
 }
 function statusScreen(u){
   const pend=u.status==='pending';
@@ -3297,18 +3315,18 @@ function configNeededView(){
 }
 function route(){
   if(!FB.configOk) return configNeededView();
-  if(!FB.booted) return loadingView();
-  window.scrollTo(0,0);
   const parts=appPath().split('/').filter(Boolean)
     .map(p=>{try{return decodeURIComponent(p);}catch(e){return p;}});
   const [a,b,c,d]=parts;
+  window.scrollTo(0,0);
   if((a==='admin'||a==='app')&&b==='setting')
     history.replaceState({},'',urlFor('/'+a+'/settings'+(c?'/'+encodeURIComponent(c):'')));
   if(a==='s') return publicSurvey(b);
   if(a==='thanks') return thanksView(b);
   if(a==='privacy'||a==='terms') return legalView(a);
   if(a==='templates') return publicTemplates();
-  if(!FB.setupDone) return setupView();
+  if(!FB.booted&&(a==='admin'||a==='app')) return loadingView();
+  if(FB.booted&&!FB.setupDone) return setupView();
   const u=me();
   if(a==='login'||a==='forgot'){
     if(u) return go(isSuper(u)?'/admin':'/app',true);

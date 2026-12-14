@@ -147,10 +147,13 @@ repo তে `CNAME` নামে একটি ফাইল আগে থেক�
 
 1. GitHub repo এর **Settings > Pages** পেজে যান।
 2. **Custom domain** ঘরে ডোমেইনটি লিখুন: `xn--e6bfxy1c8a.xn--45bl4db.xn--54b7fta0cc` (এটাই সার্ভে.পাতা.বাংলা এর আসল punycode রূপ) এবং **Save** দিন।
-3. এবার ডোমেইন যেখান থেকে কেনা (domain provider), সেখানকার DNS সেটিংসে একটি CNAME record যোগ করুন:
-   - **Type:** CNAME
-   - **Name / Host:** `xn--e6bfxy1c8a`
-   - **Value / Target:** `mdistiakislam.github.io`
+3. এই ডোমেইনটি নিজেই মূল ডোমেইন (apex), তাই CNAME নয়, GitHub Pages এর A record লাগবে। ডোমেইন যেখান থেকে কেনা (Ready.BD), সেখানকার DNS সেটিংসে:
+   - আগের A record (103.174.51.100) মুছে বা বদলে ফেলুন
+   - **Type:** A, **Name:** `@`, **Content:** `185.199.108.153`
+   - **Type:** A, **Name:** `@`, **Content:** `185.199.109.153`
+   - **Type:** A, **Name:** `@`, **Content:** `185.199.110.153`
+   - **Type:** A, **Name:** `@`, **Content:** `185.199.111.153`
+   - **Type:** CNAME, **Name:** `www`, **Content:** `mdistiakislam.github.io`
 4. DNS চালু হতে কিছু মিনিট থেকে কয়েক ঘণ্টা লাগতে পারে। GitHub এর Pages সেটিংসে DNS check সফল হলে বুঝবেন ডোমেইন ঠিকমতো যুক্ত হয়েছে।
 5. DNS ঠিক হলে একই পেজে **Enforce HTTPS** অপশনটি চালু করুন। এতে সাইট সবসময় নিরাপদ https ঠিকানায় খুলবে। অপশনটি ধূসর থাকলে কিছুক্ষণ অপেক্ষা করে আবার দেখুন, সার্টিফিকেট তৈরি হতে সময় লাগে।
 6. ডোমেইন চালু হলে নিশ্চিত করুন ধাপ ৬ অনুযায়ী punycode ডোমেইনটি Firebase এর Authorized domains এ যোগ করা আছে।
@@ -206,7 +209,7 @@ App Check চালু করলে শুধু আপনার আসল ও�
 - **`permission-denied` বা "Missing or insufficient permissions":** ধাপ ৫ অনুযায়ী সর্বশেষ `firestore.rules` প্রকাশ করা হয়েছে কিনা দেখুন। config এর `projectId` আর যে প্রজেক্টে rules প্রকাশ করেছেন, দুটি একই প্রজেক্ট কিনা মিলিয়ে নিন।
 - **সাইট খুলছে কিন্তু লগইন বা ডাটা আসছে না:** `firebase-config.js` এ আসল config বসানো হয়েছে কিনা দেখুন, placeholder রয়ে গেলে অ্যাপ Firebase এ যুক্ত হতে পারবে না। config বদলে থাকলে নতুন কোড main branch এ push হয়েছে কিনা এবং GitHub Pages আপডেট হয়েছে কিনা দেখুন।
 - **Google লগইন পপআপ আসছে না বা বন্ধ হয়ে যাচ্ছে:** ধাপ ২ অনুযায়ী Google provider চালু আছে কিনা এবং support email দেওয়া আছে কিনা দেখুন।
-- **ডোমেইন কাজ করছে না:** GitHub repo এর Settings > Pages এ DNS check সফল হয়েছে কিনা দেখুন। DNS record এর Host হবে `xn--e6bfxy1c8a` আর Value হবে `mdistiakislam.github.io`, হুবহু মিলিয়ে নিন, তারপর কিছুক্ষণ অপেক্ষা করুন। Enforce HTTPS চালু আছে কিনা তাও দেখুন।
+- **ডোমেইন কাজ করছে না:** GitHub repo এর Settings > Pages এ DNS check সফল হয়েছে কিনা দেখুন। মূল ডোমেইনে চারটি A record (185.199.108.153 থেকে 185.199.111.153) আর www তে CNAME `mdistiakislam.github.io` আছে কিনা হুবহু মিলিয়ে নিন, তারপর কিছুক্ষণ অপেক্ষা করুন। Enforce HTTPS চালু আছে কিনা তাও দেখুন।
 - **সেটআপ ফর্ম আসছে না:** সেটআপ আগেই শেষ হয়ে গেছে, Master অ্যাকাউন্ট দিয়ে লগইন করুন।
 
 ## নিরাপত্তার শেষ কথা

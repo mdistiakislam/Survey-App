@@ -181,11 +181,11 @@ a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .pub-nav{display:flex;gap:4px;margin:0 8px 0 0;font-size:13.5px;white-space:nowrap;align-items:center}
 .pub-nav a,.pub-nav .nav-dd-btn{text-decoration:none;color:var(--tx);font-weight:500;padding:7px 9px;border-radius:8px;display:inline-flex;align-items:center;gap:4px;background:none;border:0;font:inherit;cursor:pointer}
 .pub-nav a:hover,.pub-nav .nav-dd-btn:hover{color:var(--p);background:color-mix(in srgb,var(--p) 12%,var(--card));font-weight:600}
-.pub-nav .nav-dd-btn .ic{width:14px;height:14px;transition:transform .18s}
+.pub-nav .nav-dd-btn .ic{width:20px;height:20px;transition:transform .18s;pointer-events:none}.nav-dd-btn{min-height:44px}
 .nav-dd{position:relative}
 .nav-dd-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -18px rgba(16,20,40,.35);padding:6px;display:none;flex-direction:column;z-index:40}
 .nav-dd-menu a{display:flex;padding:9px 11px;border-radius:8px;color:var(--tx)}
-.nav-dd:hover .nav-dd-menu,.nav-dd:focus-within .nav-dd-menu,.nav-dd.open .nav-dd-menu{display:flex}
+@media(hover:hover) and (min-width:901px){.nav-dd:hover .nav-dd-menu,.nav-dd:focus-within .nav-dd-menu{display:flex}}.nav-dd.open .nav-dd-menu{display:flex}
 .nav-dd.open .nav-dd-btn .ic{transform:rotate(180deg)}
 .pub-menu-btn{display:none}
 .wa-float{position:fixed;right:16px;bottom:16px;z-index:45;display:inline-flex;align-items:center;gap:8px;background:#0E7A40;color:#fff;text-decoration:none;font-weight:700;font-size:13.5px;padding:11px 16px;border-radius:99px;box-shadow:0 14px 30px -12px rgba(18,140,75,.65)}

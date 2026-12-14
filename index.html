@@ -300,15 +300,15 @@ details.acc textarea{min-height:0}
 @media(min-width:1024px){.pay-grid{grid-template-columns:repeat(4,1fr)}}
 .pay-card{padding:12px;min-width:0}
 .pay-card h4{margin:0;font-size:15px}
-.pay-qr-btn{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
-.pay-qr{width:100%;height:auto;max-height:340px;object-fit:contain;display:block;border-radius:10px;border:1px solid var(--line);background:#fff}
+.pay-qr-btn{display:flex;justify-content:center;width:100%;padding:8px;border:0;background:#fff;border-radius:10px;cursor:zoom-in;box-sizing:border-box}
+.pay-qr{width:auto;max-width:100%;height:auto;max-height:none;object-fit:contain;object-position:center;display:block;margin:0 auto;border-radius:6px;background:#fff}
 .pay-verify{max-width:560px;margin:0 auto}
 .pay-alert{border-radius:12px;padding:12px 14px;text-align:center;font-size:14px;line-height:1.55}
 .pay-alert.wait{background:#FEF3C7;color:#92400E}
 .pay-alert.ok{background:#D1FAE5;color:#065F46}
 .pay-alert.bad{background:#FEE2E2;color:#991B1B}
 .pay-alert .small{display:block;margin-top:4px;opacity:1}
-.pay-lightbox img{width:auto;max-width:92vw;max-height:84vh;object-fit:contain;display:block;margin:0 auto;border-radius:10px;background:#fff}
+.pay-lightbox{width:auto!important;max-width:calc(100vw - 24px)!important;padding:14px!important;box-sizing:border-box}.pay-lightbox img{width:auto;height:auto;max-width:calc(100vw - 64px);max-height:calc(100dvh - 150px);object-fit:contain;object-position:center;display:block;margin:0 auto;border-radius:8px;background:#fff}
 .cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 18px 30px;background:linear-gradient(135deg,rgba(90,47,242,.18),rgba(214,58,22,.16));border:1px solid color-mix(in srgb,var(--p) 40%,var(--card))}
 .auth{max-width:420px;margin:36px auto}
 .center{text-align:center;align-items:center}
@@ -1456,7 +1456,7 @@ function paymentCheckHTML(r){
     <span class="small">${tx('লগইন করলেই নিজের পেমেন্টের অবস্থা চেক করতে পারবেন। অ্যাকাউন্ট না থাকলে নিবন্ধন করুন।','Log in to check your own payment status. No account yet? Please register.')}</span></div>`;
   if(r.kind==='invalid') return `<div class="pay-alert wait" role="alert">${tx('আপনার নাম আর ট্রানজেকশন আইডি, দুটোই লিখুন।','Please write both your name and the transaction ID.')}</div>`;
   if(r.kind==='notfound') return `<div class="pay-alert wait" role="alert"><b>${wait}</b>
-    <span class="small">${tx('ট্রানজেকশন আইডিটা ঠিক লিখেছেন কিনা দেখে নিন। এখনো জমা না দিয়ে থাকলে এই সেকশনের ফর্মে নাম আর আইডিটা পাঠিয়ে দিন।','Please check the transaction ID is written correctly. If you have not sent it yet, send your name and the ID using the form in this section.')}</span></div>`;
+    <span class="small">${tx('ট্রানজেকশন আইডিটা ঠিক লিখেছেন কিনা দেখে নিন। এখনো জমা না দিয়ে থাকলে ওপরের ফর্মে নাম আর আইডিটা পাঠিয়ে দিন।','Please check the transaction ID is written correctly. If you have not sent it yet, send your name and the ID using the form above.')}</span></div>`;
   const x=r.payment||{};
   if(r.kind==='pending') return `<div class="pay-alert wait" role="alert"><b>${wait}</b>
     <span class="small">${esc(payPlanLabel(x))} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(x.trxId||'')} · ${tx('যাচাই শেষ হলেই এখানে দেখতে পারবেন।','The result will show here once the check is done.')}</span></div>`;
@@ -1577,6 +1577,7 @@ const PAGE_META={
   features:['ফিচার · মতামত','Features · Motamot','বাংলা-English সার্ভে, একটার পর একটা প্রশ্ন, QR শেয়ার, চার্ট আর সহজ সারাংশসহ রিপোর্ট।','Bangla and English surveys, one question at a time, QR sharing, reports with charts and a plain summary.'],
   templates:['রেডি টেমপ্লেট · মতামত','Ready templates · Motamot','গ্রাহক মতামত, শিক্ষার্থী, কোর্স, দোকান, হাসপাতাল, অনুষ্ঠান, নানা কাজের তৈরি টেমপ্লেট।','Ready templates for customer feedback, students, courses, shops, clinics, events and more.'],
   pricing:['দাম · মতামত','Pricing · Motamot','ফ্রি দিয়ে শুরু করুন। Free, Basic, Pro প্ল্যানের দাম আর সীমা পরিষ্কার করে দেওয়া আছে।','Start free. Free, Basic and Pro plan prices and limits, spelled out clearly.'],
+  'payment-verify':['পেমেন্ট যাচাই · মতামত','Payment verification · Motamot','পুরো নাম আর ট্রানজেকশন আইডি দিয়ে পেমেন্ট যাচাই করুন, অবস্থাও দেখুন।','Verify your payment with your full name and transaction ID, and see the status.'],
   payment:['পেমেন্ট · মতামত','Payment · Motamot','বিকাশ, নগদ, রকেট, ব্যাংক বা QR-এ পেমেন্ট করে নাম আর ট্রানজেকশন আইডি দিয়ে যাচাই করুন।','Pay by bKash, Nagad, Rocket, bank or QR, then verify with your name and transaction ID.'],
   privacy:['গোপনীয়তা নীতি · মতামত','Privacy policy · Motamot','আপনার তথ্য কীভাবে থাকে, কে দেখতে পায়, আর মুছতে চাইলে কী হয়।','How your information is kept, who can see it, and what happens when you delete it.'],
   terms:['শর্তাবলী · মতামত','Terms of use · Motamot','মতামত ব্যবহারের সহজ নিয়ম, প্ল্যান, ফেরত আর বাতিল নীতিসহ।','The simple rules for using Motamot, including plans, refunds and cancellation.'],
@@ -2273,7 +2274,7 @@ function pubShell(body){
         ${dd(tx('আমাদের সম্পর্কে','About'),[['/about',tx('আমাদের সম্পর্কে','About us')],['/terms',tx('শর্তাবলী','Terms')],['/privacy',tx('গোপনীয়তা নীতি','Privacy policy')]])}
         <a href="/features">${tx('ফিচার','Features')}</a>
         <a href="/templates">${tx('টেমপ্লেট','Templates')}</a>
-        ${dd(tx('দাম','Pricing'),[['/pricing',tx('দাম ও প্ল্যান','Pricing and plans')],['/payment',tx('পেমেন্ট','Payment')],['/payment#verify',tx('পেমেন্ট যাচাই','Payment verification')]])}
+        ${dd(tx('দাম','Pricing'),[['/pricing',tx('দাম ও প্ল্যান','Pricing and plans')],['/payment',tx('পেমেন্ট','Payment')],['/payment-verify',tx('পেমেন্ট যাচাই','Payment verification')]])}
       </nav>
       <button class="ghost" data-act="lang" aria-label="language">${UL==='bn'?'EN':'বাং'}</button>
       <button class="ghost" data-act="theme" aria-label="${tx('থিম','Theme')}">${ic(isDark()?'sun':'moon')}</button>
@@ -2287,7 +2288,7 @@ function pubShell(body){
         <div class="foot-main"><a class="foot-brand" href="/" aria-label="মতামত">${footBrandHTML()}</a>
           <p class="foot-intro">${pt('footer.intro')}</p></div>
         <div class="foot-col"><h4>${tx('প্রয়োজনীয় লিঙ্ক','Quick Access Links')}</h4><div class="foot-links"><a href="/features">${tx('ফিচার','Features')}</a><a href="/pricing">${tx('দাম','Pricing')}</a><a href="/templates">${tx('টেমপ্লেট','Templates')}</a><a href="/register">${tx('নিবন্ধন','Register')}</a><a href="/login">${tx('লগইন','Log in')}</a><a href="/payment">${tx('পেমেন্ট','Payment')}</a></div></div>
-        <div class="foot-col"><h4>${tx('সহায়তা','Support')}</h4><a href="/about">${tx('আমাদের সম্পর্কে','About us')}</a><a href="/privacy">${tx('গোপনীয়তা নীতি','Privacy policy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a><a href="/payment#verify">${tx('পেমেন্ট যাচাই','Payment verification')}</a>${wa?`<a href="${esc(wa)}" target="_blank" rel="noopener">${tx('WhatsApp-এ সাহায্য নিন','Get help on WhatsApp')}</a>`:''}${S.site.support?`<span>${esc(S.site.support)}</span>`:''}</div>
+        <div class="foot-col"><h4>${tx('সহায়তা','Support')}</h4><a href="/about">${tx('আমাদের সম্পর্কে','About us')}</a><a href="/privacy">${tx('গোপনীয়তা নীতি','Privacy policy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a><a href="/payment-verify">${tx('পেমেন্ট যাচাই','Payment verification')}</a>${wa?`<a href="${esc(wa)}" target="_blank" rel="noopener">${tx('WhatsApp-এ সাহায্য নিন','Get help on WhatsApp')}</a>`:''}${S.site.support?`<span>${esc(S.site.support)}</span>`:''}</div>
       </div>
       <div class="foot-bottom"><span>© ${new Date().getFullYear()} ${esc(S.site.name)} · ${pt('footer.rights')}</span>
       <span>${pt('footer.credit')} <span class="foot-credit">Md Istiak Islam</span></span></div>
@@ -2302,7 +2303,7 @@ function paymentStatusHTML(u){
       <b>${tx('পেমেন্ট যাচাই চলছে','Your payment is being checked')}</b>
       <span class="small muted">${esc(payPlanLabel(last)||p.name)} · ৳${N(last.amount)} · ${esc(last.methodName||'')} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(last.trxId)} · ${fmtTime(last.createdAt)}</span>
       <span class="small">${tx('যাচাই শেষ হলেই ড্যাশবোর্ড খুলে যাবে।','Your dashboard opens as soon as the check is done.')}</span>
-      <div class="row"><a class="btn sm" href="/payment">${tx('পেমেন্টের অবস্থা দেখুন','See payment status')}</a></div></div>`;
+      <div class="row"><a class="btn sm" href="/payment-verify">${tx('পেমেন্টের অবস্থা দেখুন','See payment status')}</a></div></div>`;
   if(last&&last.status==='approved')
     return `<div class="card stack" style="text-align:left;width:100%">
       <b>✓ ${tx('পেমেন্ট যাচাই হয়েছে','Payment verified')}</b>
@@ -2313,7 +2314,7 @@ function paymentStatusHTML(u){
     <b>${rej?tx('আগের পেমেন্টটা গ্রহণ করা হয়নি','Your last payment was not accepted'):tx('পেমেন্ট বাকি আছে','Payment still needed')}</b>
     ${rej&&last.rejectReason?`<span class="small"><b>${tx('কারণ:','Reason:')}</b> ${esc(last.rejectReason)}</span>`:''}
     <span class="small muted">${esc(p.name)} · ৳${N(p.price)}${tx('/মাস','/month')}</span>
-    <div class="row"><a class="btn primary" href="/payment">${rej?tx('আবার পেমেন্টের তথ্য দিন','Send payment details again'):tx('পেমেন্ট করুন','Pay now')}</a></div></div>`;
+    <div class="row"><a class="btn primary" href="/payment-verify">${rej?tx('আবার পেমেন্টের তথ্য দিন','Send payment details again'):tx('পেমেন্ট করুন','Pay now')}</a></div></div>`;
 }
 function payMethodCard(m,i){
   const qr=m.qrMediaId?mediaImg(m.qrMediaId,'pay-qr'):'';
@@ -2328,6 +2329,17 @@ function payMethodCard(m,i){
     ${m.instructions?`<p class="muted small" style="margin:0;white-space:pre-line">${esc(m.instructions)}</p>`:''}
   </div>`;
 }
+function paymentOwnerCard(){
+  return `<div class="card stack" style="text-align:center">
+        <b style="font-size:18px">${tx('আপনি এই প্ল্যাটফর্মের মালিক','You are the platform owner')}</b>
+        <p class="muted" style="margin:0">${tx('Super Admin হিসেবে আপনার নিজের কোনো প্ল্যান বা পেমেন্ট নেই। গ্রাহকদের পেমেন্ট যাচাই আর পেমেন্টের মাধ্যম Admin প্যানেল থেকে সামলান।','As Super Admin you have no plan or payment of your own. Manage customer payment verification and payment methods from the Admin panel.')}</p>
+        <div class="row" style="justify-content:center">
+          <a class="btn primary" href="/admin/payments">${tx('পেমেন্ট যাচাই','Payment verification')}</a>
+          <a class="btn" href="/admin/payment-methods">${tx('পেমেন্টের মাধ্যম','Payment methods')}</a>
+          <a class="btn" href="/admin">${tx('Admin ড্যাশবোর্ড','Admin dashboard')}</a>
+        </div>
+      </div>`;
+}
 function paymentView(){
   const u=me();
   if(u&&isSuper(u)){
@@ -2336,87 +2348,76 @@ function paymentView(){
         <span class="chip-s">${pt('payment.chip')}</span>
         <h2 style="font-size:26px;margin:10px 0 8px">${pt('payment.heading')}</h2>
       </div>
-      <div class="card stack" style="text-align:center">
-        <b style="font-size:18px">${tx('আপনি এই প্ল্যাটফর্মের মালিক','You are the platform owner')}</b>
-        <p class="muted" style="margin:0">${tx('Super Admin হিসেবে আপনার নিজের কোনো প্ল্যান বা পেমেন্ট নেই। গ্রাহকদের পেমেন্ট যাচাই আর পেমেন্টের মাধ্যম Admin প্যানেল থেকে সামলান।','As Super Admin you have no plan or payment of your own. Manage customer payment verification and payment methods from the Admin panel.')}</p>
-        <div class="row" style="justify-content:center">
-          <a class="btn primary" href="/admin/payments">${tx('পেমেন্ট যাচাই','Payment verification')}</a>
-          <a class="btn" href="/admin/payment-methods">${tx('পেমেন্টের মাধ্যম','Payment methods')}</a>
-          <a class="btn" href="/admin">${tx('Admin ড্যাশবোর্ড','Admin dashboard')}</a>
-        </div>
-      </div>
+      ${paymentOwnerCard()}
     </div>`);
     return;
   }
   const wanted=new URLSearchParams(location.search).get('plan')||'';
-  const chosen=(S.plans&&S.plans[wanted])?wanted:((u&&S.plans[u.plan])?u.plan:defaultPlanId());
-  const cp=Object.assign({id:chosen},S.plans[chosen]);
+  const chosenPlan=(S.plans&&S.plans[wanted]&&S.plans[wanted].price>0)?Object.assign({id:wanted},S.plans[wanted]):null;
   const methods=enabledPayMethods();
-  const last=u?latestPayment(u):null;
-  const paidPlans=planList().filter(pl=>pl.price>0);
   pubShell(`<div class="wrap" style="padding-top:26px;max-width:1120px">
     <div style="text-align:center;max-width:640px;margin:0 auto 22px">
       <span class="chip-s">${pt('payment.chip')}</span>
       <h2 style="font-size:26px;margin:10px 0 8px">${pt('payment.heading')}</h2>
-      <p class="muted" style="margin:0">${pt('payment.intro')}</p>
+      <p class="muted" style="margin:0">${tx('নিচের যেকোনো একভাবে পেমেন্ট করুন। পেমেন্ট হয়ে গেলে যাচাইয়ের জন্য আপনার পুরো নাম আর ট্রানজেকশন আইডিটা পাঠিয়ে দিন।','Pay in any one of the ways below. Once paid, send your full name and transaction ID for verification.')}</p>
+      <p class="small" style="margin:10px 0 0"><b>${tx('সাধারণত ২৪ ঘণ্টার মধ্যে যাচাই হয়ে যাবে, আমাদের টিম থেকে নিশ্চিত করে জানানো হবে।','Verification usually happens within 24 hours, and our team will confirm it to you.')}</b></p>
     </div>
-    <div class="card stack" style="margin-bottom:14px;text-align:center">
-      <span class="muted small">${tx('আপনার প্ল্যান','Your plan')}</span>
-      <b style="font-size:19px">${esc(cp.name)} · ${cp.price>0?'৳'+N(cp.price)+tx('/মাস','/month'):tx('ফ্রি','Free')}</b>
-      ${u?`<span class="muted small">${esc(u.name)} · ${esc(u.email)}</span>`:''}
-    </div>
-    ${last?`<div class="card stack" style="margin-bottom:14px">
-      <div class="row"><b class="grow">${tx('আপনার সর্বশেষ পেমেন্ট','Your latest payment')}</b>
-        <span class="pill ${PAY_STATUS[last.status].c}">${tx(PAY_STATUS[last.status].bn,PAY_STATUS[last.status].en)}</span></div>
-      <span class="small muted">${esc(payPlanLabel(last))} · ৳${N(last.amount)} · ${esc(last.methodName||'')} · ${tx('ট্রানজেকশন আইডি','Transaction ID')}: ${esc(last.trxId)} · ${fmtTime(last.createdAt)}</span>
-      ${last.status==='rejected'&&last.rejectReason?`<span class="small"><b>${tx('কারণ:','Reason:')}</b> ${esc(last.rejectReason)}</span>`:''}
-      ${last.status==='approved'?`<span class="small">${tx('পেমেন্ট যাচাই হয়েছে। এই প্ল্যানটা এখন আপনার অ্যাকাউন্টে চালু আছে।','Payment verified. This plan is now live on your account.')}</span>
-        <div class="row"><a class="btn primary" href="/app">${tx('ড্যাশবোর্ডে যান','Go to dashboard')}</a></div>`:''}
+    ${chosenPlan?`<div class="card stack" style="margin-bottom:14px;text-align:center">
+      <span class="muted small">${tx('বেছে নেওয়া প্ল্যান','Chosen plan')}</span>
+      <b style="font-size:19px">${esc(chosenPlan.name)} · ৳${N(chosenPlan.price)}${tx('/মাস','/month')}</b>
     </div>`:''}
-    <h3 id="pay-methods" style="margin:0 0 4px;scroll-margin-top:70px">${tx('১. ','1. ')}${pt('payment.methodsTitle')}</h3>
-    <p class="muted small" style="margin:0 0 10px">${tx('নিচের যেকোনো একভাবে পেমেন্ট করুন। নম্বর কপি করা যাবে, QR ছবিতে চাপ দিলে বড় করে দেখা যাবে।','Pay in any one of the ways below. You can copy the number, and tap a QR image to see it bigger.')}</p>
+    <h3 id="pay-methods" style="margin:0 0 4px;scroll-margin-top:70px">${pt('payment.methodsTitle')}</h3>
+    <p class="muted small" style="margin:0 0 10px">${tx('নম্বর কপি করা যাবে, QR ছবিতে চাপ দিলে পুরো ছবিটা বড় করে দেখা যাবে।','You can copy the number, and tap a QR image to see the full image bigger.')}</p>
     ${methods.length?`<div class="pay-grid">${methods.map(payMethodCard).join('')}</div>`
       :`<div class="card muted" style="margin-bottom:18px">${tx('পেমেন্টের মাধ্যম এখনো সেট করা হয়নি। আমাদের সঙ্গে যোগাযোগ করুন।','Payment methods are not set up yet. Please contact us.')}
         ${S.site.support?`<div class="small" style="margin-top:6px">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</div>`:''}</div>`}
-    <div class="card stack pay-verify" id="verify" style="scroll-margin-top:70px">
-      <h3 style="margin:0;text-align:center">${tx('২. ','2. ')}${pt('payment.verifyTitle')}</h3>
-      <p class="muted small" style="margin:0;text-align:center">${pt('payment.verifyText')}</p>
-      <p class="small" style="margin:0;text-align:center"><b>${pt('payment.verifyTime')}</b></p>
-      ${u&&paidPlans.length>1?`<div class="pay-plans">${paidPlans.map(pl=>`<button type="button" class="pay-plan ${pl.id===chosen?'on':''}" data-act="payplanpick" data-id="${esc(pl.id)}" aria-pressed="${pl.id===chosen}"><b>${esc(pl.name)}</b><span>৳${N(pl.price)}</span></button>`).join('')}</div>`:''}
-      ${!u?`<div class="row" style="justify-content:center"><a class="btn primary" href="/register?plan=${encodeURIComponent(chosen)}">${tx('নিবন্ধন করে পেমেন্ট করুন','Register and pay')}</a>
-             <a class="btn" href="/login">${tx('লগইন করুন','Log in')}</a></div>`
-        :last&&last.status==='pending'?`<p class="small" style="margin:0;text-align:center">${tx('আপনার নাম আর ট্রানজেকশন আইডি পেয়ে গেছি, যাচাই চলছে। ফলাফল এই পেজেই দেখতে পারবেন।','We have your name and transaction ID and are checking them. The result will show on this page.')}</p>`
-        :last&&last.status==='approved'&&last.planId===chosen&&u.plan===chosen?`<p class="small" style="margin:0;text-align:center"><b>✓ ${tx('পেমেন্ট যাচাই হয়েছে','Payment verified')}</b><br>${tx('এই প্ল্যানটা আপনার অ্যাকাউন্টে চালু আছে।','This plan is live on your account.')}</p>
-          <div class="row" style="justify-content:center"><a class="btn primary" href="/app">${tx('ড্যাশবোর্ডে যান','Go to dashboard')}</a></div>`
-        :cp.price<=0?`<p class="small" style="margin:0;text-align:center">${tx('এটা ফ্রি প্ল্যান, পেমেন্ট লাগবে না। বড় প্ল্যান নিতে চাইলে দামের পেজ থেকে বেছে নিন।','This is the free plan, no payment needed. Pick a bigger plan from the pricing page to upgrade.')}</p>
-          <div class="row" style="justify-content:center"><a class="btn primary" href="/pricing">${tx('প্ল্যান আপগ্রেড করুন','Upgrade plan')}</a></div>`
-        :`<form data-form="paysubmit" data-plan="${esc(chosen)}" class="stack" novalidate>
-          <div class="field"><label class="lbl" for="paysname">${tx('আপনার নাম *','Your name *')}</label>
-            <input id="paysname" name="senderName" required value="${esc(u.name||'')}"></div>
-          <div class="field"><label class="lbl" for="paytrx">${tx('ট্রানজেকশন আইডি *','Transaction ID *')}</label>
-            <input id="paytrx" name="trxId" required placeholder="${tx('যেমন: 9HX7K2LMNP','e.g. 9HX7K2LMNP')}"></div>
-          <p class="err" data-err></p>
-          <button class="btn primary" style="width:100%">${tx('যাচাইয়ের জন্য পাঠান','Send for verification')}</button>
-        </form>`}
-      <hr style="border:0;border-top:1px solid var(--line,#e5e7eb);margin:6px 0">
-      <h4 style="margin:0;text-align:center">${tx('পেমেন্টের অবস্থা চেক করুন','Check your payment status')}</h4>
-      <p class="muted small" style="margin:0;text-align:center">${tx('নাম আর ট্রানজেকশন আইডি দিয়ে দেখে নিন, যাচাই হয়েছে কিনা।','Use your name and transaction ID to see whether it has been verified.')}</p>
-      ${u?`<form data-form="paycheck" class="stack" novalidate>
-        <div class="field"><label class="lbl" for="chkname">${tx('আপনার নাম *','Your name *')}</label>
-          <input id="chkname" name="senderName" required value="${esc(u.name||'')}"></div>
-        <div class="field"><label class="lbl" for="chktrx">${tx('ট্রানজেকশন আইডি *','Transaction ID *')}</label>
-          <input id="chktrx" name="trxId" required value="${esc(last?last.trxId:'')}" placeholder="${tx('যেমন: 9HX7K2LMNP','e.g. 9HX7K2LMNP')}"></div>
-        <p class="err" data-err></p>
-        <button class="btn" style="width:100%">${tx('অবস্থা চেক করুন','Check status')}</button>
-      </form>
-      <div id="paycheck-result" aria-live="polite"></div>`
-      :`<p class="small" style="margin:0;text-align:center">${tx('অবস্থা চেক করতে আগে লগইন করুন। অ্যাকাউন্ট না থাকলে নিবন্ধন করুন।','Log in first to check the status. No account yet? Please register.')}</p>
-        <div class="row" style="justify-content:center"><a class="btn primary" href="/login">${tx('লগইন করুন','Log in')}</a>
-        <a class="btn" href="/register?plan=${encodeURIComponent(chosen)}">${tx('নিবন্ধন করুন','Register')}</a></div>`}
+    <div class="card stack" style="text-align:center;max-width:560px;margin:0 auto">
+      <b style="font-size:17px">${tx('পেমেন্ট করা হয়ে গেছে?','Already paid?')}</b>
+      <p class="muted small" style="margin:0">${tx('আপনার পুরো নাম আর ট্রানজেকশন আইডি দিয়ে যাচাইয়ের জন্য পাঠান, অবস্থাও ওখানেই দেখতে পারবেন।','Send your full name and transaction ID for verification; you can also see the status there.')}</p>
+      <div class="row" style="justify-content:center"><a class="btn primary" href="/payment-verify${chosenPlan?'?plan='+encodeURIComponent(chosenPlan.id):''}">${tx('পেমেন্ট যাচাই করুন','Verify payment')}</a></div>
     </div>
   </div>`);
-  const anchor=location.hash==='#verify'?'verify':(location.hash==='#pay-methods'?'pay-methods':'');
-  if(anchor) requestAnimationFrame(()=>{const el=document.getElementById(anchor);if(el) el.scrollIntoView({behavior:'smooth'});});
+}
+function paymentVerifyView(){
+  const u=me();
+  if(u&&isSuper(u)){
+    pubShell(`<div class="wrap" style="padding-top:26px;max-width:760px">
+      <div style="text-align:center;max-width:640px;margin:0 auto 22px">
+        <span class="chip-s">${tx('পেমেন্ট যাচাই','Payment verification')}</span>
+        <h2 style="font-size:26px;margin:10px 0 8px">${tx('পেমেন্ট যাচাই','Payment verification')}</h2>
+      </div>
+      ${paymentOwnerCard()}
+    </div>`);
+    return;
+  }
+  const wanted=new URLSearchParams(location.search).get('plan')||'';
+  const paidPlans=planList().filter(pl=>pl.price>0);
+  const chosen=(S.plans&&S.plans[wanted]&&S.plans[wanted].price>0)?wanted:((u&&S.plans[u.plan]&&S.plans[u.plan].price>0)?u.plan:(paidPlans[0]?paidPlans[0].id:''));
+  const last=u?latestPayment(u):null;
+  pubShell(`<div class="wrap" style="padding-top:26px;max-width:760px">
+    <div style="text-align:center;max-width:640px;margin:0 auto 22px">
+      <span class="chip-s">${tx('পেমেন্ট যাচাই','Payment verification')}</span>
+      <h2 style="font-size:26px;margin:10px 0 8px">${tx('পেমেন্ট যাচাই করুন','Verify your payment')}</h2>
+      <p class="muted" style="margin:0">${tx('প্ল্যানটা বেছে নিয়ে আপনার পুরো নাম আর ট্রানজেকশন আইডিটা দিন। সাধারণত ২৪ ঘণ্টার মধ্যে যাচাই হয়ে যাবে, আমাদের টিম থেকে নিশ্চিত করে জানানো হবে।','Pick the plan and give your full name and transaction ID. Verification usually happens within 24 hours, and our team will confirm it to you.')}</p>
+    </div>
+    <div class="card stack pay-verify">
+      ${paidPlans.length?`<div class="pay-plans">${paidPlans.map(pl=>`<button type="button" class="pay-plan ${pl.id===chosen?'on':''}" data-act="payplanpick" data-id="${esc(pl.id)}" aria-pressed="${pl.id===chosen}"><b>${esc(pl.name)}</b><span>৳${N(pl.price)}</span></button>`).join('')}</div>`:''}
+      ${u?`<form data-form="paysubmit" data-plan="${esc(chosen)}" class="stack" novalidate>
+        <div class="field"><label class="lbl" for="paysname">${tx('ব্যক্তির পুরো নাম *','Full name *')}</label>
+          <input id="paysname" name="senderName" required value="${esc(u.name||'')}" autocomplete="name"></div>
+        <div class="field"><label class="lbl" for="paytrx">${tx('ট্রানজেকশন আইডি *','Transaction ID *')}</label>
+          <input id="paytrx" name="trxId" required value="${esc(last?last.trxId:'')}" placeholder="${tx('যেমন: 9HX7K2LMNP','e.g. 9HX7K2LMNP')}"></div>
+        <p class="err" data-err></p>
+        <button class="btn primary" style="width:100%">${tx('পেমেন্ট যাচাই করুন','Verify payment')}</button>
+        <p class="muted small" style="margin:0;text-align:center">${tx('আগে পাঠিয়ে থাকলে একই নাম আর আইডি দিলেই অবস্থাটা দেখা যাবে।','If you already sent it, the same name and ID will show the status.')}</p>
+      </form>
+      <div id="paycheck-result" aria-live="polite">${last?paymentCheckHTML({kind:last.status,payment:last}):''}</div>`
+      :`<p class="small" style="margin:0;text-align:center">${tx('যাচাইয়ের জন্য পাঠাতে বা অবস্থা দেখতে আগে লগইন করুন। অ্যাকাউন্ট না থাকলে নিবন্ধন করুন।','Log in first to send it for verification or see the status. No account yet? Please register.')}</p>
+        <div class="row" style="justify-content:center"><a class="btn primary" href="/login">${tx('লগইন করুন','Log in')}</a>
+        <a class="btn" href="/register${chosen?'?plan='+encodeURIComponent(chosen):''}">${tx('নিবন্ধন করুন','Register')}</a></div>`}
+      <p class="small" style="margin:0;text-align:center"><a href="/payment">${tx('পেমেন্টের মাধ্যমগুলো দেখুন','See the payment methods')}</a></p>
+    </div>
+  </div>`);
 }
 function statusScreen(u){
   const pend=u.status==='pending';
@@ -5218,7 +5219,7 @@ const ACT={
     $$('.nav-dd.open').forEach(x=>{x.classList.remove('open');const b=x.querySelector('.nav-dd-btn');if(b)b.setAttribute('aria-expanded','false');});
     if(!open){dd.classList.add('open');el.setAttribute('aria-expanded','true');}
   },
-  payplanpick(el){const y=window.scrollY;history.replaceState(null,'','/payment?plan='+encodeURIComponent(el.dataset.id));route();requestAnimationFrame(()=>window.scrollTo(0,y));},
+  payplanpick(el){const y=window.scrollY;history.replaceState(null,'',location.pathname+'?plan='+encodeURIComponent(el.dataset.id));route();requestAnimationFrame(()=>window.scrollTo(0,y));},
   pubmenu(el){
     const nav=$('#pubnav');if(!nav) return;
     const open=nav.classList.toggle('open');
@@ -6522,7 +6523,8 @@ function route(){
   if(a==='templates') return publicTemplates();
   if(a==='features') return featuresView();
   if(a==='pricing') return pricingView();
-  if(a==='payment') return paymentView();
+  if(a==='payment'){if(location.hash==='#verify'){history.replaceState({},'',urlFor('/payment-verify'+location.search));return paymentVerifyView();}return paymentView();}
+  if(a==='payment-verify') return paymentVerifyView();
   if(!FB.booted&&(a==='admin'||a==='app')) return loadingView();
   if(FB.booted&&!FB.setupDone) return setupView();
   const u=me();

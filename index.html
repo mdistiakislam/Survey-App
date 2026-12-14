@@ -1028,7 +1028,7 @@ async function loadRoleData(){
       const seeded=(isSuper(u)?customers():[u]).filter(x=>ensureSurveyCredit(x));
       if(seeded.length&&FB.ready&&FB.user){
         const results=await Promise.allSettled(seeded.map(x=>
-          db.collection('users').doc(x.id).update({surveysCreated:x.surveysCreated})));
+          db.collection('users').doc(x.id).update({surveysCreated:x.surveysCreated,creditV2:true})));
         let needSave=false;
         results.forEach((r,i)=>{
           if(r.status==='fulfilled') SYNCED.users[seeded[i].id]=JSON.stringify(cleanDoc(seeded[i]));
@@ -1621,32 +1621,54 @@ const surveysEverCount=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.counted!==fals
 const legacyCountedDrafts=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.counted!==false&&x.status==='draft'&&!x.deleted);
 const draftSurveyCount=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.status==='draft'&&!x.deleted).length;
 const surveysCreatedCount=u=>{
-  const ever=surveysEverCount(u);
-  const n=u?u.surveysCreated:undefined;
-  if(!(typeof n==='number'&&Number.isFinite(n)&&n>=0)) return ever;
-  /* Excess over visible published-ever may be permanently purged
-     published surveys, but drafts must never be part of it. Subtract
-     every current draft (counted or already flipped to counted:false
-     by an earlier correction whose counter write was blocked), so
-     1 draft + 1 live with a stale counter of 2 shows 1, not 2. */
-  const excess=Math.floor(n)-ever;
-  return ever+Math.max(0,excess-draftSurveyCount(u));
+  if(!u) return 0;
+  /* One-time creditV2 reconciliation: accounts from before the
+     publish-only rule may carry a stale counter inflated by a draft
+     that was counted under the old rule and later deleted, leaving
+     no current draft to subtract (Habib: counter 2, 1 live, 0 drafts
+     showed 2/50). Until the marker exists, the count IS the visible
+     published-ever total (counted, non-draft, trash included) and
+     the stored counter is ignored, so display and the publish check
+     are correct even if Rules block the customer writing the fix. */
+  if(!u.creditV2) return surveysEverCount(u);
+  const n=u.surveysCreated;
+  if(!(typeof n==='number'&&Number.isFinite(n)&&n>=0)) return surveysEverCount(u);
+  /* After reconciliation the counter is authoritative: it keeps
+     permanently purged published surveys counted, and an admin
+     reset/adjust below the visible total is honoured. */
+  return Math.floor(n);
 };
 const surveyCreditLeft=u=>Math.max(0,planOf(u).surveys-surveysCreatedCount(u));
 function ensureSurveyCredit(u){
   if(!u||isSuper(u)) return false;
-  if(!(typeof u.surveysCreated==='number'&&Number.isFinite(u.surveysCreated)&&u.surveysCreated>=0)){
+  if(!u.creditV2){
+    /* Reconcile once from visible published-ever surveys; legacy
+       counted drafts stop counting. Super Admin persists this for
+       every customer on load, a customer attempts their own; if the
+       write is blocked the display stays correct regardless. */
     u.surveysCreated=surveysEverCount(u);
+    u.creditV2=true;
     legacyCountedDrafts(u).forEach(x=>{x.counted=false;});
     return true;
   }
-  const corrected=surveysCreatedCount(u);
-  if(corrected<u.surveysCreated){
-    u.surveysCreated=corrected;
-    legacyCountedDrafts(u).forEach(x=>{x.counted=false;});
+  if(!(typeof u.surveysCreated==='number'&&Number.isFinite(u.surveysCreated)&&u.surveysCreated>=0)){
+    u.surveysCreated=surveysEverCount(u);
     return true;
   }
   return false;
+}
+/* Deleting/trashing a draft that was counted under the old rule
+   gives its credit back, never dropping below the visible
+   published-ever total. Call before the survey leaves S.surveys
+   or changes status. */
+function refundCountedDraft(s){
+  if(!s||s.status!=='draft'||s.counted===false) return;
+  const u=S.users.find(x=>x.id===s.ownerId);
+  if(!u||isSuper(u)) return;
+  const visible=surveysEverCount(u);
+  const cur=(typeof u.surveysCreated==='number'&&Number.isFinite(u.surveysCreated))?Math.floor(u.surveysCreated):visible+1;
+  u.surveysCreated=Math.max(visible,cur-1);
+  s.counted=false;
 }
 function surveyLimitMsg(u){
   const pl=planOf(u),c=surveysCreatedCount(u);
@@ -3579,7 +3601,7 @@ function surveyActionsHTML(s,o){
   if(st==='live') more.push(btn(closeAct,'ban',tx('বন্ধ করুন','Close')));
   if(st==='closed'||st==='archived'||st==='ended') more.push(btn(reactAct,'reactivate',tx('আবার চালু করুন','Reactivate'),'primary'));
   if(st!=='archived') more.push(btn(archAct,'archive',tx('আর্কাইভ','Archive')));
-  if(!admin&&!surveyCounted(s)) more.push(btn('discarddraft','trash',tx('খসড়া ফেলে দিন','Discard draft'),'danger'));
+  if(!admin&&st==='draft') more.push(btn('discarddraft','trash',tx('খসড়া ফেলে দিন','Discard draft'),'danger'));
   else if(!admin) more.push(btn('del','trash',tx('ট্র্যাশ','Trash'),'danger'));
   if(more.length) parts.push(`<details class="more-menu"><summary class="btn sm" aria-label="${tx('আরো কাজ','More actions')}">⋯ ${tx('আরো','More')}</summary><div class="menu">${more.join('')}</div></details>`);
   return `<div class="survey-actions">${parts.join('')}</div>`;
@@ -5540,7 +5562,7 @@ const ACT={
     if(!await confirmDialog({icon:'↺',danger:true,title:tx('সার্ভের হিসাব শূন্য করবেন?','Reset the survey count?'),
       body:tx(`${x.name} এখন পর্যন্ত ${bnNum(surveysCreatedCount(x))}টি সার্ভে প্রকাশ করেছেন। শূন্য করে দিলে তিনি আবার পুরো সীমা পর্যন্ত সার্ভে প্রকাশ করতে পারবেন।`,`${x.name} has published ${surveysCreatedCount(x)} surveys so far. Resetting lets them publish up to the full limit again.`),
       ok:tx('শূন্য করে দিন','Reset to zero')})) return;
-    x.surveysCreated=0;audit('survey credit reset',x.id);save();
+    x.surveysCreated=0;x.creditV2=true;audit('survey credit reset',x.id);save();
     toast(tx('সার্ভের হিসাব শূন্য করে দেওয়া হয়েছে','Survey count reset'));route();
   },
   async del(el){
@@ -5548,14 +5570,14 @@ const ACT={
     if(!await confirmDialog({icon:'🗑',danger:true,title:tx('সার্ভেটি ট্র্যাশে পাঠাবেন?','Move survey to trash?'),
       body:tx(`"${s.title}" ট্র্যাশে যাবে। ৩০ দিন পর স্থায়ীভাবে মুছে যাবে।`,`"${s.title}" will move to trash and be permanently deleted after 30 days.`),
       ok:tx('ট্র্যাশে পাঠান','Move to trash')})) return;
-    s.deleted=true;s.deletedAt=Date.now();s.status='closed';audit('survey trashed',s.id);save();route();
+    refundCountedDraft(s);s.deleted=true;s.deletedAt=Date.now();s.status='closed';audit('survey trashed',s.id);save();route();
   },
   async discarddraft(el){
-    const s=ownSurvey(el.dataset.id); if(!s||surveyCounted(s)) return;
+    const s=ownSurvey(el.dataset.id); if(!s||s.status!=='draft') return;
     if(!await confirmDialog({icon:'🗑',danger:true,title:tx('খসড়াটা ফেলে দেবেন?','Discard this draft?'),
       body:tx('এটা এখনো প্ল্যানের হিসাবে ধরা হয়নি, তাই ফেলে দিলে কোনো হিসাব কমবে না।','This draft has not counted toward your plan, so discarding it changes nothing.'),
       ok:tx('ফেলে দিন','Discard')})) return;
-    S.surveys=S.surveys.filter(x=>x.id!==s.id);audit('draft discarded',s.id);save();route();
+    refundCountedDraft(s);S.surveys=S.surveys.filter(x=>x.id!==s.id);audit('draft discarded',s.id);save();route();
   },
   restore(el){const s=ownSurvey(el.dataset.id);if(!s) return;s.deleted=false;delete s.deletedAt;save();route();},
   async purge(el){
@@ -5579,7 +5601,7 @@ const ACT={
       body:tx(`"${s.title}" এখন চালু আছে। শেয়ার পেজ থেকে লিংক বা QR পাঠিয়ে উত্তর নিন।`,`"${s.title}" is now live. Share its link or QR to collect responses.`)});
   },
   unpub(el){const s=ownSurvey(el.dataset.id||CUR);if(!s) return;s.status='closed';audit('survey closed',s.id);save();route();},
-  archive(el){const s=ownSurvey(el.dataset.id||CUR);if(!s) return;s.status='archived';audit('survey archived',s.id);save();toast(tx('আর্কাইভে রাখা হয়েছে','Moved to archive'));route();},
+  archive(el){const s=ownSurvey(el.dataset.id||CUR);if(!s) return;refundCountedDraft(s);s.status='archived';audit('survey archived',s.id);save();toast(tx('আর্কাইভে রাখা হয়েছে','Moved to archive'));route();},
   svreactivate(el){
     const s=ownSurvey(el.dataset.id||CUR); if(!s) return;
     if(!surveyCounted(s)&&!canCreateSurvey(me())) return surveyLimitAlert(me());
@@ -5853,12 +5875,12 @@ const ACT={
   adminClose(el){
     if(!hasPerm(me(),'surveys')) return;
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
-    s.status='closed';audit('admin closed survey: '+s.title,s.id);save();route();
+    refundCountedDraft(s);s.status='closed';audit('admin closed survey: '+s.title,s.id);save();route();
   },
   adminArchive(el){
     if(!hasPerm(me(),'surveys')) return;
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
-    s.status='archived';audit('admin archived survey: '+s.title,s.id);save();toast(tx('আর্কাইভে রাখা হয়েছে','Moved to archive'));route();
+    refundCountedDraft(s);s.status='archived';audit('admin archived survey: '+s.title,s.id);save();toast(tx('আর্কাইভে রাখা হয়েছে','Moved to archive'));route();
   },
   adminReactivate(el){
     if(!hasPerm(me(),'surveys')) return;
@@ -6213,7 +6235,7 @@ document.addEventListener('submit',async e=>{
         else throw ex;
       }
       const uid2=cred.user.uid;
-      const master={id:uid2,name:d.name.trim(),email:d.email.trim(),role:'super',status:'active',surveysCreated:0,plan:(S.plans.pro?'pro':defaultPlanId()),
+      const master={id:uid2,name:d.name.trim(),email:d.email.trim(),role:'super',status:'active',surveysCreated:0,creditV2:true,plan:(S.plans.pro?'pro':defaultPlanId()),
         prefs:{pal:0,lang:'bn'},createdAt:Date.now(),lastLoginAt:Date.now()};
       const batch=FB.db.batch();
       batch.set(FB.db.collection('users').doc(uid2),cleanDoc(master));
@@ -6252,7 +6274,7 @@ document.addEventListener('submit',async e=>{
       }
       const x={id:authUser.uid,role:'customer',name:d.name.trim(),email:(authUser.email||d.email).trim(),
         mobile:d.mobile.trim(),orgType:d.orgType||'individual',org:(d.org||'').trim(),district:d.district,division:d.division||divisionOfDistrict(d.district),
-        purpose:d.purpose.trim(),status:'pending',surveysCreated:0,plan:(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId(),prefs:{pal:0,lang:'bn'},
+        purpose:d.purpose.trim(),status:'pending',surveysCreated:0,creditV2:true,plan:(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId(),prefs:{pal:0,lang:'bn'},
         createdAt:Date.now(),lastLoginAt:Date.now()};
       await createUserWithClientId(x);
       S.users=[x];S.session=x.id;
@@ -6330,7 +6352,7 @@ document.addEventListener('submit',async e=>{
     const x=flipUser(f.dataset.id);if(!x) return;
     const n=Math.floor(+d.surveysCreated);
     if(!Number.isFinite(n)||n<0) return formError(f,tx('সঠিক সংখ্যা দিন','Enter a valid number'));
-    x.surveysCreated=n;
+    x.surveysCreated=n;x.creditV2=true;
     audit('survey credit set to '+n,x.id);save();toast(tx('সার্ভের হিসাব বসানো হয়েছে','Survey count updated'));route();
   }
   else if(kind==='manualpw'){

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>মতামত · Motamot</title>
+<script>
+/* GitHub Pages SPA fallback: preserve the clean path and hand it to
+   index.html as /?/admin/settings, which restores /admin/settings. */
+(function(){
+  var base=location.hostname.endsWith('.github.io')
+    ? '/'+(location.pathname.split('/')[1]||'') : '';
+  var path=location.pathname;
+  if(base&&path.startsWith(base+'/')) path=path.slice(base.length);
+  else if(path===base) path='/';
+  var query=location.search
+    ? '&'+location.search.slice(1).replace(/&/g,'~and~') : '';
+  location.replace(base+'/?/'+path.replace(/^\//,'').replace(/&/g,'~and~')
+    +query+location.hash);
+})();
+</script>
+</head>
+<body></body>
+</html>

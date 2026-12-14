@@ -355,6 +355,14 @@ select.csel-native{position:absolute!important;opacity:0;pointer-events:none;wid
 .sv-share .qrbox svg{width:150px;height:150px}
 .survey-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 tr.acts-row td{border-bottom:1px solid var(--line);padding-top:0}
+.tbl table.list-table{min-width:820px}
+.tbl table.list-table.wide{min-width:980px}
+table.list-table thead th{background:var(--bg);border-bottom:2px solid var(--line)}
+table.list-table tbody tr:hover{background:var(--bg)}
+table.list-table td.acts-cell{min-width:250px}
+.cust-card{display:flex;flex-direction:column;gap:7px}
+.cust-card .survey-actions{margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.cust-meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
 .survey-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .survey-card{display:flex;flex-direction:column;gap:7px}
 .survey-card .survey-actions{margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
@@ -362,7 +370,7 @@ tr.acts-row td{border-bottom:1px solid var(--line);padding-top:0}
 .share-modal .qrbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;place-items:center;color:#000}
 .share-modal .qrbox svg{width:190px;height:190px}
 .view-toggle{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.view-toggle button{min-height:32px;padding:5px 11px;border:0;background:var(--card);color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+.view-toggle button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:5px 11px;border:0;background:var(--card);color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
 .view-toggle button[aria-pressed=true]{background:linear-gradient(135deg,var(--p),var(--a));color:#fff}
 @media(max-width:640px){.survey-cards{grid-template-columns:1fr}.sv{padding:16px 12px 14px}}
 @media print{#topbar,.noprint,#toast,.side,.bottom,.top{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none}}
@@ -2320,8 +2328,9 @@ function openShareModal(s){
 const surveyRow=s=>{
   const st=surveyStatus(s), n=responsesOf(s).length;
   return `<tr><td><a class="link-t" href="/app/builder/${s.id}">${esc(s.title)}</a><div class="muted small">/${esc(s.slug)}</div></td>
-    <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(n)}</td><td class="muted small">${fmtDay(s.updatedAt)}</td></tr>
-    <tr class="acts-row"><td colspan="4">${surveyActionsHTML(s)}</td></tr>`;
+    <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(n)}</td>
+    <td class="muted small">${fmtDay(s.createdAt)}</td><td class="muted small">${fmtDay(s.updatedAt)}</td>
+    <td class="acts-cell">${surveyActionsHTML(s)}</td></tr>`;
 };
 const surveyCard=s=>{
   const st=surveyStatus(s), n=responsesOf(s).length;
@@ -2337,14 +2346,14 @@ function mySurveyList(){
 }
 function mySurveyRows(){
   const list=mySurveyList();
-  return list.length?list.map(surveyRow).join(''):`<tr><td colspan="4" class="muted">${tx('এই নামে কোনো সার্ভে পাওয়া গেল না।','No survey matched that.')}</td></tr>`;
+  return list.length?list.map(surveyRow).join(''):`<tr><td colspan="6" class="muted">${tx('এই নামে কোনো সার্ভে পাওয়া গেল না।','No survey matched that.')}</td></tr>`;
 }
 function mySurveyListHTML(){
   const list=mySurveyList();
   if(surveyViewMode('mm_survey_view')==='card')
     return list.length?`<div class="survey-cards">${list.map(surveyCard).join('')}</div>`
       :`<div class="card muted">${tx('এই নামে কোনো সার্ভে পাওয়া গেল না।','No survey matched that.')}</div>`;
-  return `<div class="tbl"><table><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('আপডেট','Updated')}</th></tr></thead>
+  return `<div class="tbl"><table class="list-table"><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('তৈরি','Created')}</th><th>${tx('আপডেট','Updated')}</th><th>${tx('কাজ','Actions')}</th></tr></thead>
     <tbody>${mySurveyRows()}</tbody></table></div>`;
 }
 function surveysView(){
@@ -2597,14 +2606,41 @@ const custRow=u=>{
     <td><span class="pill ${us.c}">${tx(us.bn,us.en)}</span></td>
     <td class="acts"><a class="btn sm" href="/admin/customer/${u.id}">${tx('খুলুন','Open')}</a></td></tr>`;
 };
-function custRows(){
+function custList(){
   const q=($('#cq')?.value||'').trim().toLowerCase();
-  const list=customers().filter(u=>(CF==='all'||u.status===CF)
+  return customers().filter(u=>(CF==='all'||u.status===CF)
     &&(!CDF_DIV||userDivision(u)===CDF_DIV)
     &&(!CDF_DIST||u.district===CDF_DIST)
     &&(!q||[u.name,u.email,u.org,u.mobile,u.district,districtEn(u.district||''),divisionLabel(userDivision(u))].join(' ').toLowerCase().includes(q)))
     .sort((a,b)=>b.createdAt-a.createdAt);
+}
+function custRows(){
+  const list=custList();
   return list.length?list.map(custRow).join(''):`<tr><td colspan="9" class="muted">${tx('এই নামে কোনো গ্রাহক পাওয়া গেল না।','No customer matched that.')}</td></tr>`;
+}
+const custCard=u=>{
+  const us=USTAT[u.status];
+  return `<div class="card cust-card">
+    <div class="row"><a class="link-t grow" href="/admin/customer/${u.id}">${esc(u.name)}</a><span class="pill ${us.c}">${tx(us.bn,us.en)}</span></div>
+    <div class="muted small">${esc(u.email)}${u.mobile?' · '+esc(u.mobile):''}</div>
+    <div class="small">${esc(orgLabel(u))}${u.org?' · '+esc(u.org):''}</div>
+    <div class="muted small">${esc([divisionLabel(userDivision(u)),districtLabel(u.district)].filter(Boolean).join(', ')||'-')}</div>
+    <div class="cust-meta small">
+      <span>${tx('প্ল্যান','Plan')}: <b>${esc(planName(u))}</b></span>
+      <span>${tx('লাইভ সার্ভে','Live surveys')}: <b>${N(liveCount(u))}</b></span>
+      <span>${tx('মোট উত্তর','Responses')}: <b>${N(ownerResponses(u).length)}</b></span>
+      <span>${tx('শেষ কার্যকলাপ','Last activity')}: <b>${lastActivity(u)?fmtDay(lastActivity(u)):'-'}</b></span>
+    </div>
+    <div class="survey-actions"><a class="btn sm primary" href="/admin/customer/${u.id}">${tx('খুলুন','Open')}</a></div>
+  </div>`;
+};
+function custListHTML(){
+  const list=custList();
+  if(surveyViewMode('mm_customer_view')==='card')
+    return list.length?`<div class="survey-cards">${list.map(custCard).join('')}</div>`
+      :`<div class="card muted">${tx('এই নামে কোনো গ্রাহক পাওয়া গেল না।','No customer matched that.')}</div>`;
+  return `<div class="tbl"><table class="list-table wide"><thead><tr><th>${tx('গ্রাহক','Customer')}</th><th>${tx('ধরন / প্রতিষ্ঠান','Type / org')}</th><th>${tx('জেলা','District')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('লাইভ','Live')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('শেষ কার্যকলাপ','Last activity')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('কাজ','Actions')}</th></tr></thead>
+    <tbody>${custRows()}</tbody></table></div>`;
 }
 function customersView(){
   shell('customers',tx('গ্রাহক তালিকা','Customers'),`
@@ -2614,9 +2650,9 @@ function customersView(){
       <select id="cfdiv" aria-label="${tx('বিভাগ','Division')}">${divisionOptionsHTML(CDF_DIV,tx('সব বিভাগ','All divisions'))}</select>
       <select id="cfdist" data-search aria-label="${tx('জেলা','District')}">${districtOptionsHTML(CDF_DIST,{placeholder:tx('সব জেলা','All districts'),division:CDF_DIV||undefined})}</select>
       <div class="chips">${[['all',tx('সব','All')],...Object.keys(USTAT).map(k=>[k,tx(USTAT[k].bn,USTAT[k].en)])].map(([k,l])=>`<button class="chip ${CF===k?'on':''}" data-act="cf" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="grow"></div>${viewToggleHTML('mm_customer_view','customerview')}
     </div>
-    <div class="tbl"><table><thead><tr><th>${tx('গ্রাহক','Customer')}</th><th>${tx('ধরন / প্রতিষ্ঠান','Type / org')}</th><th>${tx('জেলা','District')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('লাইভ','Live')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('শেষ কার্যকলাপ','Last activity')}</th><th>${tx('অবস্থা','Status')}</th><th></th></tr></thead>
-      <tbody id="crow">${custRows()}</tbody></table></div>
+    <div id="clist">${custListHTML()}</div>
   </div>`);
 }
 function customerDetail(id){
@@ -2723,8 +2759,8 @@ const allSurveyRow=s=>{
   return `<tr><td>${esc(s.title)}<div class="muted small">/${esc(s.slug)}</div></td>
     <td><a class="link-t" href="/admin/customer/${owner.id||''}">${esc(owner.name||'-')}</a><div class="muted small">${esc(owner.email||'')}</div></td>
     <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(responsesOf(s).length)}</td>
-    <td class="muted small">${fmtDay(s.updatedAt)}</td></tr>
-    <tr class="acts-row"><td colspan="5">${surveyActionsHTML(s,{admin:true})}</td></tr>`;
+    <td class="muted small">${fmtDay(s.createdAt)}</td><td class="muted small">${fmtDay(s.updatedAt)}</td>
+    <td class="acts-cell">${surveyActionsHTML(s,{admin:true})}</td></tr>`;
 };
 const allSurveyCard=s=>{
   const owner=S.users.find(u=>u.id===s.ownerId)||{};
@@ -2741,14 +2777,14 @@ function allSurveyList(){
 }
 function allSurveyRows(){
   const list=allSurveyList();
-  return list.length?list.map(allSurveyRow).join(''):`<tr><td colspan="5" class="muted">${tx('এখনো কোনো সার্ভে বানাননি।','No surveys yet.')}</td></tr>`;
+  return list.length?list.map(allSurveyRow).join(''):`<tr><td colspan="7" class="muted">${tx('এখনো কোনো সার্ভে বানাননি।','No surveys yet.')}</td></tr>`;
 }
 function allSurveyListHTML(){
   const list=allSurveyList();
   if(surveyViewMode('mm_admin_survey_view')==='card')
     return list.length?`<div class="survey-cards">${list.map(allSurveyCard).join('')}</div>`
       :`<div class="card muted">${tx('এখনো কোনো সার্ভে বানাননি।','No surveys yet.')}</div>`;
-  return `<div class="tbl"><table><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('মালিক','Owner')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('আপডেট','Updated')}</th></tr></thead>
+  return `<div class="tbl"><table class="list-table wide"><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('মালিক','Owner')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('তৈরি','Created')}</th><th>${tx('আপডেট','Updated')}</th><th>${tx('কাজ','Actions')}</th></tr></thead>
     <tbody>${allSurveyRows()}</tbody></table></div>`;
 }
 function allSurveysView(){
@@ -3334,6 +3370,11 @@ const ACT={
     $$('[data-act="adminsurveyview"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===el.dataset.v)));
     const c=$('#alist');if(c) c.innerHTML=allSurveyListHTML();
   },
+  customerview(el){
+    try{localStorage.setItem('mm_customer_view',el.dataset.v);}catch(e){}
+    $$('[data-act="customerview"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===el.dataset.v)));
+    const c=$('#clist');if(c) c.innerHTML=custListHTML();
+  },
   qadd(){
     const s=ownSurvey(CUR);if(!s) return;
     if(s.questions.length>=plan().questions) return toast(tx('এই প্ল্যানে আর প্রশ্ন যোগ করা যাবে না','No room for more questions on this plan'));
@@ -3360,7 +3401,7 @@ const ACT={
     S.responses=S.responses.filter(r=>r.id!==el.dataset.id);s.responseCount=Math.max(0,(s.responseCount||1)-1);audit('response deleted',s.id);save();responsesView(s);
   },
   sf(el){SF=el.dataset.v;$$('.chip[data-act="sf"]').forEach(b=>b.classList.toggle('on',b.dataset.v===SF));const c=$('#slist');if(c) c.innerHTML=mySurveyListHTML();},
-  cf(el){CF=el.dataset.v;$$('.chip[data-act="cf"]').forEach(b=>b.classList.toggle('on',b.dataset.v===CF));$('#crow').innerHTML=custRows();},
+  cf(el){CF=el.dataset.v;$$('.chip[data-act="cf"]').forEach(b=>b.classList.toggle('on',b.dataset.v===CF));const c=$('#clist');if(c) c.innerHTML=custListHTML();},
   tcat(el){
     TCAT=el.dataset.v;
     $$('.chip[data-act="tcat"]').forEach(b=>b.classList.toggle('on',b.dataset.v===TCAT));
@@ -3517,7 +3558,7 @@ document.addEventListener('click',e=>{
   e.preventDefault();
   fn(el);
 });
-const ROWS={cq:['crow',custRows],myq:['slist',mySurveyListHTML],asq:['alist',allSurveyListHTML],aq:['arows',auditRows]};
+const ROWS={cq:['clist',custListHTML],myq:['slist',mySurveyListHTML],asq:['alist',allSurveyListHTML],aq:['arows',auditRows]};
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id&&ROWS[t.id]) $('#'+ROWS[t.id][0]).innerHTML=ROWS[t.id][1]();
@@ -3558,7 +3599,7 @@ document.addEventListener('change',async e=>{
       const div=$('#cfdiv');
       if(div&&div.value!==CDF_DIV){div.value=CDF_DIV;if(div._cselSync) div._cselSync();}
     }
-    const crow=$('#crow');if(crow) crow.innerHTML=custRows();
+    const clist=$('#clist');if(clist) clist.innerHTML=custListHTML();
     return;
   }
   if(t.dataset&&t.dataset.reportShot!==undefined&&t.files&&t.files[0]){

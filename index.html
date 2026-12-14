@@ -398,6 +398,8 @@ function blankState(){
     site:{name:'মতামত',tagline:'',logoMediaId:'',primary:'#6D4AFF',accent:'#FF7A59',
       heroTitle:'লিংক শেয়ার করুন, বাংলায় মতামত নিন, অটোমেটিক রিপোর্ট পান।',
       heroSub:'কয়েক মিনিটে সুন্দর সার্ভে বানান। উত্তরদাতারা অ্যাকাউন্ট ছাড়াই লিংক, QR বা WhatsApp/Facebook থেকে অংশ নিতে পারবেন।',
+      heroTitleEn:'Share a link, collect opinions in Bangla, get automatic reports.',
+      heroSubEn:'Create a beautiful survey in minutes. Respondents can join by link, QR, WhatsApp or Facebook without an account.',
       support:'',passwordServerUrl:'',
       privacy:'এই সার্ভেতে সংগৃহীত তথ্য শুধু সার্ভেটির উদ্দেশ্যে ব্যবহৃত হবে। সুপার অ্যাডমিন সাইট সেটিংস থেকে এই নীতি সম্পাদনা করতে পারবেন।',
       terms:'এই প্ল্যাটফর্ম ব্যবহারের শর্তাবলী। সুপার অ্যাডমিন সাইট সেটিংস থেকে এটি সম্পাদনা করতে পারবেন।'},
@@ -1229,8 +1231,8 @@ function homeView(){
   <section class="hero">
     <div>
       <span class="chip-s">${tx('বাংলা-প্রথম · ফ্রি শুরু','Bangla-first · Free to start')}</span>
-      <h1 class="hero-h">${esc(site.heroTitle)}</h1>
-      <p class="muted lead">${esc(site.heroSub)}</p>
+      <h1 class="hero-h">${esc(UL==='en'?(site.heroTitleEn||site.heroTitle):site.heroTitle)}</h1>
+      <p class="muted lead">${esc(UL==='en'?(site.heroSubEn||site.heroSub):site.heroSub)}</p>
       <div class="row" style="margin-top:14px"><a class="btn primary lg" href="/register">${tx('বিনামূল্যে নিবন্ধন','Register free')}</a>
         <button class="btn lg" data-act="scroll" data-id="templates">${tx('টেমপ্লেট দেখুন','Browse templates')}</button></div>
       <p class="muted small" style="margin-top:10px">${tx('নিবন্ধনের পর অ্যাডমিন অনুমোদন দিলে সার্ভে বানাতে পারবেন।','An admin approves your account before you can create surveys.')}</p>
@@ -2314,6 +2316,8 @@ function siteView(){
         <h3>${tx('হোমপেজ','Homepage')}</h3>
         <div class="field"><label class="lbl" for="s3">${tx('শিরোনাম','Headline')}</label><input id="s3" name="heroTitle" value="${esc(st.heroTitle)}"></div>
         <div class="field"><label class="lbl" for="s4">${tx('উপশিরোনাম','Sub-headline')}</label><textarea id="s4" name="heroSub">${esc(st.heroSub)}</textarea></div>
+        <div class="field"><label class="lbl" for="s3e">${tx('শিরোনাম (English)','Headline (English)')}</label><input id="s3e" name="heroTitleEn" value="${esc(st.heroTitleEn||'')}"></div>
+        <div class="field"><label class="lbl" for="s4e">${tx('উপশিরোনাম (English)','Sub-headline (English)')}</label><textarea id="s4e" name="heroSubEn">${esc(st.heroSubEn||'')}</textarea></div>
       </div>
     </div>
     <div class="card stack">
@@ -3169,7 +3173,7 @@ document.addEventListener('submit',async e=>{
       return formError(f,tx('পাসওয়ার্ড সার্ভার URL অবশ্যই https:// দিয়ে শুরু হতে হবে','Password server URL must start with https://'));
     Object.assign(st,{name:d.name.trim(),support:(d.support||'').trim(),primary:d.primary||st.primary,accent:d.accent||st.accent,
       passwordServerUrl:pwUrl,
-      heroTitle:(d.heroTitle||'').trim(),heroSub:(d.heroSub||'').trim(),privacy:d.privacy||'',terms:d.terms||''});
+      heroTitle:(d.heroTitle||'').trim(),heroSub:(d.heroSub||'').trim(),heroTitleEn:(d.heroTitleEn||'').trim(),heroSubEn:(d.heroSubEn||'').trim(),privacy:d.privacy||'',terms:d.terms||''});
     applySite();audit('site settings updated');save();toast(tx('সাইট সেটিংস সংরক্ষিত','Site settings saved'));route();
   }
 

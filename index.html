@@ -310,7 +310,7 @@ function blankState(){
     site:{name:'মতামত',tagline:'',logoMediaId:'',primary:'#6D4AFF',accent:'#FF7A59',
       heroTitle:'লিংক শেয়ার করুন, বাংলায় মতামত নিন, অটোমেটিক রিপোর্ট পান।',
       heroSub:'কয়েক মিনিটে সুন্দর সার্ভে বানান। উত্তরদাতারা অ্যাকাউন্ট ছাড়াই লিংক, QR বা WhatsApp/Facebook থেকে অংশ নিতে পারবেন।',
-      support:'',
+      support:'',passwordServerUrl:'',
       privacy:'এই সার্ভেতে সংগৃহীত তথ্য শুধু সার্ভেটির উদ্দেশ্যে ব্যবহৃত হবে। সুপার অ্যাডমিন সাইট সেটিংস থেকে এই নীতি সম্পাদনা করতে পারবেন।',
       terms:'এই প্ল্যাটফর্ম ব্যবহারের শর্তাবলী। সুপার অ্যাডমিন সাইট সেটিংস থেকে এটি সম্পাদনা করতে পারবেন।'},
     plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free'};
@@ -1651,6 +1651,7 @@ function customerDetail(id){
     suspended:btn('reactivate',tx('আবার চালু','Reactivate'),'primary'),
     rejected:btn('approve',tx('অনুমোদন','Approve'),'primary')})[u.status]||'';
   const us=USTAT[u.status];
+  const pwServerUrl=String(S.site.passwordServerUrl||'').trim();
   shell('customers',u.name,`
   <div class="page-h"><a class="btn sm" href="/admin/customers">← ${tx('তালিকা','List')}</a><span class="pill ${us.c}">${tx(us.bn,us.en)}</span><div class="grow"></div>${actions}</div>
   <div class="two">
@@ -1701,9 +1702,16 @@ function customerDetail(id){
       </div>
       <div class="stack" style="gap:6px">
         <b>${tx('অপশন ২: নিজে নতুন পাসওয়ার্ড বসান','Option 2: Set a new password manually')}</b>
-        <p class="muted small" style="margin:0">${tx('Firebase-এর নিরাপত্তা নিয়মে ওয়েবসাইট থেকে অন্য কারো পাসওয়ার্ড সরাসরি বসানো যায় না। এর জন্য একটি নিরাপদ সার্ভার সংযোগ লাগবে, যা এখনো যুক্ত হয়নি। সংযোগটি চালু হলে এখান থেকেই নতুন পাসওয়ার্ড বসিয়ে গ্রাহককে জানিয়ে দিতে পারবেন। ততদিন অপশন ১-এর রিসেট লিংক ব্যবহার করুন।','Firebase security does not allow setting another user\'s password from the website. That needs a secure server connection, which is not connected yet. Once it is connected, you will be able to set a new password here and share it with the customer. Until then, use the reset link in Option 1.')}</p>
+        ${pwServerUrl?`
+        <p class="muted small" style="margin:0">${tx('নতুন পাসওয়ার্ড বসিয়ে গ্রাহককে জানিয়ে দিন। গ্রাহক এই পাসওয়ার্ড দিয়েই লগইন করবেন।','Set a new password and share it with the customer. They will log in with this password.')}</p>
+        <form class="row" data-form="manualpw" data-id="${u.id}" novalidate>
+          <input type="password" name="newPassword" minlength="8" required placeholder="${tx('নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)','New password (min 8 chars)')}" style="max-width:240px" autocomplete="new-password">
+          <button class="btn sm primary">${tx('পাসওয়ার্ড বসান','Set password')}</button>
+        </form>
+        <p class="err" data-err></p>`:`
+        <p class="muted small" style="margin:0">${tx('Firebase-এর নিরাপত্তা নিয়মে ওয়েবসাইট থেকে অন্য কারো পাসওয়ার্ড সরাসরি বসানো যায় না। এর জন্য একটি নিরাপদ সার্ভার সংযোগ লাগবে, যা এখনো যুক্ত হয়নি। সার্ভার তৈরি হয়ে গেলে তার ঠিকানা (URL) সাইট সেটিংসের "পাসওয়ার্ড সার্ভার URL" ঘরে বসিয়ে সংরক্ষণ করুন, তাহলেই এখানে পাসওয়ার্ড বসানোর অপশন চালু হবে। ততদিন অপশন ১-এর রিসেট লিংক ব্যবহার করুন।','Firebase security does not allow setting another user\'s password from the website. That needs a secure server connection, which is not connected yet. Once the server is ready, paste its URL into the "Password server URL" field in Site settings and save; this option will then switch on here. Until then, use the reset link in Option 1.')}</p>
         <div class="row"><input type="password" disabled placeholder="${tx('নতুন পাসওয়ার্ড (এখনো চালু হয়নি)','New password (not enabled yet)')}" style="max-width:240px" autocomplete="new-password">
-        <button class="btn sm" disabled>${tx('পাসওয়ার্ড বসান','Set password')}</button></div>
+        <button class="btn sm" disabled>${tx('পাসওয়ার্ড বসান','Set password')}</button></div>`}
       </div>
     </div>
   </div>
@@ -1881,6 +1889,12 @@ function siteView(){
         <div class="field"><label class="lbl" for="s3">${tx('শিরোনাম','Headline')}</label><input id="s3" name="heroTitle" value="${esc(st.heroTitle)}"></div>
         <div class="field"><label class="lbl" for="s4">${tx('উপশিরোনাম','Sub-headline')}</label><textarea id="s4" name="heroSub">${esc(st.heroSub)}</textarea></div>
       </div>
+    </div>
+    <div class="card stack">
+      <h3>${tx('পাসওয়ার্ড সার্ভার','Password server')}</h3>
+      <div class="field"><label class="lbl" for="s5">${tx('পাসওয়ার্ড সার্ভার URL','Password server URL')}</label>
+      <input id="s5" name="passwordServerUrl" type="url" placeholder="https://motamot-password.example.workers.dev" value="${esc(st.passwordServerUrl||'')}"></div>
+      <p class="muted small" style="margin:0">${tx('কাস্টমারের পাসওয়ার্ড নিজে বসানোর জন্য তৈরি করা ফ্রি সার্ভারের ঠিকানা এখানে বসান। খালি থাকলে ওই অপশন বন্ধ থাকবে, রিসেট লিংক তবু কাজ করবে।','Paste the address of the free server used to set a customer password manually. If left empty, that option stays off; the reset link still works.')}</p>
     </div>
     <div class="two">
       <div class="card stack"><h3>${tx('গোপনীয়তা নীতি','Privacy policy')}</h3><textarea name="privacy" style="min-height:180px">${esc(st.privacy)}</textarea></div>
@@ -2274,6 +2288,29 @@ document.addEventListener('submit',async e=>{
     x.plan=(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId();
     audit('plan set to '+planName(x),x.id);save();toast(tx('প্ল্যান বদলানো হয়েছে','Plan changed'));route();
   }
+  else if(kind==='manualpw'){
+    if(!isSuper(u)) return;
+    const x=flipUser(f.dataset.id);if(!x) return;
+    const pwUrl=String(S.site.passwordServerUrl||'').trim();
+    if(!pwUrl) return formError(f,tx('পাসওয়ার্ড সার্ভার এখনো যুক্ত হয়নি। সাইট সেটিংসে সার্ভার URL বসান।','Password server is not connected yet. Add the server URL in Site settings.'));
+    const newPassword=String(d.newPassword||'');
+    if(newPassword.length<8) return formError(f,tx('নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষর হতে হবে','New password must be at least 8 characters'));
+    if(!confirm(tx('এই গ্রাহকের নতুন পাসওয়ার্ড বসাবেন? পুরোনো পাসওয়ার্ড আর কাজ করবে না।','Set a new password for this customer? The old password will stop working.'))) return;
+    const btn=f.querySelector('button');if(btn) btn.disabled=true;
+    try{
+      if(!FB.auth.currentUser) throw new Error('no-session');
+      const idToken=await FB.auth.currentUser.getIdToken();
+      const res=await fetch(pwUrl,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({idToken,targetUid:x.id,newPassword})});
+      let out=null;try{out=await res.json();}catch(e){}
+      if(!res.ok||!out||out.ok!==true) throw new Error((out&&out.error)||'failed');
+      audit('manual password set',x.id);save();
+      f.reset();
+      toast(tx('নতুন পাসওয়ার্ড বসানো হয়েছে। গ্রাহককে জানিয়ে দিন।','New password set. Please share it with the customer.'));
+    }catch(ex){
+      formError(f,tx('পাসওয়ার্ড বসানো যায়নি। সার্ভার URL ঠিক আছে কিনা দেখুন, তারপর আবার চেষ্টা করুন।','Could not set the password. Check the server URL and try again.'));
+    }finally{if(btn) btn.disabled=false;}
+  }
   else if(kind==='plans'){
     if(!isSuper(u)) return;
     const ids=Object.keys(S.plans);
@@ -2306,7 +2343,11 @@ document.addEventListener('submit',async e=>{
   else if(kind==='site'){
     const st=S.site;
     if(!String(d.name||'').trim()) return formError(f,tx('সাইটের নাম লিখুন','Enter a site name'));
+    const pwUrl=String(d.passwordServerUrl||'').trim().replace(/\/+$/,'');
+    if(pwUrl&&!/^https:\/\/[^\s]+$/i.test(pwUrl))
+      return formError(f,tx('পাসওয়ার্ড সার্ভার URL অবশ্যই https:// দিয়ে শুরু হতে হবে','Password server URL must start with https://'));
     Object.assign(st,{name:d.name.trim(),support:(d.support||'').trim(),primary:d.primary||st.primary,accent:d.accent||st.accent,
+      passwordServerUrl:pwUrl,
       heroTitle:(d.heroTitle||'').trim(),heroSub:(d.heroSub||'').trim(),privacy:d.privacy||'',terms:d.terms||''});
     applySite();audit('site settings updated');save();toast(tx('সাইট সেটিংস সংরক্ষিত','Site settings saved'));route();
   }

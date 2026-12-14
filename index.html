@@ -1034,7 +1034,7 @@ async function loadRoleData(){
           if(r.status==='fulfilled') SYNCED.users[seeded[i].id]=JSON.stringify(cleanDoc(seeded[i]));
           else needSave=true;
         });
-        if(needSave) save(true);
+        save(true); /* persist any legacy draft counted-flag fixes too */
       }
     }
   }catch(e){console.error('survey credit seed',e);}
@@ -1610,17 +1610,37 @@ const liveCount=u=>mySurveys(u).filter(s=>surveyStatus(s)==='live').length;
    gives the credit back. user.surveysCreated is the counter; for
    accounts made before this rule it is seeded once from the surveys
    still on record (trash included), so nobody gets a free reset. */
-const surveysEverCount=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.counted!==false).length;
+/* Published-ever: counted and not a draft. Trashed counted surveys
+   stay in (deleted sets status closed), so deleting a published
+   survey never refunds. A draft still flagged counted is a legacy
+   draft counted under the old title+question rule: it must not show
+   in usage, and the stored counter is corrected down by at most the
+   number of such drafts (never below the published-ever total, and
+   never touching excess from permanently purged published surveys). */
+const surveysEverCount=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.counted!==false&&x.status!=='draft').length;
+const legacyCountedDrafts=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.counted!==false&&x.status==='draft'&&!x.deleted);
+const draftSurveyCount=u=>S.surveys.filter(x=>x.ownerId===u.id&&x.status==='draft'&&!x.deleted).length;
 const surveysCreatedCount=u=>{
   const n=u?u.surveysCreated:undefined;
-  return (typeof n==='number'&&Number.isFinite(n)&&n>=0)?Math.floor(n):surveysEverCount(u);
+  if(!(typeof n==='number'&&Number.isFinite(n)&&n>=0)) return surveysEverCount(u);
+  const stored=Math.floor(n),excess=stored-surveysEverCount(u);
+  return excess>0?stored-Math.min(excess,legacyCountedDrafts(u).length):stored;
 };
 const surveyCreditLeft=u=>Math.max(0,planOf(u).surveys-surveysCreatedCount(u));
 function ensureSurveyCredit(u){
   if(!u||isSuper(u)) return false;
-  if(typeof u.surveysCreated==='number'&&Number.isFinite(u.surveysCreated)&&u.surveysCreated>=0) return false;
-  u.surveysCreated=surveysEverCount(u);
-  return true;
+  if(!(typeof u.surveysCreated==='number'&&Number.isFinite(u.surveysCreated)&&u.surveysCreated>=0)){
+    u.surveysCreated=surveysEverCount(u);
+    legacyCountedDrafts(u).forEach(x=>{x.counted=false;});
+    return true;
+  }
+  const corrected=surveysCreatedCount(u);
+  if(corrected<u.surveysCreated){
+    u.surveysCreated=corrected;
+    legacyCountedDrafts(u).forEach(x=>{x.counted=false;});
+    return true;
+  }
+  return false;
 }
 function surveyLimitMsg(u){
   const pl=planOf(u),c=surveysCreatedCount(u);
@@ -2688,7 +2708,7 @@ async function pricingView(){
   try{await loadPublic();}catch(e){}
   const plans=planList(), def=defaultPlanId(), u=me();
   const lim=p=>[
-    tx(`মোট ${bnNum(p.surveys)}টি সার্ভে বানাতে পারবেন`,`Create up to ${p.surveys} surveys in total`),
+    tx(`মোট ${bnNum(p.surveys)}টি সার্ভে প্রকাশ করতে পারবেন`,`Publish up to ${p.surveys} surveys in total`),
     tx(`প্রতি সার্ভেতে উত্তর ${bnNum(p.responses)}টা পর্যন্ত`,`Up to ${p.responses} answers per survey`),
     tx(`প্রতি সার্ভেতে প্রশ্ন ${bnNum(p.questions)}টা পর্যন্ত`,`Up to ${p.questions} questions per survey`),
     tx(`ছবি ${bnNum(p.images)}টা পর্যন্ত`,`Up to ${p.images} images`),
@@ -3471,7 +3491,7 @@ function custOverview(u){
     <button class="btn primary" data-act="new">${ic('plus')}${tx('নতুন সার্ভে','New survey')}</button>
   </div>
   <div class="kpis">
-    ${kpi(tx('সক্রিয় সার্ভে','Live surveys'),N(live),`${tx('মোট বানানো','Created')}: ${N(created)} / ${N(p.surveys)}`,'/app/surveys')}
+    ${kpi(tx('সক্রিয় সার্ভে','Live surveys'),N(live),`${tx('প্রকাশ করা সার্ভে','Published surveys')}: ${N(created)} / ${N(p.surveys)} · ${tx('খসড়া','Drafts')}: ${N(draftSurveyCount(u))}`,'/app/surveys')}
     ${kpi(tx('মোট দেখেছেন','Total views'),N(mine.reduce((a,x)=>a+surveyViews(x),0)),tx('শুরু করেছেন','Started')+': '+N(mine.reduce((a,x)=>a+(x.starts||0),0)),'/app/surveys')}
     ${kpi(tx('মোট উত্তর','Total responses'),N(resp.length),tx('শেষ পর্যন্ত গেছেন','Completion')+': '+(mine.reduce((a,x)=>a+(x.starts||0),0)?N(Math.min(100,Math.round(resp.length/Math.max(1,mine.reduce((a,x)=>a+(x.starts||0),0))*100)))+'%':'-'),recent.length?'/app/responses/'+recent[0].surveyId:'/app/surveys')}
     ${kpi(tx('আজকের উত্তর','Today'),N(todays),tx('গত ৭ দিনে','Last 7 days')+': '+N(resp.filter(r=>r.at>Date.now()-7*864e5).length),recent.length?'/app/responses/'+recent[0].surveyId:'/app/surveys')}
@@ -3501,13 +3521,13 @@ function custOverview(u){
     </div>
     <div class="card stack">
       <h3>${tx('ব্যবহারের সীমা','Usage')}</h3>
-      <div class="small">${tx('মোট সার্ভে বানানো হয়েছে','Surveys created in total')}: <b>${N(created)}</b> / ${N(p.surveys)}</div>
+      <div class="small">${tx('প্রকাশ করা সার্ভে','Published surveys')}: <b>${N(created)}</b> / ${N(p.surveys)} · ${tx('খসড়া','Drafts')}: <b>${N(draftSurveyCount(u))}</b> <span class="muted">(${tx('খসড়া হিসাবে ধরা হয় না','drafts do not count')})</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="small muted">${tx('আর বানাতে পারবেন','You can still create')}: <b>${N(surveyCreditLeft(u))}</b>${tx('টি','')} · ${tx('সার্ভে মুছে ফেললেও এই হিসাব কমবে না','Deleting a survey does not give the credit back')}</div>
+      <div class="small muted">${tx('আর প্রকাশ করতে পারবেন','You can still publish')}: <b>${N(surveyCreditLeft(u))}</b>${tx('টি','')} · ${tx('সার্ভে মুছে ফেললেও এই হিসাব কমবে না','Deleting a survey does not give the credit back')}</div>
       <div class="small muted">${tx('প্ল্যান:','Plan:')} <b>${esc(planName(u))}</b> · ${planPrice(planOf(u))}</div>
       ${latestPayment(u)&&latestPayment(u).status==='approved'?`<div class="small"><span class="pill st-active">✓ ${tx('পেমেন্ট যাচাই হয়েছে','Payment verified')}</span> <span class="muted">${esc(payPlanLabel(latestPayment(u)))}</span></div>`:''}
       ${latestPayment(u)&&latestPayment(u).status==='pending'?`<div class="small"><span class="pill st-pending">${tx('পেমেন্ট যাচাই চলছে','Payment being checked')}</span> <span class="muted">${esc(payPlanLabel(latestPayment(u)))}</span></div>`:''}
-      ${surveyCreditLeft(u)<=0?`<div class="small" style="color:var(--danger,#c0392b);font-weight:600">🔒 ${tx('সার্ভে বানানোর সীমা শেষ। নতুন সার্ভে বানাতে প্ল্যান আপগ্রেড করুন।','Survey limit reached. Upgrade your plan to create more.')}</div>`:''}
+      ${surveyCreditLeft(u)<=0?`<div class="small" style="color:var(--danger,#c0392b);font-weight:600">🔒 ${tx('সার্ভে প্রকাশের সীমা শেষ। আরও প্রকাশ করতে প্ল্যান আপগ্রেড করুন। খসড়া বানানো যাবে।','Survey publish limit reached. Upgrade your plan to publish more. Drafts can still be made.')}</div>`:''}
       ${isTopPlan(u)?`<p class="muted small">${tx('আপনি সবচেয়ে বড় প্ল্যানেই আছেন।','You are on the largest plan.')}</p>`:`<div class="row"><a class="btn sm primary" href="/pricing">${tx('প্ল্যান আপগ্রেড করুন','Upgrade plan')}</a></div>`}
       <hr style="border:0;border-top:1px solid var(--line);width:100%">
       <h3>${tx('দ্রুত কাজ','Quick actions')}</h3>
@@ -4050,7 +4070,7 @@ function superOverview(){
     <div class="stack">
       <div class="card stack">
         <h3>${tx('সীমার কাছাকাছি','Near plan limit')}</h3>
-        ${near.length?near.map(u=>`<div class="small"><a class="link-t" href="/admin/customer/${u.id}">${nameWithClientId(u)}</a> · ${N(surveysCreatedCount(u))}/${N(planOf(u).surveys)}</div>`).join(''):`<p class="muted small" style="margin:0">${tx('কেউই এখনো সীমার কাছাকাছি পৌঁছাননি।','Nobody is close to their limit.')}</p>`}
+        ${near.length?near.map(u=>`<div class="small"><a class="link-t" href="/admin/customer/${u.id}">${nameWithClientId(u)}</a> · ${N(surveysCreatedCount(u))}/${N(planOf(u).surveys)} · ${tx('খসড়া','drafts')} ${N(draftSurveyCount(u))}</div>`).join(''):`<p class="muted small" style="margin:0">${tx('কেউই এখনো সীমার কাছাকাছি পৌঁছাননি।','Nobody is close to their limit.')}</p>`}
       </div>
       <div class="card stack">
         <h3>${tx('সাম্প্রতিক নিবন্ধন','Recent registrations')}</h3>
@@ -4092,7 +4112,7 @@ const custCard=u=>{
     <div class="cust-meta small">
       <span>${tx('প্ল্যান','Plan')}: <b>${esc(planName(u))}</b></span>
       <span>${tx('লাইভ সার্ভে','Live surveys')}: <b>${N(liveCount(u))}</b></span>
-      <span>${tx('মোট বানানো','Created in total')}: <b>${N(surveysCreatedCount(u))} / ${N(planOf(u).surveys)}</b></span>
+      <span>${tx('প্রকাশ করা সার্ভে','Published surveys')}: <b>${N(surveysCreatedCount(u))} / ${N(planOf(u).surveys)}</b></span><span>${tx('খসড়া','Drafts')}: <b>${N(draftSurveyCount(u))}</b></span>
       <span>${tx('মোট উত্তর','Responses')}: <b>${N(ownerResponses(u).length)}</b></span>
       <span>${tx('শেষ কার্যকলাপ','Last activity')}: <b>${lastActivity(u)?fmtDay(lastActivity(u)):'-'}</b></span>
     </div>
@@ -4171,13 +4191,13 @@ function customerDetail(id){
         <button class="btn sm">${tx('মেয়াদ বসান','Set expiry')}</button>
       </form>
       <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">
-        ${kpi(tx('মোট বানানো','Created in total'),N(surveysCreatedCount(u))+' / '+N(p.surveys),tx('বাকি','Left')+': '+N(surveyCreditLeft(u)),'/admin/surveys')}
+        ${kpi(tx('প্রকাশ করা সার্ভে','Published surveys'),N(surveysCreatedCount(u))+' / '+N(p.surveys),tx('বাকি','Left')+': '+N(surveyCreditLeft(u))+' · '+tx('খসড়া','Drafts')+': '+N(draftSurveyCount(u)),'/admin/surveys')}
         ${kpi(tx('মোট উত্তর','Responses'),N(ownerResponses(u).length),'','/admin/surveys')}
       </div>
       <div class="bar"><i style="width:${Math.min(100,surveysCreatedCount(u)/p.surveys*100)}%"></i></div>
-      <p class="muted small" style="margin:0">${tx('মোট বানানো সার্ভের হিসাব। গ্রাহক সার্ভে মুছে ফেললেও এটা কমবে না। দরকার হলে এখান থেকে হিসাবটা বদলে বা শূন্য করে দিতে পারবেন।','Lifetime count of surveys created. It does not go down when the customer deletes a survey. You can adjust it or reset it to zero here if needed.')}</p>
+      <p class="muted small" style="margin:0">${tx('প্রকাশ করা সার্ভের হিসাব। খসড়া এতে ধরা হয় না। গ্রাহক প্রকাশিত সার্ভে মুছে ফেললেও এটা কমবে না। দরকার হলে এখান থেকে হিসাবটা বদলে বা শূন্য করে দিতে পারবেন।','Lifetime count of published surveys. Drafts do not count. It does not go down when the customer deletes a published survey. You can adjust it or reset it to zero here if needed.')}</p>
       <form class="row" data-form="ccredit" data-id="${u.id}">
-        <input type="number" name="surveysCreated" min="0" step="1" value="${surveysCreatedCount(u)}" style="max-width:110px" aria-label="${tx('মোট বানানো সার্ভে','Surveys created in total')}">
+        <input type="number" name="surveysCreated" min="0" step="1" value="${surveysCreatedCount(u)}" style="max-width:110px" aria-label="${tx('প্রকাশ করা সার্ভে','Published surveys')}">
         <button class="btn sm">${tx('হিসাব বসান','Set count')}</button>
         <button type="button" class="btn sm danger" data-act="creditreset" data-id="${u.id}">${tx('শূন্য করে দিন','Reset to zero')}</button>
       </form>
@@ -4365,7 +4385,7 @@ function templateEditor(id){
   </form>`);
 }
 function planFieldsHTML(pl){
-  const lim=[['surveys',tx('মোট সার্ভে বানানো যাবে','Surveys in total')],['responses',tx('উত্তর/সার্ভে','Responses/survey')],
+  const lim=[['surveys',tx('মোট সার্ভে প্রকাশ করা যাবে','Surveys publishable in total')],['responses',tx('উত্তর/সার্ভে','Responses/survey')],
     ['questions',tx('প্রশ্ন/সার্ভে','Questions/survey')],['images',tx('ছবি/সার্ভে','Images/survey')]];
   return `<div class="card stack">
     <div class="row"><b>${esc(pl.name)}</b><span class="muted small">${planPrice(pl)}</span>
@@ -4824,7 +4844,7 @@ function plansView(){
       <label class="field"><span class="lbl">${tx('মাসিক দাম (৳, ০ = ফ্রি)','Monthly price (৳, 0 = free)')}</span><input type="number" min="0" name="price" value="0"></label>
       <label class="field"><span class="lbl">${tx('কী কী পাবেন','Description / features')}</span><textarea name="desc" rows="2"></textarea></label>
       <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px">
-        ${[['surveys',tx('মোট সার্ভে বানানো যাবে','Surveys in total'),10],['responses',tx('উত্তর/সার্ভে','Responses/survey'),2000],
+        ${[['surveys',tx('মোট সার্ভে প্রকাশ করা যাবে','Surveys publishable in total'),10],['responses',tx('উত্তর/সার্ভে','Responses/survey'),2000],
            ['questions',tx('প্রশ্ন/সার্ভে','Questions/survey'),50],['images',tx('ছবি/সার্ভে','Images/survey'),30]]
           .map(([k,l,v])=>`<label class="field"><span class="lbl">${l}</span><input type="number" min="1" name="${k}" value="${v}"></label>`).join('')}
       </div>
@@ -4833,8 +4853,8 @@ function plansView(){
     </form>
     <div class="card stack">
       <h3>${tx('ব্যবহার (সক্রিয় গ্রাহক)','Usage (active customers)')}</h3>
-      ${cs.length?`<div class="tbl"><table><thead><tr><th>${tx('গ্রাহক','Customer')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('বানানো / সীমা','Created / limit')}</th></tr></thead><tbody>
-        ${cs.map(u=>`<tr><td><a class="link-t" href="/admin/customer/${u.id}">${nameWithClientId(u)}</a></td><td>${esc(planName(u))}</td><td>${N(surveysCreatedCount(u))} / ${N(planOf(u).surveys)}</td></tr>`).join('')}
+      ${cs.length?`<div class="tbl"><table><thead><tr><th>${tx('গ্রাহক','Customer')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('প্রকাশ করা / সীমা','Published / limit')}</th></tr></thead><tbody>
+        ${cs.map(u=>`<tr><td><a class="link-t" href="/admin/customer/${u.id}">${nameWithClientId(u)}</a></td><td>${esc(planName(u))}</td><td>${N(surveysCreatedCount(u))} / ${N(planOf(u).surveys)} <span class="muted small">(${tx('খসড়া','drafts')} ${N(draftSurveyCount(u))})</span></td></tr>`).join('')}
         </tbody></table></div>`:`<p class="muted" style="margin:0">${tx('কোনো সক্রিয় গ্রাহক নেই।','No active customers.')}</p>`}
     </div>
   </div>`);
@@ -5512,7 +5532,7 @@ const ACT={
     if(!hasPerm(me(),'customers')) return;
     const x=S.users.find(y=>y.id===el.dataset.id&&y.role!=='super'); if(!x) return;
     if(!await confirmDialog({icon:'↺',danger:true,title:tx('সার্ভের হিসাব শূন্য করবেন?','Reset the survey count?'),
-      body:tx(`${x.name} এখন পর্যন্ত ${bnNum(surveysCreatedCount(x))}টি সার্ভে বানিয়েছেন। শূন্য করে দিলে তিনি আবার পুরো সীমা পর্যন্ত সার্ভে বানাতে পারবেন।`,`${x.name} has created ${surveysCreatedCount(x)} surveys so far. Resetting lets them create up to the full limit again.`),
+      body:tx(`${x.name} এখন পর্যন্ত ${bnNum(surveysCreatedCount(x))}টি সার্ভে প্রকাশ করেছেন। শূন্য করে দিলে তিনি আবার পুরো সীমা পর্যন্ত সার্ভে প্রকাশ করতে পারবেন।`,`${x.name} has published ${surveysCreatedCount(x)} surveys so far. Resetting lets them publish up to the full limit again.`),
       ok:tx('শূন্য করে দিন','Reset to zero')})) return;
     x.surveysCreated=0;audit('survey credit reset',x.id);save();
     toast(tx('সার্ভের হিসাব শূন্য করে দেওয়া হয়েছে','Survey count reset'));route();

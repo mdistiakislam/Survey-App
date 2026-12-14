@@ -487,6 +487,21 @@ table.list-table td.acts-cell{min-width:250px}
 .view-toggle button[aria-pressed=true]{background:linear-gradient(135deg,var(--p),var(--a));color:#fff}
 @media(max-width:640px){.survey-cards{grid-template-columns:1fr}.sv{padding:16px 12px 14px}}
 @media print{#topbar,.noprint,#toast,.side,.bottom,.top{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none}}
+
+/* major upgrade */
+.btn,.chip,.opt{min-height:40px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--p) 55%,transparent);outline-offset:2px}
+.bld-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;position:sticky;top:8px;z-index:5;background:var(--bg);padding:6px 0}
+.bld-tabs a{padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--tx);text-decoration:none;font-size:13px;font-weight:600}
+.outline{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.outline a{font-size:12.5px;color:var(--mut)}
+.more-menu{position:relative;display:inline-block}.more-menu summary{list-style:none;cursor:pointer}.more-menu summary::-webkit-details-marker{display:none}
+.more-menu .menu{position:absolute;right:0;bottom:calc(100% + 6px);z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:190px}
+.trend{display:flex;align-items:flex-end;gap:3px;height:74px}.trend i{flex:1;background:linear-gradient(180deg,var(--p),var(--a));border-radius:4px 4px 0 0;min-height:3px}
+.matrix{overflow:auto}.matrix table{border-collapse:collapse;width:100%}.matrix th,.matrix td{padding:7px;border-bottom:1px solid var(--line);text-align:center}.matrix td:first-child,.matrix th:first-child{text-align:left}
+.nps{display:flex;gap:5px;flex-wrap:wrap}.nps label{border:1px solid var(--line);border-radius:9px;padding:8px 10px;cursor:pointer}.nps input{accent-color:var(--p)}
+.rank-row{display:flex;gap:8px;align-items:center;margin:6px 0}.rank-row select{width:86px}
+input[type=range]{width:100%;accent-color:var(--p)}
+.checklist li{margin:4px 0}.ok{color:#15803d}.badtx{color:#dc2626}
+@media(max-width:899px){.btn,.chip{min-height:44px}}
 </style>
 </head>
 <body>
@@ -559,8 +574,8 @@ function districtOptionsHTML(sel,opts){
 const ORG_TYPES=[['individual','ব্যক্তিগত','Individual'],['school','স্কুল / কলেজ','School / College'],['coaching','কোচিং সেন্টার','Coaching centre'],['shop','ছোট ব্যবসা / অনলাইন শপ','Small business / shop'],['page','Facebook Page','Facebook Page'],['ngo','NGO / গবেষণা','NGO / Research'],['office','অফিস / সংগঠন','Office / Organisation'],['other','অন্যান্য','Other']];
 const CATS=[['feedback','মতামত','Feedback'],['education','শিক্ষা','Education'],['business','ব্যবসা','Business'],['event','ইভেন্ট','Event'],['research','গবেষণা','Research'],['other','অন্যান্য','Other']];
 const FIELDS=[{k:'name',bn:'নাম',en:'Name'},{k:'mobile',bn:'মোবাইল নম্বর',en:'Mobile',type:'tel'},{k:'email',bn:'ইমেইল',en:'Email',type:'email'},{k:'age',bn:'বয়স',en:'Age',type:'number'},{k:'gender',bn:'লিঙ্গ',en:'Gender',opts:['পুরুষ','নারী','অন্যান্য'],optsEn:['Male','Female','Other']},{k:'district',bn:'জেলা',en:'District',opts:DISTRICTS},{k:'upazila',bn:'উপজেলা',en:'Upazila'},{k:'profession',bn:'পেশা',en:'Profession'},{k:'org',bn:'প্রতিষ্ঠান',en:'Organisation'},{k:'country',bn:'দেশ / শহর',en:'Country / City'}];
-const QTYPES=[['single','একক পছন্দ','Single choice'],['multi','একাধিক পছন্দ','Multiple choice'],['short','ছোট উত্তর','Short text'],['long','বড় উত্তর','Long text'],['rating','স্টার রেটিং','Star rating'],['yesno','হ্যাঁ / না','Yes / No'],['number','সংখ্যা','Number'],['date','তারিখ','Date'],['dropdown','ড্রপডাউন','Dropdown']];
-const CHOICE=['single','multi','dropdown'];
+const QTYPES=[['single','একক পছন্দ','Single choice'],['multi','একাধিক পছন্দ','Multiple choice'],['short','ছোট উত্তর','Short text'],['long','বড় উত্তর','Long text'],['rating','স্টার রেটিং','Star rating'],['yesno','হ্যাঁ / না','Yes / No'],['number','সংখ্যা','Number'],['date','তারিখ','Date'],['dropdown','ড্রপডাউন','Dropdown'],['matrix','ম্যাট্রিক্স / লিকার্ট','Matrix / Likert'],['nps','NPS (০–১০)','NPS (0-10)'],['ranking','র‍্যাংকিং','Ranking'],['slider','স্লাইডার','Slider'],['email','ইমেইল','Email'],['phone','মোবাইল নম্বর','Mobile number'],['location','বিভাগ / জেলা / উপজেলা','Division / district / upazila'],['section','সেকশন শিরোনাম','Section heading']];
+const CHOICE=['single','multi','dropdown','matrix','ranking'];
 const PALETTES=[['#6D4AFF','#FF7A59'],['#0EA5E9','#22C55E'],['#10B981','#F59E0B'],['#EF4444','#F97316'],['#EC4899','#8B5CF6'],['#1E3A8A','#38BDF8'],['#0F766E','#A3E635'],['#7C3AED','#F472B6'],['#B45309','#FBBF24'],['#334155','#94A3B8'],['#BE123C','#FB7185'],['#065F46','#34D399']];
 const USTAT={pending:{bn:'অপেক্ষমাণ',en:'Pending',c:'st-pending'},active:{bn:'সক্রিয়',en:'Active',c:'st-active'},suspended:{bn:'স্থগিত',en:'Suspended',c:'st-suspended'},rejected:{bn:'বাতিল',en:'Turned down',c:'st-rejected'}};
 const STATUS_LABEL={draft:()=>tx('খসড়া','Draft'),live:()=>tx('চালু','Live'),closed:()=>tx('বন্ধ','Closed'),archived:()=>tx('আর্কাইভ','Moved to archive'),ended:()=>tx('শেষ','Ended')};
@@ -1592,6 +1607,10 @@ function paletteCardsHTML(selectedIdx,act){
 }
 
 /* ---------- notifications helpers ---------- */
+function autoNotify(userId,title,body){
+  if(!userId) return;
+  S.notifications=[...(S.notifications||[]),{id:uid(),title,body,targetType:'users',targetIds:[userId],division:'',district:'',audienceIds:[userId],readBy:[],createdBy:me()?me().id:'system',createdAt:Date.now(),auto:true}];
+}
 function myNotifications(){
   const u=me();if(!u) return [];
   const list=(S.notifications||[]).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
@@ -1635,7 +1654,7 @@ function sl(s,override){
   return {en,lang,submit:en?'Submit':'জমা দিন',next:en?'Next':'পরবর্তী',back:en?'Back':'পেছনে',
     yourInfo:en?'Your information':'আপনার তথ্য',
     step:en?'Step':'ধাপ',of:en?'of':'/',done:en?'done':'সম্পন্ন',
-    consent:en?'I understand my information will only be used for this survey, and I agree.':'আমি বুঝেছি, আমার তথ্য শুধু এই সার্ভের কাজেই ব্যবহার হবে। আমি রাজি আছি।',
+    consent:en?'I understand my information will only be used for this survey, kept only as long as needed, and I can ask for it to be removed. I agree.':'আমি বুঝেছি, আমার তথ্য শুধু এই সার্ভের কাজেই ব্যবহার হবে, দরকারের বেশি দিন রাখা হবে না, আর চাইলে মুছে ফেলতে বলতে পারব। আমি রাজি আছি।',
     req:en?'Please answer the marked questions first.':'লাল চিহ্ন দেওয়া প্রশ্নগুলোর উত্তর আগে দিন।',
     fast:en?'Take a moment and have a quick look over your answers.':'একটু সময় নিয়ে উত্তরগুলো আরেকবার দেখে নিন।',
     dup:en?'You have already answered this survey. Thank you!':'আপনি আগেই এই সার্ভেতে উত্তর দিয়েছেন। ধন্যবাদ!',
@@ -1661,27 +1680,27 @@ function sl(s,override){
 function newSurvey(ownerId,tpl){
   const owner=S.users.find(u=>u.id===ownerId)||{};
   const pref=owner.prefs||{};
-  const pal=PALETTES[pref.pal||0]||PALETTES[0];
+  const pal=(pref.brand&&pref.brand.color)?[pref.brand.color,pref.brand.accent||'#FF7A59']:(PALETTES[pref.pal||0]||PALETTES[0]);
   const id=uid();
-  const s={id,ownerId,title:tx('নতুন সার্ভে','New survey'),desc:'',slug:id.slice(0,8),status:'draft',
+  const s={id,ownerId,title:tpl?tplTitle(tpl):'',desc:'',slug:id.slice(0,8),status:'draft',counted:!!tpl,views:0,tag:'',webhook:'',brandName:(pref.brand&&pref.brand.orgName)||'',brandLogoMediaId:(pref.brand&&pref.brand.logoMediaId)||'',brandFooter:(pref.brand&&pref.brand.footer)||'',hideBranding:!!(pref.brand&&pref.brand.hideBranding),
     lang:(pref.lang==='en'||pref.lang==='both')?pref.lang:'bn',bnDigits:false,layout:'one',p:pal[0],a:pal[1],shape:'round',
-    fields:{name:'required',mobile:'off',email:'off',age:'off',gender:'off',district:'off',upazila:'off',profession:'off',org:'off',country:'off'},
+    fields:{name:'optional',mobile:'off',email:'off',age:'off',gender:'off',district:'off',upazila:'off',profession:'off',org:'off',country:'off'},
     dedupe:'off',limit:0,start:'',end:'',thanks:tx('সময় দিয়ে মতামত জানানোর জন্য অনেক ধন্যবাদ!','Thank you so much for taking the time to share your thoughts!'),
     questions:[],starts:0,responseCount:0,ownerActive:true,coverMediaId:'',deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
   if(tpl){
     s.title=tplTitle(tpl);s.desc=tplDesc(tpl);
-    s.questions=tpl.questions.map(q=>({id:uid(),type:q.type,text:q.text,required:!!q.required,options:[...(q.options||[])]}));
+    s.questions=tpl.questions.map(q=>({id:uid(),type:q.type,text:q.text,required:!!q.required,options:[...(q.options||[])],other:!!q.other,showIf:q.showIf||null}));
   }
   return s;
 }
 function surveyStatus(s){
-  if(s.status==='live'&&s.end&&ymd(new Date())>s.end) return 'ended';
+  if(s.status==='live'&&s.end&&dhakaYmd()>s.end) return 'ended';
   return s.status;
 }
 function surveyOpen(s){
   const owner=S.users.find(u=>u.id===s.ownerId);
   if(owner?owner.status!=='active':s.ownerActive===false) return {ok:false,why:'closed'};
-  const t=ymd(new Date());
+  const t=dhakaYmd();
   if(s.deleted) return {ok:false,why:'closed'};
   if(s.status==='archived') return {ok:false,why:'archived'};
   if(s.status!=='live') return {ok:false,why:'closed'};
@@ -1690,6 +1709,51 @@ function surveyOpen(s){
   if(s.limit&&Math.max(responsesOf(s).length,s.responseCount||0)>=s.limit) return {ok:false,why:'full'};
   return {ok:true};
 }
+
+const dhakaYmd=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+const fmtDMY=v=>{if(!v) return '-';const[a,b,c]=String(v).split('-');return c&&b&&a?`${tx(bnNum(c),'')}${UL==='bn'?'/':''}${UL==='bn'?bnNum(b):c+'/'+b}/${UL==='bn'?bnNum(a):a}`:v;};
+const meaningfulSurvey=s=>!!s&&String(s.title||'').trim()&&!['নতুন সার্ভে','New survey'].includes(String(s.title).trim())&&(s.questions||[]).some(q=>q.type!=='section'&&String(q.text||'').trim());
+const surveyCounted=s=>!s||s.counted!==false;
+function maybeCountSurvey(s,announce){
+  if(!s||surveyCounted(s)||!meaningfulSurvey(s)) return true;
+  const u=S.users.find(x=>x.id===s.ownerId)||me();
+  if(!spendSurveyCredit(u)) return false;
+  s.counted=true;
+  if(announce) toast(tx('সার্ভেটা হিসাবের মধ্যে ধরা হয়েছে','This survey now counts toward your plan'));
+  return true;
+}
+function publishIssues(s){
+  const out=[];
+  if(!String(s.title||'').trim()||['নতুন সার্ভে','New survey'].includes(String(s.title).trim())) out.push(tx('সার্ভের একটা পরিষ্কার শিরোনাম দিন','Give the survey a clear title'));
+  const qs=(s.questions||[]).filter(q=>q.type!=='section');
+  if(!qs.length) out.push(tx('অন্তত একটা প্রশ্ন যোগ করুন','Add at least one question'));
+  if(qs.some(q=>!String(q.text||'').trim())) out.push(tx('খালি প্রশ্নগুলোতে লেখা বসান','Fill in every question text'));
+  if(qs.some(q=>CHOICE.includes(q.type)&&(q.options||[]).filter(Boolean).length<2)) out.push(tx('পছন্দের প্রশ্নে অন্তত দুটি অপশন দিন','Choice questions need at least two options'));
+  if(!s.slug) out.push(tx('সার্ভের লিংক ঠিক করুন','Set the survey link'));
+  if(s.start&&s.end&&s.end<s.start) out.push(tx('শেষের তারিখ শুরুর তারিখের পরে হতে হবে','End date must be after start date'));
+  if(s.end&&s.end<dhakaYmd()) out.push(tx('শেষের তারিখ পেরিয়ে গেছে, নতুন তারিখ দিন','The end date has passed. Pick a new date'));
+  if(s.start&&s.start>dhakaYmd()) out.push(tx('শুরুর তারিখ ভবিষ্যতে, সার্ভেটা এখন চালু হবে না','The start date is in the future, so it will not open yet'));
+  if(!surveyCounted(s)&&!canCreateSurvey(S.users.find(x=>x.id===s.ownerId)||me())) out.push(surveyLimitMsg(S.users.find(x=>x.id===s.ownerId)||me()));
+  return out;
+}
+function publishChecklistHTML(s){
+  const issues=publishIssues(s);
+  const rows=[[tx('শিরোনাম','Title'),!!String(s.title||'').trim()&&!['নতুন সার্ভে','New survey'].includes(String(s.title).trim())],
+    [tx('সব প্রশ্নে লেখা আছে','Every question has text'),(s.questions||[]).some(q=>q.type!=='section')&&(s.questions||[]).filter(q=>q.type!=='section').every(q=>String(q.text||'').trim())],
+    [tx('লিংক ঠিক আছে','Link is set'),!!s.slug],
+    [tx('অপশন ঠিক আছে','Options look right'),!(s.questions||[]).some(q=>CHOICE.includes(q.type)&&(q.options||[]).filter(Boolean).length<2)],
+    [tx('তারিখ ঠিক আছে','Dates look right'),!(s.start&&s.end&&s.end<s.start)],
+    [tx('প্ল্যানের হিসাবে জায়গা আছে','Room in your plan'),surveyCounted(s)||canCreateSurvey(S.users.find(x=>x.id===s.ownerId)||me())]];
+  return `<div class="card sec" id="publish-check"><h3>${tx('প্রকাশের আগে যাচাই','Before you publish')}</h3>
+    <ul class="ans checklist">${rows.map(([l,ok])=>`<li class="${ok?'ok':'badtx'}">${ok?'✓':'✕'} ${esc(l)}</li>`).join('')}</ul>
+    ${issues.length?`<p class="muted small">${esc(issues[0])}</p>`:`<p class="muted small">${tx('সব ঠিক আছে, প্রকাশ করা যাবে।','All set. You can publish.')}</p>`}
+    ${!surveyCounted(s)?`<p class="muted small">${tx('এটা এখনো খসড়া, প্ল্যানের হিসাবে ধরা হয়নি। শিরোনাম আর প্রশ্ন দিলেই হিসাবের মধ্যে যাবে।','This is still a draft and has not counted toward your plan. It will count once it has a title and a question.')}</p>`:''}
+  </div>`;
+}
+const isTopPlan=u=>{const p=planOf(u);return p.price>=Math.max(0,...planList().map(x=>x.price||0));};
+const surveyViews=s=>Math.max(s.views||0,s.starts||0);
+const lastResponseAt=s=>{const r=responsesOf(s);return r.length?Math.max(...r.map(x=>x.at)):0;};
+const completionRate=s=>surveyViews(s)?Math.min(100,Math.round(responsesOf(s).length/Math.max(1,s.starts||surveyViews(s))*100)):0;
 function ownSurvey(id){
   const s=S.surveys.find(x=>x.id===id),u=me();
   return (s&&u&&s.ownerId===u.id)?s:null;
@@ -2256,10 +2320,10 @@ function tplCategoryOptions(sel){
   }).join('');
 }
 function tplCard(t,btn){
-  return `<div class="card tcard" data-cat="${esc(tplCatKey(t))}">
+  return `<div class="card tcard" data-cat="${esc(tplCatKey(t))}" data-tsearch="${esc((tplTitle(t)+' '+tplDesc(t)+' '+tplCat(t)).toLowerCase())}">
     <div class="ico">${esc(t.icon)}</div><h3>${esc(tplTitle(t))}</h3>
     <p class="muted small" style="margin:0">${esc(tplDesc(t))}</p>
-    <div class="row" style="margin-top:auto"><span class="pill">${esc(tplCat(t))}</span><span class="muted small">${N(t.questions.length)} ${tx('প্রশ্ন','questions')}</span><div class="grow"></div>${btn}</div></div>`;
+    <div class="row" style="margin-top:auto"><span class="pill">${esc(tplCat(t))}</span><span class="muted small">${N(t.questions.length)} ${tx('প্রশ্ন','questions')} · ${N(Math.max(1,Math.round(t.questions.length*0.5)))} ${tx('মিনিট','min')}</span><div class="grow"></div><button type="button" class="btn sm" data-act="tplpreview" data-id="${t.id}">${tx('আগে দেখুন','Preview')}</button>${btn}</div></div>`;
 }
 function publicTemplates(){
   refreshTemplates();
@@ -2270,6 +2334,7 @@ function publicTemplates(){
              :`<a class="btn sm primary" href="/register">${tx('নিবন্ধন করে ব্যবহার','Register to use')}</a>`;
   pubShell(`<div class="wrap" style="padding-top:22px">
     <h2 style="margin-bottom:10px">${pt('templates.heading')}</h2>
+    <div class="searchbar" style="margin-bottom:10px">${ic('search')}<input type="search" data-tplsearch placeholder="${tx('টেমপ্লেট খুঁজুন…','Search templates…')}" aria-label="${tx('টেমপ্লেট খুঁজুন','Search templates')}"></div>
     <div class="chips" style="margin-bottom:16px">${catChips('tcat',published)}</div>
     ${tplSections(published,t=>cta.replace('__ID__',t.id))}
   </div>`);
@@ -2501,7 +2566,7 @@ function registerView(){
 function infoStep(s,L){
   const on=FIELDS.filter(f=>s.fields[f.k]!=='off');
   if(!on.length) return '';
-  return `<fieldset class="qc" data-step><legend>${esc(L.yourInfo)}</legend>
+  return `<fieldset class="qc" data-step><legend>${esc(L.yourInfo)}</legend><p class="muted small">${L.en?'Only share what you are comfortable with. Your information is used only for this survey.':'যতটুকু দিতে স্বস্তি বোধ করেন, ততটুকুই দিন। আপনার তথ্য শুধু এই সার্ভের কাজেই ব্যবহার হবে।'}</p>
     ${on.map(f=>{
       const req=s.fields[f.k]==='required';
       const attrs=`name="f_${f.k}"${req?' data-req':''}`;
@@ -2518,6 +2583,7 @@ function infoStep(s,L){
       return `<div class="field"><label class="lbl">${esc(L.en?f.en:f.bn)}${req?' <span class="req">*</span>':''}</label>${inner}</div>`;
     }).join('')}</fieldset>`;
 }
+const answerText=v=>Array.isArray(v)?v.join(', '):String(v??'');
 function qHTML(q,i,s,L){
   const nm='q_'+q.id, rq=q.required?' data-req':'';
   const num=s.bnDigits?bnNum(i+1):(i+1);
@@ -2537,7 +2603,33 @@ function qHTML(q,i,s,L){
   else if(q.type==='number') body=`<input name="${nm}" type="number" inputmode="decimal"${rq}>`;
   else if(q.type==='date') body=`<input name="${nm}" type="date"${rq}>`;
   else if(q.type==='dropdown') body=`<select name="${nm}"${rq}><option value="">-</option>${q.options.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`;
-  return `<fieldset class="qc" data-step><legend>${num}. ${esc(q.text)}${star}</legend>${q.imageMediaId?mediaImg(q.imageMediaId,'qimg'):''}${body}</fieldset>`;
+  else if(q.type==='matrix'){
+    const cols=L.en?['Strongly disagree','Disagree','Neutral','Agree','Strongly agree']:['একদম একমত নই','একমত নই','মাঝামাঝি','একমত','পুরোপুরি একমত'];
+    body=`<div class="matrix"><table><thead><tr><th></th>${cols.map((c,ci)=>`<th>${esc(c)}<div class="muted small">${L.en?ci+1:bnNum(ci+1)}</div></th>`).join('')}</tr></thead><tbody>
+      ${(q.options||[]).map((row,ri)=>`<tr><td>${esc(row)}</td>${cols.map((c,ci)=>`<td><input type="radio" name="${nm}__${ri}" value="${esc(row)} = ${ci+1}"${rq} aria-label="${esc(row)} ${ci+1}"></td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>`;
+  }
+  else if(q.type==='nps') body=`<div class="nps" role="radiogroup" aria-label="NPS">${Array.from({length:11},(_,n)=>`<label><input type="radio" name="${nm}" value="${n}"${rq}> ${L.en?n:bnNum(n)}</label>`).join('')}</div><div class="row muted small" style="justify-content:space-between"><span>${L.en?'Not likely':'সম্ভাবনা কম'}</span><span>${L.en?'Very likely':'খুবই সম্ভাবনা'}</span></div>`;
+  else if(q.type==='ranking') body=(q.options||[]).map((o,oi)=>`<div class="rank-row"><span class="grow">${esc(o)}</span><select name="${nm}__rank${oi}" data-rank-for="${esc(o)}"${rq} aria-label="${esc(o)}"><option value="">-</option>${(q.options||[]).map((_,ri)=>`<option value="${ri+1}">${L.en?ri+1:bnNum(ri+1)}</option>`).join('')}</select></div>`).join('')
+    +`<p class="muted small">${L.en?'Give 1 to your first choice, then 2, 3 and so on.':'সবচেয়ে পছন্দেরটাকে ১ দিন, তারপর ২, ৩ এভাবে।'}</p>`;
+  else if(q.type==='slider') body=`<input name="${nm}" type="range" min="0" max="100" step="1" value="50" data-slider${rq} aria-label="${esc(q.text)}"><div class="row muted small" style="justify-content:space-between"><span>${L.en?'0':'০'}</span><b data-slider-val>${L.en?'50':bnNum(50)}</b><span>${L.en?'100':'১০০'}</span></div>`;
+  else if(q.type==='email') body=`<input name="${nm}" type="email" data-validate="email"${rq} autocomplete="email">`;
+  else if(q.type==='phone') body=`<input name="${nm}" type="tel" inputmode="tel" data-validate="phone"${rq} autocomplete="tel">`;
+  else if(q.type==='location'){
+    const saveUL=UL;UL=L.en?'en':'bn';
+    body=`<div class="field"><label class="lbl">${L.en?'Division':'বিভাগ'}</label><select name="${nm}_div"${rq}>${divisionOptionsHTML('',L.en?'Select':'বেছে নিন')}</select></div>
+      <div class="field"><label class="lbl">${L.en?'District':'জেলা'}</label><select name="${nm}_dist" data-search${rq}>${districtOptionsHTML('',{placeholder:'-'})}</select></div>
+      <div class="field"><label class="lbl">${L.en?'Upazila':'উপজেলা'}</label><input name="${nm}_upz"${rq}></div>`;
+    UL=saveUL;
+  }
+  else if(q.type==='section') return `<fieldset class="qc section-q" data-step data-qid="${q.id}"><legend>${esc(q.text)}</legend>${q.desc?`<p class="muted">${esc(q.desc)}</p>`:''}</fieldset>`;
+  if(q.other&&['single','multi','dropdown'].includes(q.type)){
+    if(q.type==='dropdown') body=body.replace('</select>',`<option value="__other">${L.en?'Other':'অন্যান্য'}</option></select>`);
+    else body+=`<label class="opt"><input type="${q.type==='single'?'radio':'checkbox'}" name="${nm}" value="__other"${rq}><span>${L.en?'Other':'অন্যান্য'}</span></label>`;
+    body+=`<input name="${nm}_other" type="text" placeholder="${L.en?'Please write it here':'এখানে লিখুন'}" aria-label="${L.en?'Other, please specify':'অন্যান্য, লিখুন'}" style="margin-top:6px">`;
+  }
+  const logic=q.showIf&&q.showIf.qid?` data-showif-q="${esc(q.showIf.qid)}" data-showif-v="${esc(q.showIf.value||'')}"`:'';
+  return `<fieldset class="qc" data-step data-qid="${q.id}"${logic}><legend>${num}. ${esc(q.text)}${star}</legend>${q.imageMediaId?mediaImg(q.imageMediaId,'qimg'):''}${body}</fieldset>`;
 }
 function surveyLink(s){return publicUrl('/s/'+s.slug);}
 function effectiveLayout(s){return s.layout==='classic'?'classic':'one';}
@@ -2590,7 +2682,8 @@ function surveyPage(s,o){
       <button type="button" data-svlang="bn" aria-pressed="${L.lang==='bn'}">বাংলা</button>
       <button type="button" data-svlang="en" aria-pressed="${L.lang==='en'}">EN</button></div></div>`:''}
     ${s.coverMediaId?mediaImg(s.coverMediaId,'cover-img'):''}
-    <h2>${esc(s.title)}</h2>${s.desc?`<p class="svd">${esc(s.desc)}</p>`:''}
+    ${s.brandLogoMediaId?mediaImg(s.brandLogoMediaId,'up-prev'):''}${s.brandName?`<div class="muted small" style="font-weight:700">${esc(s.brandName)}</div>`:''}
+    <h2>${esc(s.title||tx('নতুন সার্ভে','New survey'))}</h2>${s.desc?`<p class="svd">${esc(s.desc)}</p>`:''}
     <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0%"></i></div>
     <div class="sv-prog-meta"><span data-prog-step>${layout==='one'?`${L.step} ${L.en?1:bnNum(1)} ${L.of} ${L.en?total:bnNum(total)}`:''}</span><span data-prog-pct>${L.en?'0% '+L.done:bnNum(0)+'% '+L.done}</span></div>
     <form data-sv novalidate autocomplete="off">
@@ -2608,11 +2701,13 @@ function surveyPage(s,o){
       </div>
       <p class="err" role="alert"></p>
     </form>
-    ${o.public?shareBlockHTML(s,L):''}
+    ${s.brandFooter?`<p class="muted small" style="text-align:center">${esc(s.brandFooter)}</p>`:''}${s.hideBranding?'':`<p class="muted small" style="text-align:center">${L.en?'Made with Motamot':'মতামত দিয়ে তৈরি'}</p>`}
   </div>`;
 }
 function stepOk(el){
+  if(el.hidden) return true;
   return $$('[data-req]',el).every(x=>{
+    if(x.dataset&&x.dataset.slider!==undefined) return x.dataset.touched==='1';
     if(x.type==='checkbox'||x.type==='radio') return $$(`input[name="${x.name}"]`,el).some(y=>y.checked);
     return x.value.trim()!=='';
   });
@@ -2674,15 +2769,27 @@ function restoreForm(form,d){
 function bindSurvey(root,s,o){
   o=o||{};
   const form=$('form[data-sv]',root); if(!form) return;
-  const L=sl(s,o.lang), steps=$$('.qc',form), isOne=effectiveLayout(s)==='one';
+  const L=sl(s,o.lang), allSteps=$$('.qc',form), isOne=effectiveLayout(s)==='one'; let steps=allSteps;
   const back=$('.back',root), nxt=$('.next',root), go2=$('.go',root), prog=$('.prog i',root), err=$('.err',root);
   const progBar=$('.prog',root), progStep=$('[data-prog-step]',root), progPct=$('[data-prog-pct]',root);
   const started=o.startedAt||Date.now(), draftKey='mm_draft_'+s.id;
   let cur=Math.max(0,Math.min(steps.length-1,o.step||0));
   const num=n=>L.en?String(n):bnNum(n);
-  const answered=()=>steps.filter(st=>$$('input,select,textarea',st).some(x=>x.name&&(x.type==='checkbox'||x.type==='radio'?x.checked:x.value.trim()!==''))).length;
+  const answered=()=>steps.filter(st=>!st.classList.contains('section-q')&&$$('input,select,textarea',st).some(x=>x.name&&(x.type==='checkbox'||x.type==='radio'?x.checked:(x.dataset&&x.dataset.slider!==undefined?x.dataset.touched==='1':x.value.trim()!=='')))).length;
+  const sourceVals=qid=>$$('[name="q_'+qid+'"]',form).filter(x=>x.type==='checkbox'||x.type==='radio'?x.checked:true).map(x=>x.value);
+  const applyLogic=()=>{
+    allSteps.forEach(st=>{
+      const qid=st.dataset.showifQ; if(!qid) return;
+      const want=st.dataset.showifV||'';
+      const show=!want||sourceVals(qid).includes(want);
+      st.hidden=!show;
+      $$('input,select,textarea',st).forEach(x=>{x.disabled=!show;});
+    });
+    steps=allSteps.filter(st=>!st.hidden);
+    if(cur>=steps.length) cur=Math.max(0,steps.length-1);
+  };
   const setProg=()=>{
-    const pct=steps.length?Math.round((isOne?(cur+1):answered())/steps.length*100):100;
+    const pct=steps.length?Math.round((isOne?cur:answered())/steps.length*100):100;
     if(prog) prog.style.width=pct+'%';
     if(progBar) progBar.setAttribute('aria-valuenow',String(pct));
     if(progStep) progStep.textContent=isOne?`${L.step} ${num(cur+1)} ${L.of} ${num(steps.length)}`:'';
@@ -2690,8 +2797,9 @@ function bindSurvey(root,s,o){
   };
   const markInvalid=()=>steps.forEach(st=>st.classList.toggle('bad',!stepOk(st)));
   const show=i=>{
+    applyLogic();
     cur=Math.max(0,Math.min(steps.length-1,i));
-    steps.forEach((el,k)=>el.classList.toggle('cur',k===cur));
+    allSteps.forEach(el=>el.classList.toggle('cur',steps[cur]===el));
     if(isOne){back.hidden=cur===0;nxt.hidden=cur===steps.length-1;go2.hidden=cur!==steps.length-1;}
     else{back.hidden=true;nxt.hidden=true;go2.hidden=false;}
     err.textContent='';setProg();
@@ -2707,10 +2815,28 @@ function bindSurvey(root,s,o){
     }
     const em=steps[i].querySelector('[name="f_email"]');
     if(em&&em.value.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim())){err.textContent=L.emailBad;return false;}
+    for(const x of $$('[data-validate]',steps[i])){
+      if(!x.value.trim()) continue;
+      if(x.dataset.validate==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.value.trim())){err.textContent=L.emailBad;return false;}
+      if(x.dataset.validate==='phone'&&!/^(01\d{9}|8801\d{9})$/.test(x.value.replace(/\D/g,''))){err.textContent=L.mobileBad;return false;}
+    }
+    const ranks=$$('[data-rank-for]',steps[i]);
+    if(ranks.length){
+      const vals=ranks.map(x=>x.value).filter(Boolean);
+      if(new Set(vals).size!==vals.length){err.textContent=L.en?'Each rank can be used only once.':'একই র‍্যাংক দুইবার দেওয়া যাবে না।';return false;}
+    }
+    const otherSel=$$('input[value="__other"],select',steps[i]).some(x=>x.type==='select-one'?x.value==='__other':x.checked);
+    if(otherSel){const oi=steps[i].querySelector('[name$="_other"]');if(oi&&!oi.value.trim()){err.textContent=L.req;return false;}}
     return true;
   };
-  form.addEventListener('input',()=>{markInvalid();setProg();});
-  form.addEventListener('change',()=>{markInvalid();setProg();});
+  let startCounted=false;
+  const countStart=()=>{if(startCounted||o.preview||o.test) return;startCounted=true;
+    try{if(sessionStorage.getItem('mm_started_'+s.id)) return;sessionStorage.setItem('mm_started_'+s.id,'1');}catch(e){}
+    s.starts=(s.starts||0)+1;
+    if(window.FB&&FB.db) FB.db.collection('surveys').doc(s.id).update({starts:firebase.firestore.FieldValue.increment(1)}).catch(()=>{});
+  };
+  form.addEventListener('input',e=>{countStart();if(e.target.dataset&&e.target.dataset.slider!==undefined){e.target.dataset.touched='1';const v=e.target.closest('.qc')?.querySelector('[data-slider-val]');if(v)v.textContent=L.en?e.target.value:bnNum(e.target.value);}applyLogic();markInvalid();setProg();});
+  form.addEventListener('change',()=>{applyLogic();markInvalid();setProg();});
   if(isOne){
     nxt.addEventListener('click',()=>{if(!stepValid(cur)) return;show(cur+1);});
     back.addEventListener('click',()=>show(cur-1));
@@ -2729,7 +2855,6 @@ function bindSurvey(root,s,o){
     }
     pubShell(surveyPage(s,{lang,public:true}));
     bindSurvey($('#root'),s,{lang,step:cur,values,startedAt:started,focus:false});
-    paintQRBoxes($('#root'),s);
   }));
   if(o.values) restoreForm(form,o.values);
   else if(!o.preview){
@@ -2753,6 +2878,7 @@ function bindSurvey(root,s,o){
   }
   form.addEventListener('submit',async e=>{
     e.preventDefault();
+    if(o.test){showPopup({icon:'🧪',title:L.en?'Test answer':'টেস্ট উত্তর',body:L.en?'This was only a test. Nothing was saved.':'এটা শুধু টেস্ট ছিল। কিছুই সেভ হয়নি।'});return;}
     const fd=new FormData(form);
     if(fd.get('website')) return go('/thanks/'+encodeURIComponent(s.slug));
     for(let i=0;i<steps.length;i++) if(!stepValid(i)){show(i);return;}
@@ -2770,9 +2896,21 @@ function bindSurvey(root,s,o){
     const respondent={};
     FIELDS.forEach(f=>{if(sv.fields[f.k]!=='off') respondent[f.k]=String(fd.get('f_'+f.k)||'').trim();});
     const answers={};
-    sv.questions.forEach(q=>{const vals=fd.getAll('q_'+q.id).filter(v=>v!=='');answers[q.id]=q.type==='multi'?vals:(vals[0]??'');});
-    const rec={id:uid(),surveyId:sv.id,ownerId:sv.ownerId,at:Date.now(),startedAt:started,consentAt:Date.now(),respondent,answers,
-      snapshot:sv.questions.map(q=>({id:q.id,text:q.text,type:q.type,options:[...q.options]}))};
+    sv.questions.forEach(q=>{
+      if(q.type==='section') return;
+      const otherTxt=String(fd.get('q_'+q.id+'_other')||'').trim();
+      if(q.type==='matrix'){answers[q.id]=(q.options||[]).map((row,ri)=>String(fd.get('q_'+q.id+'__'+ri)||'')).filter(Boolean);return;}
+      if(q.type==='ranking'){
+        answers[q.id]=(q.options||[]).map((o,oi)=>({o,r:+fd.get('q_'+q.id+'__rank'+oi)||99})).filter(x=>x.r<99).sort((a,b)=>a.r-b.r).map(x=>x.o);return;
+      }
+      if(q.type==='location'){
+        answers[q.id]=[fd.get('q_'+q.id+'_div'),fd.get('q_'+q.id+'_dist'),fd.get('q_'+q.id+'_upz')].filter(Boolean).join(', ');return;
+      }
+      let vals=fd.getAll('q_'+q.id).filter(v=>v!=='').map(v=>v==='__other'?(otherTxt||'অন্যান্য'):v);
+      answers[q.id]=q.type==='multi'?vals:(vals[0]??'');
+    });
+    const rec={id:uid(),surveyId:sv.id,ownerId:sv.ownerId,at:Date.now(),startedAt:started,consentAt:Date.now(),respondent,answers,source:o.source||'',device:innerWidth<700?'mobile':(innerWidth<1100?'tablet':'desktop'),lang:L.lang,
+      snapshot:sv.questions.map(q=>({id:q.id,text:q.text,type:q.type,options:[...(q.options||[])]}))};
     try{
       const batch=FB.db.batch();
       batch.set(FB.db.collection('responses').doc(rec.id),cleanDoc(rec));
@@ -2787,6 +2925,7 @@ function bindSurvey(root,s,o){
       return;
     }
     sv.responseCount=(sv.responseCount||0)+1;
+    if(sv.webhook&&/^https:\/\//.test(sv.webhook)){try{fetch(sv.webhook,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({survey:sv.title,slug:sv.slug,at:rec.at,answers:rec.answers,source:rec.source})});}catch(e){}}
     SYNCED.surveys[sv.id]=JSON.stringify(cleanDoc(sv));
     try{localStorage.removeItem(draftKey);}catch(e){}
     go('/thanks/'+encodeURIComponent(sv.slug));
@@ -2803,24 +2942,25 @@ async function publicSurvey(slug){
       <p class="muted">${tx('লিংকটা হয়তো ভুল, নয়তো সার্ভেটা মুছে ফেলা হয়েছে।','The link might be wrong, or the survey may have been deleted.')}</p><a class="btn" href="/">${tx('হোমপেজ','Home')}</a></div>`);
     return;
   }
-  const ok=surveyOpen(s);
+  const qs=new URLSearchParams(location.search);
+  const isTest=qs.get('test')==='1', src=(qs.get('src')||'').slice(0,40);
+  const ok=isTest?{ok:true}:surveyOpen(s);
   if(!ok.ok){
     const L=sl(s);
     const msg={closed:L.closed,archived:L.archived,ended:L.ended,notyet:L.notyet,full:L.full}[ok.why]||L.closed;
-    pubShell(`<div class="sv" style="${themeVars(s)};text-align:center" lang="${L.lang}">${s.coverMediaId?mediaImg(s.coverMediaId,'cover-img'):''}<h2>${esc(s.title)}</h2><p>${esc(msg)}</p>${shareBlockHTML(s,L)}</div>`);
+    pubShell(`<div class="sv" style="${themeVars(s)};text-align:center" lang="${L.lang}">${s.coverMediaId?mediaImg(s.coverMediaId,'cover-img'):''}<h2>${esc(s.title)}</h2><p>${esc(msg)}</p></div>`);
     paintQRBoxes($('#root'),s);
     return;
   }
-  pubShell(surveyPage(s,{public:true}));
-  bindSurvey($('#root'),s,{});
-  paintQRBoxes($('#root'),s);
-  if(!sessionStorage.getItem('mm_started_'+s.id)){
-    try{sessionStorage.setItem('mm_started_'+s.id,'1');}catch(e){}
-    s.starts=(s.starts||0)+1;
+  pubShell((isTest?`<div class="card" style="margin-bottom:10px;text-align:center">🧪 ${tx('এটা টেস্ট লিংক। উত্তর সেভ হবে না।','This is a test link. Answers will not be saved.')}</div>`:'')+surveyPage(s,{public:true}));
+  bindSurvey($('#root'),s,{test:isTest,source:src});
+  if(!isTest&&!sessionStorage.getItem('mm_viewed_'+s.id)){
+    try{sessionStorage.setItem('mm_viewed_'+s.id,'1');}catch(e){}
+    s.views=(s.views||0)+1;
     SYNCED.surveys[s.id]=JSON.stringify(cleanDoc(s));
     FB.db.collection('surveys').doc(s.id)
-      .update({starts:firebase.firestore.FieldValue.increment(1)})
-      .catch(e=>console.error('starts counter',e));
+      .update({views:firebase.firestore.FieldValue.increment(1)})
+      .catch(e=>console.error('views counter',e));
   }
 }
 async function thanksView(slug){
@@ -2847,7 +2987,11 @@ async function thanksView(slug){
 function renderEditor(s){
   const locked=responsesOf(s).length>0, p=plan(), mobReq=s.fields.mobile==='required', st=surveyStatus(s);
   $('#ed').innerHTML=`
-  <div class="card sec">
+  <nav class="bld-tabs" aria-label="${tx('বিল্ডারের অংশ','Builder sections')}">
+    ${[['b-basics',tx('মৌলিক','Basics')],['b-design',tx('ডিজাইন','Design')],['b-info',tx('তথ্য','Info')],['b-questions',tx('প্রশ্ন','Questions')],['b-schedule',tx('সময়সীমা','Schedule')],['publish-check',tx('প্রকাশ যাচাই','Publish check')]].map(([id,l])=>`<a href="#${id}" data-act="scroll" data-id="${id}">${l}</a>`).join('')}
+  </nav>
+  ${st==='live'?`<div class="card sec" style="border-color:#f59e0b"><b>⚠ ${tx('সার্ভেটা এখন চালু আছে','This survey is live')}</b><p class="muted small" style="margin:4px 0 0">${tx('বদলগুলো সঙ্গে সঙ্গে লাইভ পেজে দেখা যাবে। উত্তর আসা শুরু হলে প্রশ্নের ধরন বদলানো যাবে না।','Changes appear on the live page right away. Once answers start, question types cannot change.')}</p></div>`:''}
+  <div class="card sec" id="b-basics">
     <h3>${tx('১. মৌলিক তথ্য','1. Basics')}</h3>
     <div class="field"><label class="lbl" for="f_title">${tx('শিরোনাম','Title')}</label><input id="f_title" data-f="title" value="${esc(s.title)}"></div>
     <div class="field"><label class="lbl" for="f_desc">${tx('বিস্তারিত','Description')}</label><textarea id="f_desc" data-f="desc">${esc(s.desc)}</textarea></div>
@@ -2856,6 +3000,12 @@ function renderEditor(s){
         <select id="f_lang" data-f="lang" style="width:100%"><option value="bn" ${s.lang==='bn'?'selected':''}>বাংলা</option><option value="en" ${s.lang==='en'?'selected':''}>English</option><option value="both" ${s.lang==='both'?'selected':''}>${tx('দুটোই (বাংলা + English)','Both (Bangla + English)')}</option></select></div>
       <div class="field"><label class="lbl" for="f_slug">${tx('লিংক (Slug)','Link (slug)')}</label><input id="f_slug" data-f="slug" value="${esc(s.slug)}"></div>
     </div>
+    <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label class="lbl" for="f_tag">${tx('ট্যাগ (নিজের জন্য)','Tag (for yourself)')}</label><input id="f_tag" data-f="tag" value="${esc(s.tag||'')}" placeholder="${tx('যেমন: মার্কেটিং','e.g. Marketing')}"></div>
+      <div class="field"><label class="lbl" for="f_brand">${tx('প্রতিষ্ঠানের নাম (সার্ভে পেজে)','Organisation name (on survey page)')}</label><input id="f_brand" data-f="brandName" value="${esc(s.brandName||'')}"></div>
+      <div class="field"><label class="lbl" for="f_bfoot">${tx('নিচে ছোট লেখা','Footer note')}</label><input id="f_bfoot" data-f="brandFooter" value="${esc(s.brandFooter||'')}"></div>
+      <div class="field"><label class="lbl" for="f_hook">Webhook URL</label><input id="f_hook" data-f="webhook" value="${esc(s.webhook||'')}" placeholder="https://"></div>
+    </div>
     <label class="chk"><input type="checkbox" data-f="bnDigits" ${s.bnDigits?'checked':''}> ${tx('বাংলা সংখ্যা (১, ২, ৩) দেখান','Show Bengali numerals')}</label>
     <div class="field"><span class="lbl">${tx('কভার ছবি','Cover image')}</span>
       <div class="row">${s.coverMediaId?mediaImg(s.coverMediaId,'up-prev'):''}
@@ -2863,7 +3013,7 @@ function renderEditor(s){
         ${s.coverMediaId?`<button type="button" class="btn sm danger" data-act="imgdel" data-kind="cover">${tx('ছবি মুছুন','Remove image')}</button>`:''}
       </div></div>
   </div>
-  <div class="card sec">
+  <div class="card sec" id="b-design">
     <h3>${tx('২. লুক ও রং','2. Look & colour')}</h3>
     <div class="field"><span class="lbl">${tx('লেআউট','Layout')}</span>
       <div class="seg" role="group">
@@ -2881,7 +3031,7 @@ function renderEditor(s){
         <option value="pill" ${s.shape==='pill'?'selected':''}>Pill</option>
         <option value="square" ${s.shape==='square'?'selected':''}>${tx('চারকোণা','Square')}</option></select></div>
   </div>
-  <div class="card sec">
+  <div class="card sec" id="b-info">
     <h3>${tx('৩. উত্তরদাতার তথ্য','3. Respondent info')}</h3>
     <p class="muted small" style="margin-top:0">${tx('প্রতিটা তথ্যের জন্য বেছে নিন: নেবেন না, চাইলে দিতে পারবে, নাকি অবশ্যই দিতে হবে। নামটা শুরু থেকেই চালু থাকে।','For each detail, choose: do not ask, optional, or must fill in. Name is on from the start.')}</p>
     ${FIELDS.map(f=>`<div class="row" style="margin-bottom:6px"><span class="grow">${tx(f.bn,f.en)}</span>
@@ -2897,16 +3047,26 @@ function renderEditor(s){
       </select>
       <p class="muted small" style="margin:4px 0 0">${tx('IP নিয়মে একই নেটওয়ার্ক থেকে একবারই উত্তর দেওয়া যাবে। নেটওয়ার্ক বদলালে আবার দেওয়া যাবে। IP বোঝা না গেলে ডিভাইস দেখে ঠেকানো হবে।','With the IP rule, one answer per network. A different network can answer again. If we cannot tell the IP, we check the device instead.')}</p></div>
   </div>
-  <div class="card sec">
+  <div class="card sec" id="b-questions">
     <h3>${tx('৪. প্রশ্ন','4. Questions')} <span class="muted small">(${N(s.questions.length)}/${N(p.questions)})</span></h3>
     ${locked?`<p class="pill st-draft" style="margin-bottom:10px">${tx('উত্তর আসা শুরু হয়ে গেছে, তাই প্রশ্নের ধরন বদলানো বা মোছা এখন বন্ধ।','Answers have started coming in, so question types can no longer change or be removed.')}</p>`:''}
+    <div class="outline">${s.questions.map((q,i)=>`<a href="#qrow-${q.id}" data-act="scroll" data-id="qrow-${q.id}">${N(i+1)}. ${esc(q.text||tx('খালি প্রশ্ন','Empty question'))}</a>`).join('')}</div>
     ${s.questions.map((q,i)=>`
-      <div class="qrow">
+      <div class="qrow" id="qrow-${q.id}">
         <div class="top2"><span class="pill">${N(i+1)}</span>
           <input data-f="qtext" data-id="${q.id}" value="${esc(q.text)}" placeholder="${tx('প্রশ্ন লিখুন','Question text')}" aria-label="${tx('প্রশ্ন','Question')} ${i+1}">
           <select data-f="qtype" data-id="${q.id}" ${locked?'disabled':''} aria-label="${tx('ধরন','Type')}">
             ${QTYPES.map(([v,b,e])=>`<option value="${v}" ${q.type===v?'selected':''}>${tx(b,e)}</option>`).join('')}</select></div>
-        ${CHOICE.includes(q.type)?`<textarea data-f="qopts" data-id="${q.id}" placeholder="${tx('প্রতি লাইনে একটা করে অপশন লিখুন','One option on each line')}" aria-label="${tx('অপশন','Options')}">${esc(q.options.join('\n'))}</textarea>`:''}
+        ${CHOICE.includes(q.type)?`<textarea data-f="qopts" data-id="${q.id}" placeholder="${tx(q.type==='matrix'?'প্রতি লাইনে একটা করে সারি লিখুন':'প্রতি লাইনে একটা করে অপশন লিখুন',q.type==='matrix'?'One row on each line':'One option on each line')}" aria-label="${tx('অপশন','Options')}">${esc((q.options||[]).join('\n'))}</textarea>`:''}
+        <div class="row" style="flex-wrap:wrap;gap:10px">
+          ${['single','multi','dropdown'].includes(q.type)?`<label class="chk"><input type="checkbox" data-f="qother" data-id="${q.id}" ${q.other?'checked':''}> ${tx('অন্যান্য (লিখুন) অপশন','Other (please specify)')}</label>`:''}
+          <label class="muted small">${tx('দেখাবে শুধু যদি','Show only if')}
+            <select data-f="qshowq" data-id="${q.id}" aria-label="${tx('শর্তের প্রশ্ন','Condition question')}">
+              <option value="">${tx('সবসময়','Always')}</option>
+              ${s.questions.slice(0,i).filter(x=>['single','multi','dropdown','yesno'].includes(x.type)).map(x=>`<option value="${x.id}" ${q.showIf&&q.showIf.qid===x.id?'selected':''}>${esc(x.text||tx('আগের প্রশ্ন','Earlier question'))}</option>`).join('')}
+            </select></label>
+          <input data-f="qshowv" data-id="${q.id}" value="${esc(q.showIf?q.showIf.value||'':'')}" placeholder="${tx('উত্তরটা হুবহু লিখুন','Exact answer')}" style="max-width:190px" aria-label="${tx('শর্তের উত্তর','Condition answer')}">
+        </div>
         <div class="row">
           <label class="chk"><input type="checkbox" data-f="qreq" data-id="${q.id}" ${q.required?'checked':''}> ${tx('বাধ্যতামূলক','Required')}</label>
           ${q.imageMediaId?mediaImg(q.imageMediaId,'up-prev'):''}
@@ -2920,15 +3080,16 @@ function renderEditor(s){
         </div></div>`).join('')}
     <button class="btn" data-act="qadd" ${s.questions.length>=p.questions?'disabled':''}>${ic('plus')}${tx('প্রশ্ন যোগ করুন','Add question')}</button>
   </div>
-  <div class="card sec">
+  <div class="card sec" id="b-schedule">
     <h3>${tx('৫. সময়সীমা ও সীমা','5. Schedule & limits')}</h3>
     <div class="grid-cards" style="grid-template-columns:1fr 1fr 1fr;gap:10px">
-      <div class="field"><label class="lbl" for="f_start">${tx('শুরুর তারিখ','Start date')}</label><input id="f_start" type="date" data-f="start" value="${s.start}"></div>
-      <div class="field"><label class="lbl" for="f_end">${tx('শেষের তারিখ','End date')}</label><input id="f_end" type="date" data-f="end" value="${s.end}"></div>
+      <div class="field"><label class="lbl" for="f_start">${tx('শুরুর তারিখ','Start date')}</label><input id="f_start" type="date" data-f="start" value="${s.start}"><span class="muted small">${fmtDMY(s.start)}</span></div>
+      <div class="field"><label class="lbl" for="f_end">${tx('শেষের তারিখ','End date')}</label><input id="f_end" type="date" data-f="end" value="${s.end}"><span class="muted small">${s.end?fmtDMY(s.end)+' · '+tx('রাত ১১:৫৯ পর্যন্ত (ঢাকার সময়)','until 11:59 PM (Dhaka time)'):''}</span></div>
       <div class="field"><label class="lbl" for="f_limit">${tx('সর্বোচ্চ উত্তর (০ = সীমাহীন)','Max responses (0 = unlimited)')}</label><input id="f_limit" type="number" min="0" max="${p.responses}" data-f="limit" value="${s.limit||0}"></div>
     </div>
     <div class="field"><label class="lbl" for="f_thanks">${tx('ধন্যবাদ জানিয়ে যা লিখবেন','Your thank-you note')}</label><textarea id="f_thanks" data-f="thanks">${esc(s.thanks)}</textarea></div>
   </div>
+  ${publishChecklistHTML(s)}
   <div class="card sec row">
     <span class="grow">${tx('অবস্থা:','Status:')} <span class="pill st-${st}">${STATUS_LABEL[st]()}</span></span>
     ${surveyActionsHTML(s)}
@@ -2942,9 +3103,10 @@ function renderPreview(s){
 }
 function touch(s,structural){
   s.updatedAt=Date.now();
+  maybeCountSurvey(s,true);
   const ok=save();
   if(structural){renderEditor(s);enhanceSelects($('#ed'));}
-  const el=$('#saveState'); if(el) el.textContent=ok?tx('সেভ হয়েছে','Saved'):tx('সেভ হয়নি, আবার চেষ্টা করুন','Not saved');
+  const el=$('#saveState'); if(el) el.textContent=ok?tx('সেভ হয়েছে','Saved')+' · '+fmtTime(Date.now()):tx('সেভ হয়নি, আবার চেষ্টা করুন','Not saved');
   renderPreview(s);
 }
 function qOf(s,id){return s.questions.find(q=>q.id===id);}
@@ -2965,6 +3127,10 @@ function editField(el){
     case 'end': s.end=v; break;
     case 'limit': s.limit=Math.max(0,Math.min(+v||0,plan().responses)); break;
     case 'thanks': s.thanks=v; break;
+    case 'tag': s.tag=v; break;
+    case 'brandName': s.brandName=v; break;
+    case 'brandFooter': s.brandFooter=v; break;
+    case 'webhook': s.webhook=v.trim(); break;
     case 'shape': s.shape=v; break;
     case 'color': s.p=v; break;
     case 'acc': s.a=v; break;
@@ -2976,11 +3142,14 @@ function editField(el){
     case 'qtext': {const q=qOf(s,el.dataset.id); if(q) q.text=v; break;}
     case 'qopts': {const q=qOf(s,el.dataset.id); if(q) q.options=v.split('\n').map(x=>x.trim()).filter(Boolean); break;}
     case 'qreq': {const q=qOf(s,el.dataset.id); if(q) q.required=v; break;}
+    case 'qother': {const q=qOf(s,el.dataset.id); if(q) q.other=v; structural=true; break;}
+    case 'qshowq': {const q=qOf(s,el.dataset.id); if(q){q.showIf=v?{qid:v,value:(q.showIf&&q.showIf.value)||''}:null;} structural=true; break;}
+    case 'qshowv': {const q=qOf(s,el.dataset.id); if(q&&q.showIf) q.showIf.value=v; break;}
     case 'qtype': {
       const q=qOf(s,el.dataset.id); if(!q) break;
       if(responsesOf(s).length){toast(tx('উত্তর আসা শুরু হলে প্রশ্নের ধরন আর বদলানো যায় না','Once answers start coming in, the question type stays as it is'));renderEditor(s);return;}
       q.type=v;
-      if(CHOICE.includes(v)&&!q.options.length) q.options=[tx('অপশন ১','Option 1'),tx('অপশন ২','Option 2')];
+      if(CHOICE.includes(v)&&!(q.options||[]).length) q.options=v==='matrix'?[tx('সারি ১','Row 1'),tx('সারি ২','Row 2')]:[tx('অপশন ১','Option 1'),tx('অপশন ২','Option 2')];
       structural=true; break;}
     default: return;
   }
@@ -3002,10 +3171,23 @@ function custOverview(u){
   </div>
   <div class="kpis">
     ${kpi(tx('সক্রিয় সার্ভে','Live surveys'),N(live),`${tx('মোট বানানো','Created')}: ${N(created)} / ${N(p.surveys)}`,'/app/surveys')}
-    ${kpi(tx('মোট সার্ভে','Total surveys'),N(mine.length),'','/app/surveys')}
-    ${kpi(tx('মোট উত্তর','Total responses'),N(resp.length),'',recent.length?'/app/responses/'+recent[0].surveyId:'/app/surveys')}
-    ${kpi(tx('আজকের উত্তর','Today'),N(todays),'',recent.length?'/app/responses/'+recent[0].surveyId:'/app/surveys')}
+    ${kpi(tx('মোট দেখেছেন','Total views'),N(mine.reduce((a,x)=>a+surveyViews(x),0)),tx('শুরু করেছেন','Started')+': '+N(mine.reduce((a,x)=>a+(x.starts||0),0)),'/app/surveys')}
+    ${kpi(tx('মোট উত্তর','Total responses'),N(resp.length),tx('শেষ পর্যন্ত গেছেন','Completion')+': '+(mine.reduce((a,x)=>a+(x.starts||0),0)?N(Math.min(100,Math.round(resp.length/Math.max(1,mine.reduce((a,x)=>a+(x.starts||0),0))*100)))+'%':'-'),recent.length?'/app/responses/'+recent[0].surveyId:'/app/surveys')}
+    ${kpi(tx('আজকের উত্তর','Today'),N(todays),tx('গত ৭ দিনে','Last 7 days')+': '+N(resp.filter(r=>r.at>Date.now()-7*864e5).length),recent.length?'/app/responses/'+recent[0].surveyId:'/app/surveys')}
   </div>
+  ${(()=>{const days=Array.from({length:14},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(13-i));const k=d.toDateString();return resp.filter(r=>new Date(r.at).toDateString()===k).length;});
+    const mx=Math.max(1,...days);
+    const attention=[...mine.filter(x=>surveyStatus(x)==='live'&&x.end&&x.end<=dhakaYmd(new Date(Date.now()+3*864e5))).map(x=>tx('শীঘ্রই শেষ হবে: ','Ending soon: ')+esc(x.title)),
+      ...mine.filter(x=>!surveyCounted(x)).map(x=>tx('খসড়া বাকি: ','Unfinished draft: ')+(esc(x.title)||tx('নতুন সার্ভে','New survey'))),
+      ...(surveyCreditLeft(u)<=1?[tx('প্ল্যানের সীমা প্রায় শেষ','Plan limit nearly reached')]:[])];
+    const top=[...mine].sort((a,b)=>responsesOf(b).length-responsesOf(a).length)[0];
+    return `<div class="two" style="margin-bottom:12px">
+      <div class="card stack"><h3>${tx('গত ১৪ দিনের উত্তর','Responses, last 14 days')}</h3>
+        <div class="trend" role="img" aria-label="${tx('গত ১৪ দিনের উত্তর','Responses in the last 14 days')}">${days.map(n=>`<i style="height:${Math.max(4,n/mx*100)}%" title="${N(n)}"></i>`).join('')}</div>
+        <p class="muted small" style="margin:0">${tx('গত ৩০ দিনে','Last 30 days')}: <b>${N(resp.filter(r=>r.at>Date.now()-30*864e5).length)}</b>${top&&responsesOf(top).length?' · '+tx('সবচেয়ে বেশি উত্তর','Top survey')+': <b>'+esc(top.title)+'</b> ('+N(responsesOf(top).length)+')':''}</p></div>
+      <div class="card stack"><h3>${tx('মনোযোগ দরকার','Needs attention')}</h3>
+        ${attention.length?`<ul class="ans">${attention.slice(0,6).map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p class="muted" style="margin:0">${tx('এখন সব ঠিকঠাক আছে।','Everything looks fine right now.')}</p>`}
+      </div></div>`;})()}
   ${S.deleteRequests.length?`<div class="card stack" style="margin-bottom:12px"><h3>${tx('তথ্য মোছার অনুরোধ','Data deletion requests')} (${N(S.deleteRequests.length)})</h3>
     ${S.deleteRequests.slice(0,10).map(r=>{const sv=S.surveys.find(x=>x.id===r.surveyId);return `<div class="row small"><span class="grow"><b>${esc(r.contact||'')}</b> · ${esc(sv?sv.title:'')} ${r.message?'· '+esc(r.message):''} <span class="muted">${fmtTime(r.at)}</span></span><button class="btn sm" data-act="delreqdone" data-id="${r.id}">${tx('সম্পন্ন','Done')}</button></div>`;}).join('')}
   </div>`:''}
@@ -3025,11 +3207,10 @@ function custOverview(u){
       ${latestPayment(u)&&latestPayment(u).status==='approved'?`<div class="small"><span class="pill st-active">✓ ${tx('পেমেন্ট যাচাই হয়েছে','Payment verified')}</span> <span class="muted">${esc(latestPayment(u).planName||'')}</span></div>`:''}
       ${latestPayment(u)&&latestPayment(u).status==='pending'?`<div class="small"><span class="pill st-pending">${tx('পেমেন্ট যাচাই চলছে','Payment being checked')}</span> <span class="muted">${esc(latestPayment(u).planName||'')}</span></div>`:''}
       ${surveyCreditLeft(u)<=0?`<div class="small" style="color:var(--danger,#c0392b);font-weight:600">🔒 ${tx('সার্ভে বানানোর সীমা শেষ। নতুন সার্ভে বানাতে প্ল্যান আপগ্রেড করুন।','Survey limit reached. Upgrade your plan to create more.')}</div>`:''}
-      <div class="row"><a class="btn sm primary" href="/pricing">${tx('প্ল্যান আপগ্রেড করুন','Upgrade plan')}</a></div>
+      ${isTopPlan(u)?`<p class="muted small">${tx('আপনি সবচেয়ে বড় প্ল্যানেই আছেন।','You are on the largest plan.')}</p>`:`<div class="row"><a class="btn sm primary" href="/pricing">${tx('প্ল্যান আপগ্রেড করুন','Upgrade plan')}</a></div>`}
       <hr style="border:0;border-top:1px solid var(--line);width:100%">
       <h3>${tx('দ্রুত কাজ','Quick actions')}</h3>
       <div class="stack" style="gap:6px">
-        <button class="btn" data-act="new">${ic('plus')}${tx('নতুন সার্ভে বানান','Create a survey')}</button>
         <a class="btn" href="/app/templates">${ic('layers')}${tx('টেমপ্লেট থেকে শুরু','Start from a template')}</a>
         <a class="btn" href="/app/profile">${ic('user')}${tx('আমার প্রোফাইল','My profile')}</a>
       </div>
@@ -3039,7 +3220,8 @@ function custOverview(u){
 
 /* ---------- survey actions / share / list views ---------- */
 function surveyViewMode(key){
-  try{return localStorage.getItem(key)==='card'?'card':'list';}catch(e){return 'list';}
+  try{const v=localStorage.getItem(key);if(v==='card'||v==='list') return v;}catch(e){}
+  return innerWidth<700?'card':'list';
 }
 function viewToggleHTML(key,act){
   const v=surveyViewMode(key);
@@ -3050,23 +3232,26 @@ function viewToggleHTML(key,act){
 function surveyActionsHTML(s,o){
   o=o||{}; const st=surveyStatus(s), admin=!!o.admin;
   const btn=(act,icon,label,cls)=>`<button type="button" class="btn sm ${cls||''}" data-act="${act}" data-id="${s.id}" title="${label}" aria-label="${label}">${ic(icon)}${label}</button>`;
-  const parts=[];
-  parts.push(btn('shareopen','share',tx('শেয়ার','Share')));
+  const parts=[], more=[];
   if(!admin){
-    parts.push(`<a class="btn sm" href="/app/builder/${s.id}" title="${tx('এডিট','Edit')}" aria-label="${tx('এডিট','Edit')}">${ic('edit')}${tx('এডিট','Edit')}</a>`);
-    parts.push(`<a class="btn sm" href="/app/responses/${s.id}" title="${tx('উত্তর','Responses')}" aria-label="${tx('উত্তর','Responses')}">${ic('eye')}${tx('উত্তর','Responses')}</a>`);
-    parts.push(`<a class="btn sm" href="/app/report/${s.id}" title="${tx('রিপোর্ট','Report')}" aria-label="${tx('রিপোর্ট','Report')}">${ic('bar')}${tx('রিপোর্ট','Report')}</a>`);
-    parts.push(btn('dup','duplicate',tx('ডুপ্লিকেট','Duplicate')));
+    parts.push(`<a class="btn sm" href="/app/builder/${s.id}">${ic('edit')}${tx('এডিট','Edit')}</a>`);
+    parts.push(btn('shareopen','share',tx('শেয়ার','Share')));
+    parts.push(`<a class="btn sm" href="/app/responses/${s.id}">${ic('eye')}${tx('উত্তর','Responses')}</a>`);
+    parts.push(`<a class="btn sm" href="/app/report/${s.id}">${ic('bar')}${tx('রিপোর্ট','Report')}</a>`);
+    more.push(btn('dup','duplicate',tx('ডুপ্লিকেট','Duplicate')));
   }else{
-    parts.push(`<a class="btn sm" href="/admin/survey/${s.id}/report" title="${tx('রিপোর্ট','Report')}">${ic('bar')}${tx('রিপোর্ট','Report')}</a>`);
-    parts.push(`<a class="btn sm" href="/admin/survey/${s.id}/responses" title="${tx('উত্তর','Responses')}">${ic('eye')}${tx('উত্তর','Responses')}</a>`);
+    parts.push(btn('shareopen','share',tx('শেয়ার','Share')));
+    parts.push(`<a class="btn sm" href="/admin/survey/${s.id}/report">${ic('bar')}${tx('রিপোর্ট','Report')}</a>`);
+    parts.push(`<a class="btn sm" href="/admin/survey/${s.id}/responses">${ic('eye')}${tx('উত্তর','Responses')}</a>`);
   }
   const closeAct=admin?'adminClose':'unpub', archAct=admin?'adminArchive':'archive', reactAct=admin?'adminReactivate':'svreactivate';
   if(st==='draft') parts.push(btn(admin?'adminReactivate':'pub','check',tx('প্রকাশ করুন','Publish'),'primary'));
-  if(st==='live') parts.push(btn(closeAct,'ban',tx('বন্ধ করুন','Close')));
-  if(st==='closed'||st==='archived') parts.push(btn(reactAct,'reactivate',tx('আবার চালু করুন','Reactivate'),'primary'));
-  if(st!=='archived') parts.push(btn(archAct,'archive',tx('আর্কাইভ','Archive')));
-  if(!admin) parts.push(btn('del','trash',tx('ট্র্যাশ','Trash'),'danger'));
+  if(st==='live') more.push(btn(closeAct,'ban',tx('বন্ধ করুন','Close')));
+  if(st==='closed'||st==='archived'||st==='ended') more.push(btn(reactAct,'reactivate',tx('আবার চালু করুন','Reactivate'),'primary'));
+  if(st!=='archived') more.push(btn(archAct,'archive',tx('আর্কাইভ','Archive')));
+  if(!admin&&!surveyCounted(s)) more.push(btn('discarddraft','trash',tx('খসড়া ফেলে দিন','Discard draft'),'danger'));
+  else if(!admin) more.push(btn('del','trash',tx('ট্র্যাশ','Trash'),'danger'));
+  if(more.length) parts.push(`<details class="more-menu"><summary class="btn sm" aria-label="${tx('আরো কাজ','More actions')}">⋯ ${tx('আরো','More')}</summary><div class="menu">${more.join('')}</div></details>`);
   return `<div class="survey-actions">${parts.join('')}</div>`;
 }
 function openShareModal(s){
@@ -3096,30 +3281,38 @@ const surveyRow=s=>{
   const st=surveyStatus(s), n=responsesOf(s).length;
   return `<tr><td><a class="link-t" href="/app/builder/${s.id}">${esc(s.title)}</a><div class="muted small">/${esc(s.slug)}</div></td>
     <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(n)}</td>
-    <td class="muted small">${fmtDay(s.createdAt)}</td><td class="muted small">${fmtDay(s.updatedAt)}</td>
+    <td class="muted small">${fmtDay(s.createdAt)}${s.tag?`<div>${esc(s.tag)}</div>`:''}</td><td class="muted small">${fmtDay(s.updatedAt)}<div>${tx('দেখেছেন','Views')} ${N(surveyViews(s))} · ${tx('শেষ উত্তর','Last response')} ${lastResponseAt(s)?fmtDay(lastResponseAt(s)):'-'}</div></td>
     <td class="acts-cell">${surveyActionsHTML(s)}</td></tr>`;
 };
 const surveyCard=s=>{
   const st=surveyStatus(s), n=responsesOf(s).length;
   return `<div class="card survey-card">
     <div class="row"><a class="link-t grow" href="/app/builder/${s.id}">${esc(s.title)}</a><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></div>
-    <div class="muted small">/${esc(s.slug)} · ${N(n)} ${tx('টি উত্তর','responses')} · ${fmtDay(s.updatedAt)}</div>
+    <div class="muted small">/${esc(s.slug)} · ${N(n)} ${tx('টি উত্তর','responses')} · ${tx('দেখেছেন','Views')} ${N(surveyViews(s))} · ${tx('সম্পূর্ণ','Completion')} ${N(completionRate(s))}% · ${fmtDay(s.updatedAt)}${s.tag?' · '+esc(s.tag):''}${!surveyCounted(s)?' · '+tx('খসড়া, হিসাবে ধরা হয়নি','Draft, not counted'):''}</div>
     ${surveyActionsHTML(s)}
   </div>`;
 };
+let SURVEY_SORT='updated';
 function mySurveyList(){
   const u=me(), q=($('#myq')?.value||'').trim().toLowerCase();
-  return mySurveys(u).filter(s=>(SF==='all'||surveyStatus(s)===SF)&&(!q||s.title.toLowerCase().includes(q)));
+  const list=mySurveys(u).filter(s=>(SF==='all'||surveyStatus(s)===SF)&&(!q||[s.title,s.slug,s.tag].join(' ').toLowerCase().includes(q)));
+  const by={updated:(a,b)=>b.updatedAt-a.updatedAt,created:(a,b)=>b.createdAt-a.createdAt,
+    responses:(a,b)=>responsesOf(b).length-responsesOf(a).length,title:(a,b)=>String(a.title).localeCompare(String(b.title))};
+  return list.sort(by[SURVEY_SORT]||by.updated);
 }
+const surveyEmptyMsg=()=>{const q=($('#myq')?.value||'').trim();
+  if(q) return tx('এই খোঁজে কোনো সার্ভে পাওয়া গেল না।','No survey matched that search.');
+  if(SF!=='all') return tx('এই অবস্থায় কোনো সার্ভে নেই।','No surveys with this status.');
+  return tx('এখনো কোনো সার্ভে বানাননি।','You have not made a survey yet.');};
 function mySurveyRows(){
   const list=mySurveyList();
-  return list.length?list.map(surveyRow).join(''):`<tr><td colspan="6" class="muted">${tx('এই নামে কোনো সার্ভে পাওয়া গেল না।','No survey matched that.')}</td></tr>`;
+  return list.length?list.map(surveyRow).join(''):`<tr><td colspan="6" class="muted">${surveyEmptyMsg()}</td></tr>`;
 }
 function mySurveyListHTML(){
   const list=mySurveyList();
   if(surveyViewMode('mm_survey_view')==='card')
     return list.length?`<div class="survey-cards">${list.map(surveyCard).join('')}</div>`
-      :`<div class="card muted">${tx('এই নামে কোনো সার্ভে পাওয়া গেল না।','No survey matched that.')}</div>`;
+      :`<div class="card muted">${surveyEmptyMsg()}</div>`;
   return `<div class="tbl"><table class="list-table"><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('তৈরি','Created')}</th><th>${tx('আপডেট','Updated')}</th><th>${tx('কাজ','Actions')}</th></tr></thead>
     <tbody>${mySurveyRows()}</tbody></table></div>`;
 }
@@ -3131,9 +3324,13 @@ function surveysView(){
   <div class="card stack">
     <div class="toolbar"><div class="searchbar">${ic('search')}<input id="myq" type="search" placeholder="${tx('সার্ভে খুঁজুন…','Search surveys…')}" aria-label="${tx('সার্ভে খুঁজুন','Search surveys')}"></div>
       <div class="toolbar-row"><div class="chips">${[['all',tx('সব','All')],['live',tx('চালু','Live')],['draft',tx('খসড়া','Draft')],['closed',tx('বন্ধ','Closed')],['archived',tx('আর্কাইভ','Moved to archive')],['ended',tx('শেষ','Ended')]].map(([k,l])=>`<button class="chip ${SF===k?'on':''}" data-act="sf" data-v="${k}">${l}</button>`).join('')}</div>
-      <div class="grow"></div>${viewToggleHTML('mm_survey_view','surveyview')}</div></div>
+      <div class="grow"></div>
+      <select id="ssort" aria-label="${tx('সাজান','Sort')}">
+        ${[['updated',tx('সর্বশেষ আপডেট','Recently updated')],['created',tx('সর্বশেষ তৈরি','Recently created')],['responses',tx('বেশি উত্তর','Most responses')],['title',tx('নাম অনুযায়ী','By title')]].map(([v,l])=>`<option value="${v}" ${SURVEY_SORT===v?'selected':''}>${l}</option>`).join('')}
+      </select>${viewToggleHTML('mm_survey_view','surveyview')}</div></div>
     <div id="slist">${mySurveyListHTML()}</div>
   </div>`);
+  const ss=$('#ssort'); if(ss) ss.addEventListener('change',()=>{SURVEY_SORT=ss.value;const c=$('#slist');if(c)c.innerHTML=mySurveyListHTML();});
 }
 function customerTemplates(){
   refreshTemplates();
@@ -3141,12 +3338,13 @@ function customerTemplates(){
   tplFilterReset(published);
   shell('templates',tx('টেমপ্লেট','Templates'),`
   <div class="page-h"><div><h2>${tx('সব রেডি টেমপ্লেট','All ready templates')}</h2><p class="muted small">${tx('পছন্দের টেমপ্লেটটা বেছে নিন, তারপর নিজের মতো করে সাজিয়ে নিন।','Pick one you like, then make it your own.')}</p></div></div>
+  <div class="searchbar" style="margin-bottom:10px">${ic('search')}<input type="search" data-tplsearch placeholder="${tx('টেমপ্লেট খুঁজুন…','Search templates…')}" aria-label="${tx('টেমপ্লেট খুঁজুন','Search templates')}"></div>
   <div class="chips" style="margin-bottom:16px">${catChips('tcat',published)}</div>
   ${tplSections(published,t=>`<button class="btn sm primary" data-act="use" data-id="${t.id}">${tx('এটা দিয়ে শুরু করুন','Use')}</button>`)}`);
 }
 function builder(s){
   CUR=s.id;
-  shell('surveys',s.title,`<div class="bld"><div id="ed"></div><div class="prev" id="pv" aria-label="${tx('সাথে সাথে দেখুন','See it live')}"></div></div>`,
+  shell('surveys',s.title||tx('নতুন সার্ভে','New survey'),`<div class="bld"><div id="ed"></div><div class="prev" id="pv" aria-label="${tx('সাথে সাথে দেখুন','See it live')}"></div></div>`,
     `<span id="saveState" class="muted small">${tx('সেভ হয়েছে','Saved')}</span>
      <a class="btn sm" href="/app/share/${s.id}">${tx('শেয়ার','Share')}</a>
      <a class="btn sm" href="/app/responses/${s.id}">${tx('উত্তর','Responses')}</a>`);
@@ -3156,6 +3354,11 @@ function builder(s){
 }
 function shareView(s){
   const link=surveyLink(s), st=surveyStatus(s);
+  const issues=publishIssues(s);
+  if(issues.length&&st!=='live'){
+    shell('surveys',tx('শেয়ার','Share'),`<div class="card stack"><h3>${tx('শেয়ারের আগে এগুলো ঠিক করুন','Fix these before sharing')}</h3><ul class="ans checklist">${issues.map(i=>`<li class="badtx">✕ ${esc(i)}</li>`).join('')}</ul><a class="btn primary" href="/app/builder/${s.id}">${tx('এডিটরে ফিরুন','Back to editor')}</a></div>`);
+    return;
+  }
   shell('surveys',tx('শেয়ার','Share'),`
   <div class="two" style="grid-template-columns:1fr 1fr">
     <div class="card stack">
@@ -3168,6 +3371,13 @@ function shareView(s){
         <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.title+' '+link)}">WhatsApp</a>
         <a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook</a>
       </div>
+      <h3>${tx('কোথা থেকে উত্তর এলো, বুঝতে','See where answers come from')}</h3>
+      ${[['whatsapp','WhatsApp'],['facebook','Facebook'],['email','Email'],['qr','QR'],['poster',tx('পোস্টার','Poster')]].map(([src,l])=>`<div class="row"><span class="grow small">${l}</span><input readonly id="trk-${src}" value="${esc(link+'?src='+src)}" style="flex:2;min-width:0"><button class="btn sm" data-act="copy" data-target="trk-${src}">${tx('কপি','Copy')}</button></div>`).join('')}
+      <div class="row"><span class="grow small">${tx('টেস্ট লিংক (উত্তর সেভ হবে না)','Test link (answers are not saved)')}</span><input readonly id="trk-test" value="${esc(link+'?test=1')}" style="flex:2;min-width:0"><button class="btn sm" data-act="copy" data-target="trk-test">${tx('কপি','Copy')}</button></div>
+      <div class="field"><label class="lbl" for="inviteNums">${tx('WhatsApp আমন্ত্রণ: নম্বরগুলো প্রতি লাইনে লিখুন','WhatsApp invites: one number per line')}</label>
+        <textarea id="inviteNums" placeholder="01XXXXXXXXX">${esc((()=>{try{return (JSON.parse(localStorage.getItem('mm_contacts')||'[]')).join('\n');}catch(e){return '';}})())}</textarea>
+        <button type="button" class="btn sm" data-act="invitelinks" data-id="${s.id}">${tx('আমন্ত্রণ লিংক বানান','Make invite links')}</button>
+        <div id="inviteOut" class="stack" style="gap:4px"></div></div>
       <div class="row">${surveyActionsHTML(s)}
         <a class="btn" href="/app/builder/${s.id}">${tx('এডিটরে ফিরুন','Back to editor')}</a></div>
     </div>
@@ -3202,23 +3412,33 @@ function qrSvg(text,level,cell){
   catch(e){return null;}
 }
 function responsesView(s,admin){
+  if(RESP_FILTER.sid!==s.id) RESP_FILTER={from:'',to:'',device:'',source:'',sid:s.id};
   const base=admin?'/admin/survey/':'/app/';
-  const rs=responsesOf(s).sort((a,b)=>b.at-a.at);
+  const rs=filteredResponses(s).sort((a,b)=>b.at-a.at);
   shell(admin?'customers':'surveys',tx('উত্তর','Responses'),`
   <div class="page-h">${admin?`<a class="btn sm" href="/admin/customer/${s.ownerId}">← ${tx('গ্রাহক','Customer')}</a>`:''}<div><h2>${esc(s.title)}</h2><p class="muted small">${N(rs.length)} ${tx('টি উত্তর','responses')}${admin?' · '+nameWithClientId(S.users.find(u=>u.id===s.ownerId)||{})+' · '+tx('শুধু দেখার জন্য','Read only'):''}</p></div><div class="grow"></div>
     <a class="btn sm" href="${admin?base+s.id+'/report':'/app/report/'+s.id}">${tx('রিপোর্ট','Report')}</a>
-    <button class="btn sm" data-act="csv" data-id="${s.id}">CSV (Excel)</button>
+    <button class="btn sm" data-act="csv" data-id="${s.id}">CSV</button>
+    <button class="btn sm" data-act="excel" data-id="${s.id}">Excel</button>
     <button class="btn sm" data-act="json" data-id="${s.id}">JSON</button></div>
+  <div class="card stack noprint" style="margin-bottom:10px"><div class="row" style="flex-wrap:wrap">
+    <label class="small">${tx('তারিখ থেকে','From')} <input type="date" id="rfrom" value="${RESP_FILTER.from}"></label>
+    <label class="small">${tx('তারিখ পর্যন্ত','To')} <input type="date" id="rto" value="${RESP_FILTER.to}"></label>
+    <select id="rdevice" aria-label="${tx('ডিভাইস','Device')}"><option value="">${tx('সব ডিভাইস','All devices')}</option>${['mobile','tablet','desktop'].map(d=>`<option value="${d}" ${RESP_FILTER.device===d?'selected':''}>${d}</option>`).join('')}</select>
+    <select id="rsource" aria-label="${tx('উৎস','Source')}"><option value="">${tx('সব উৎস','All sources')}</option>${[...new Set(responsesOf(s).map(r=>r.source).filter(Boolean))].map(x=>`<option value="${esc(x)}" ${RESP_FILTER.source===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
+    <button type="button" class="btn sm" data-act="respfilter" data-id="${s.id}" data-admin="${admin?1:0}">${tx('ফিল্টার করুন','Apply filter')}</button>
+    <span class="muted small">${N(rs.length)} / ${N(responsesOf(s).length)}</span>
+  </div></div>
   <div class="searchbar noprint" style="margin-bottom:10px">${ic('search')}<input type="search" id="rsearch" placeholder="${tx('উত্তরে খুঁজুন…','Search responses…')}" aria-label="${tx('উত্তরে খুঁজুন','Search responses')}"></div>
   ${rs.length?rs.map((r,i)=>{
     const n=rs.length-i, snap=r.snapshot||s.questions;
     const text=JSON.stringify([r.respondent,r.answers]).toLowerCase();
     return `<details data-search="${esc(text)}" class="card" style="margin-bottom:8px;padding:10px 12px">
-      <summary>#${N(n)} · ${esc(r.respondent.name||'-')} · <span class="muted small">${fmtTime(r.at)}</span>
+      <summary>#${N(n)} · ${esc(r.respondent.name||'-')} · <span class="muted small">${fmtTime(r.at)}${r.source?' · '+esc(r.source):''}${r.device?' · '+esc(r.device):''}</span>
         ${admin?'':`<button class="ghost sm danger noprint" style="float:right" data-act="delresp" data-id="${r.id}" data-sid="${s.id}">${ic('trash')}</button>`}</summary>
       <ul class="ans" style="margin-top:8px">
         ${Object.entries(r.respondent).filter(([k,v])=>v).map(([k,v])=>{const fd=FIELDS.find(f=>f.k===k);const lab=fd?tx(fd.bn,fd.en):k;const val=k==='district'?districtLabel(v):v;return `<li><b>${esc(lab)}:</b> ${esc(val)}</li>`;}).join('')}
-        ${snap.map(qq=>{const v=r.answers[qq.id];return `<li><b>${esc(qq.text)}:</b> ${esc(Array.isArray(v)?v.join(', '):(v||'-'))}</li>`;}).join('')}
+        ${snap.filter(qq=>qq.type!=='section').map(qq=>`<li><b>${esc(qq.text)}:</b> ${esc(answerText(r.answers[qq.id])||'-')}</li>`).join('')}
       </ul></details>`;
   }).join(''):`<div class="card muted">${tx('এখনো কেউ উত্তর দেননি।','No one has answered yet.')}</div>`}`);
   const si=$('#rsearch');
@@ -3227,33 +3447,74 @@ function responsesView(s,admin){
     $$('details').forEach(d=>{d.hidden=!!t&&!d.dataset.search.includes(t);});
   });
 }
+let RESP_FILTER={from:'',to:'',device:'',source:''};
+function filteredResponses(s){
+  return responsesOf(s).filter(r=>{
+    const d=dhakaYmd(new Date(r.at));
+    if(RESP_FILTER.from&&d<RESP_FILTER.from) return false;
+    if(RESP_FILTER.to&&d>RESP_FILTER.to) return false;
+    if(RESP_FILTER.device&&(r.device||'')!==RESP_FILTER.device) return false;
+    if(RESP_FILTER.source&&(r.source||'')!==RESP_FILTER.source) return false;
+    return true;
+  });
+}
 function exportCSV(s){
-  const rs=responsesOf(s).sort((a,b)=>a.at-b.at);
+  const rs=filteredResponses(s).sort((a,b)=>a.at-b.at);
   const fk=FIELDS.filter(f=>s.fields[f.k]!=='off');
-  const head=[tx('সময়','Time'),...fk.map(f=>tx(f.bn,f.en)),...s.questions.map(q=>q.text)];
-  const cell=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const head=[tx('সময়','Time'),tx('উৎস','Source'),tx('ডিভাইস','Device'),...fk.map(f=>tx(f.bn,f.en)),...s.questions.filter(q=>q.type!=='section').map(q=>q.text)];
+  const cell=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t)) t="'"+t;return `"${t.replace(/"/g,'""')}"`;};
   const lines=[head.map(cell).join(',')];
-  rs.forEach(r=>lines.push([new Date(r.at).toISOString(),...fk.map(f=>r.respondent[f.k]||''),
-    ...s.questions.map(q=>{const v=r.answers[q.id];return Array.isArray(v)?v.join(' | '):v;})].map(cell).join(',')));
+  rs.forEach(r=>lines.push([new Date(r.at).toISOString(),r.source||'',r.device||'',...fk.map(f=>r.respondent[f.k]||''),
+    ...s.questions.filter(q=>q.type!=='section').map(q=>answerText(r.answers[q.id]))].map(cell).join(',')));
   download(`${s.slug}-responses.csv`,'﻿'+lines.join('\r\n'),'text/csv;charset=utf-8');
 }
+function exportExcel(s){
+  const rs=filteredResponses(s).sort((a,b)=>a.at-b.at);
+  const fk=FIELDS.filter(f=>s.fields[f.k]!=='off');
+  const qs=s.questions.filter(q=>q.type!=='section');
+  const head=[tx('সময়','Time'),tx('উৎস','Source'),tx('ডিভাইস','Device'),...fk.map(f=>tx(f.bn,f.en)),...qs.map(q=>q.text)];
+  const rows=rs.map(r=>[new Date(r.at).toLocaleString(),r.source||'',r.device||'',...fk.map(f=>r.respondent[f.k]||''),...qs.map(q=>answerText(r.answers[q.id]))]);
+  const html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1"><tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table></body></html>';
+  download(s.slug+'-responses.xls','\ufeff'+html,'application/vnd.ms-excel;charset=utf-8');
+}
 function reportView(s,admin){
+  if(RESP_FILTER.sid!==s.id) RESP_FILTER={from:'',to:'',device:'',source:'',sid:s.id};
   const base=admin?'/admin/survey/':'/app/';
-  const rs=responsesOf(s), starts=s.starts||0, done=rs.length;
-  const rate=starts?Math.min(100,Math.round(done/starts*100)):0;
+  const rs=filteredResponses(s), starts=s.starts||0, done=rs.length, views=surveyViews(s);
+  const filterOn=!!(RESP_FILTER.from||RESP_FILTER.to||RESP_FILTER.device||RESP_FILTER.source);
+  const rate=filterOn?null:(starts?Math.min(100,Math.round(done/starts*100)):0);
   const durs=rs.filter(r=>r.startedAt).map(r=>(r.at-r.startedAt)/1000);
   const avg=durs.length?Math.round(durs.reduce((a,b)=>a+b,0)/durs.length):0;
   const sums=[];
   const charts=s.questions.map((q,i)=>{
     const vals=rs.map(r=>r.answers[q.id]).filter(v=>v!==undefined&&v!==''&&!(Array.isArray(v)&&!v.length));
     const label=`${s.bnDigits?bnNum(i+1):i+1}. ${q.text}`;
-    if(q.type==='rating'||q.type==='number'){
+    if(q.type==='section') return '';
+    if(q.type==='nps'){
+      const nums=vals.map(Number).filter(n=>!isNaN(n));
+      const prom=nums.filter(n=>n>=9).length, det=nums.filter(n=>n<=6).length;
+      const score=nums.length?Math.round((prom-det)/nums.length*100):0;
+      sums.push(`${label}: NPS ${score}`);
+      return `<div class="card stack"><h3>${esc(q.text)}</h3><div class="stat" style="font-size:22px;font-weight:700">NPS ${esc(score)}</div><p class="muted small" style="margin:0">${tx('খুশি','Promoters')} ${N(prom)} · ${tx('অখুশি','Detractors')} ${N(det)} · ${N(nums.length)} ${tx('টি উত্তর','responses')}</p></div>`;
+    }
+    if(q.type==='matrix'){
+      const rows={};
+      vals.flatMap(v=>Array.isArray(v)?v:[v]).forEach(x=>{const m=String(x).match(/^(.*) = (\d)$/);if(m){(rows[m[1]]=rows[m[1]]||[]).push(+m[2]);}});
+      return `<div class="card stack"><h3>${esc(q.text)}</h3>${Object.entries(rows).map(([row,ns])=>`<div class="row" style="justify-content:space-between"><span>${esc(row)}</span><b>${esc((ns.reduce((a,b)=>a+b,0)/ns.length).toFixed(1))} / 5</b></div>`).join('')||'<span class="muted">-</span>'}</div>`;
+    }
+    if(q.type==='ranking'){
+      const pos={};
+      vals.forEach(v=>(Array.isArray(v)?v:[v]).forEach((o,i)=>{(pos[o]=pos[o]||[]).push(i+1);}));
+      const entries=Object.entries(pos).map(([o,ns])=>[o,ns.reduce((a,b)=>a+b,0)/ns.length]).sort((a,b)=>a[1]-b[1]);
+      return `<div class="card stack"><h3>${esc(q.text)}</h3>${entries.map(([o,a])=>`<div class="row" style="justify-content:space-between"><span>${esc(o)}</span><span class="muted small">${tx('গড় র‍্যাংক','Average rank')} ${esc(a.toFixed(1))}</span></div>`).join('')||'<span class="muted">-</span>'}</div>`;
+    }
+    if(q.type==='rating'||q.type==='number'||q.type==='slider'){
       const nums=vals.map(Number).filter(n=>!isNaN(n));
       const a=nums.length?nums.reduce((x,y)=>x+y,0)/nums.length:0;
       sums.push(`${label}: ${tx('গড়','average')} ${s.bnDigits?bnNum(a.toFixed(1)):a.toFixed(1)}`);
-      return `<div class="card stack"><h3>${esc(q.text)}</h3><div class="stat" style="font-size:22px;font-weight:700">${tx('গড়','Avg')} ${esc(a.toFixed(1))}${q.type==='rating'?' / 5':''}</div><p class="muted small" style="margin:0">${N(nums.length)} ${tx('টি উত্তর','responses')}</p></div>`;
+      const csat=q.type==='rating'&&nums.length?Math.round(nums.filter(n=>n>=4).length/nums.length*100):null;return `<div class="card stack"><h3>${esc(q.text)}</h3><div class="stat" style="font-size:22px;font-weight:700">${tx('গড়','Avg')} ${esc(a.toFixed(1))}${q.type==='rating'?' / 5':''}</div><p class="muted small" style="margin:0">${N(nums.length)} ${tx('টি উত্তর','responses')}${csat!==null?' · CSAT '+N(csat)+'%':''}</p></div>`;
     }
-    if(['short','long','date'].includes(q.type)){
+    if(['short','long','date','email','phone','location'].includes(q.type)){
       return `<div class="card stack"><h3>${esc(q.text)}</h3><p class="muted small" style="margin:0">${N(vals.length)} ${tx('টি উত্তর','responses')}</p>
         <ul class="ans">${vals.slice(0,8).map(v=>`<li>${esc(v)}</li>`).join('')||'<li class="muted">-</li>'}</ul></div>`;
     }
@@ -3272,16 +3533,37 @@ function reportView(s,admin){
     <button class="btn sm" data-act="csv" data-id="${s.id}">CSV</button></div>
   <h2 style="margin-bottom:4px">${esc(s.title)}</h2>
   ${admin?`<p class="muted small" style="margin:0 0 12px">${nameWithClientId(S.users.find(u=>u.id===s.ownerId)||{})}</p>`:''}
+  <div class="card stack noprint" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap">
+    <label class="small">${tx('তারিখ থেকে','From')} <input type="date" id="rfrom" value="${RESP_FILTER.from}"></label>
+    <label class="small">${tx('তারিখ পর্যন্ত','To')} <input type="date" id="rto" value="${RESP_FILTER.to}"></label>
+    <select id="rdevice" aria-label="${tx('ডিভাইস','Device')}"><option value="">${tx('সব ডিভাইস','All devices')}</option>${['mobile','tablet','desktop'].map(d=>`<option value="${d}" ${RESP_FILTER.device===d?'selected':''}>${d}</option>`).join('')}</select>
+    <select id="rsource" aria-label="${tx('উৎস','Source')}"><option value="">${tx('সব উৎস','All sources')}</option>${[...new Set(responsesOf(s).map(r=>r.source).filter(Boolean))].map(x=>`<option value="${esc(x)}" ${RESP_FILTER.source===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
+    <button type="button" class="btn sm" data-act="reportfilter" data-id="${s.id}" data-admin="${admin?1:0}">${tx('ফিল্টার করুন','Apply filter')}</button>
+    <button type="button" class="btn sm" data-act="copysummary" data-id="${s.id}">${tx('সারাংশ কপি করুন','Copy summary')}</button>
+  </div></div>
+  ${done<30?`<div class="card" style="margin-bottom:12px;border-color:#f59e0b">⚠ ${tx('উত্তর এখনো কম, তাই শতাংশগুলো সাবধানে পড়ুন।','There are still few responses, so read the percentages with care.')}</div>`:''}
   <div class="kpis">
+    ${kpi(tx('দেখেছেন','Views'),N(views))}
     ${kpi(tx('শুরু করেছিলেন','Started'),N(starts))}
     ${kpi(tx('শেষ পর্যন্ত গেছেন','Finished'),N(done))}
-    ${kpi(tx('কতজন শেষ পর্যন্ত গেছেন','Finished the whole form'),N(rate)+'%')}
+    ${kpi(tx('কতজন শেষ পর্যন্ত গেছেন','Finished the whole form'),rate===null?'—':N(rate)+'%')}
     ${kpi(tx('গড়ে সময় লেগেছে','Average time'),N(avg)+' '+tx('সেকেন্ড','s'))}
   </div>
   <div class="card" style="margin-bottom:12px"><h3 style="margin-bottom:6px">${tx('সহজ ভাষায় সারাংশ','Summary in plain words')}</h3>
     <p style="margin:0">${tx(`মোট ${bnNum(done)} জন উত্তর দিয়েছেন।`,`Total ${done} responses.`)}</p>
     ${sums.length?`<ul class="ans">${sums.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>
-  <div class="grid-cards" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${charts.join('')||`<div class="card muted">${tx('কোনো প্রশ্ন নেই।','No questions.')}</div>`}</div>`);
+  ${(()=>{const cats=s.questions.filter(q=>['single','dropdown','yesno','rating','nps'].includes(q.type));
+    if(cats.length<2) return '';
+    const a=cats[0],b=cats[1];
+    const av=[...new Set(rs.map(r=>answerText(r.answers[a.id])).filter(Boolean))].slice(0,8);
+    const bv=[...new Set(rs.map(r=>answerText(r.answers[b.id])).filter(Boolean))].slice(0,8);
+    if(!av.length||!bv.length) return '';
+    return `<div class="card stack" style="margin-bottom:12px"><h3>${tx('দুটি প্রশ্ন একসাথে','Two questions together')}</h3>
+      <p class="muted small" style="margin:0">${esc(a.text)} × ${esc(b.text)}</p>
+      <div class="tbl"><table><thead><tr><th></th>${bv.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>
+      ${av.map(x=>`<tr><th>${esc(x)}</th>${bv.map(y=>`<td>${N(rs.filter(r=>answerText(r.answers[a.id])===x&&answerText(r.answers[b.id])===y).length)}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div></div>`;})()}
+  <div class="grid-cards" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${charts.filter(Boolean).join('')||`<div class="card muted">${tx('কোনো প্রশ্ন নেই।','No questions.')}</div>`}</div>`);
 }
 function profileFormHTML(){
   const u=me(), sup=isSuper(u);
@@ -3312,7 +3594,7 @@ function profileView(){
   <div class="settings-stack">${profileFormHTML()}</div>`);
 }
 function brandView(){
-  const u=me(), pr=u.prefs||{};
+  const u=me(), pr=u.prefs||{}, br=pr.brand||{};
   shell('brand',tx('ব্র্যান্ড সেটিংস','Brand settings'),`
   <div class="settings-stack">
     <form class="card stack" data-form="prefs">
@@ -3321,25 +3603,73 @@ function brandView(){
         <div class="field"><span class="lbl">${tx('রঙের সেট','Colour set')}</span>
           <input type="hidden" name="pal" id="pp" value="${pr.pal||0}">
           ${paletteCardsHTML(pr.pal||0,'prefpal')}</div>
-        <div class="field"><label class="lbl" for="pl">${tx('ভাষা','Language')}</label><select id="pl" name="lang" style="width:100%"><option value="bn" ${pr.lang!=='en'?'selected':''}>বাংলা</option><option value="en" ${pr.lang==='en'?'selected':''}>English</option></select></div>
-        <button class="btn">${tx('সেভ করুন','Save')}</button>
+        <div class="field"><label class="lbl" for="pl">${tx('নতুন সার্ভের ভাষা','New survey language')}</label><select id="pl" name="lang" style="width:100%"><option value="bn" ${pr.lang!=='en'?'selected':''}>বাংলা</option><option value="en" ${pr.lang==='en'?'selected':''}>English</option><option value="both" ${pr.lang==='both'?'selected':''}>${tx('দুটোই','Both')}</option></select></div>
+        <h3>${tx('আপনার ব্র্যান্ড','Your brand')}</h3>
+        <div class="field"><span class="lbl">${tx('লোগো','Logo')}</span><div class="row">${br.logoMediaId?mediaImg(br.logoMediaId,'up-prev'):''}
+          <label class="btn sm">${tx('ছবি আপলোড করুন','Upload image')}<input type="file" accept="image/*" hidden data-upload="brandLogo"></label></div></div>
+        <div class="field"><label class="lbl" for="borg">${tx('প্রতিষ্ঠানের নাম','Organisation name')}</label><input id="borg" name="brandOrg" value="${esc(br.orgName||u.org||'')}"></div>
+        <div class="row">
+          <label class="muted small">${tx('প্রধান রং','Primary colour')} <input type="color" name="brandColor" value="${esc(br.color||'#6D4AFF')}"></label>
+          <label class="muted small">${tx('অ্যাকসেন্ট রং','Accent colour')} <input type="color" name="brandAccent" value="${esc(br.accent||'#FF7A59')}"></label>
+        </div>
+        <div class="field"><label class="lbl" for="bfoot">${tx('সার্ভে পেজের নিচে লেখা','Survey page footer')}</label><input id="bfoot" name="brandFooter" value="${esc(br.footer||'')}"></div>
+        <label class="chk"><input type="checkbox" name="hideBranding" ${br.hideBranding?'checked':''} ${planOf(u).price>0?'':'disabled'}> ${tx('মতামতের নাম লুকান (পেইড প্ল্যানে)','Hide Motamot branding (paid plans)')}</label>
+        <p class="muted small">${tx('এগুলো নতুন সার্ভেতে নিজে নিজে বসবে। পুরনো সার্ভেতে বিল্ডার থেকে বদলাতে পারবেন।','These apply to new surveys automatically. Change older surveys in the builder.')}</p>
+        <button class="btn primary">${tx('সেভ করুন','Save')}</button>
       </form>
   </div>`);
 }
 function settingsView(){
+  const u=me(), np=(u.prefs&&u.prefs.notif)||{};
+  const pays=myPayments(u);
   shell('settings',tx('সেটিংস','Settings'),`
   <div class="settings-stack">
     <form class="card stack" data-form="pw" novalidate>
         <h3>${tx('পাসওয়ার্ড পরিবর্তন','Change password')}</h3>
         <div class="field"><label class="lbl" for="pw0">${tx('বর্তমান পাসওয়ার্ড','Current password')}</label><input id="pw0" name="cur" type="password" required autocomplete="current-password"></div>
-        <div class="field"><label class="lbl" for="pw1">${tx('নতুন পাসওয়ার্ড (৮+ অক্ষর)','New password (8+)')}</label><input id="pw1" name="pass" type="password" minlength="8" required autocomplete="new-password"></div>
-        <div class="field"><label class="lbl" for="pw2">${tx('ঠিক আছে তো?','Confirm')}</label><input id="pw2" name="pass2" type="password" minlength="8" required autocomplete="new-password"></div>
+        <div class="field"><label class="lbl" for="pw1">${tx('নতুন পাসওয়ার্ড (৮+ অক্ষর)','New password (8+)')}</label><input id="pw1" name="pass" type="password" minlength="8" required autocomplete="new-password" data-pwstrength>
+          <div class="bar" style="margin-top:6px"><i id="pwbar" style="width:0%"></i></div><span class="muted small" id="pwlabel"></span></div>
+        <div class="field"><label class="lbl" for="pw2">${tx('নতুন পাসওয়ার্ড আবার লিখুন','Write the new password again')}</label><input id="pw2" name="pass2" type="password" minlength="8" required autocomplete="new-password"></div>
+        <label class="chk"><input type="checkbox" data-showpw> ${tx('পাসওয়ার্ড দেখান','Show password')}</label>
         <p class="err" data-err></p>
-        <button class="btn">${tx('পরিবর্তন করুন','Update password')}</button>
+        <button class="btn primary">${tx('পরিবর্তন করুন','Update password')}</button>
       </form>
+    <form class="card stack" data-form="notifprefs">
+      <h3>${tx('নোটিফিকেশন পছন্দ','Notification preferences')}</h3>
+      ${[['responses',tx('নতুন উত্তর এলে','New responses')],['quota',tx('সীমা প্রায় শেষ হলে','Quota nearly reached')],['payment',tx('পেমেন্টের খবর','Payment updates')],['support',tx('সাপোর্টের উত্তর','Support replies')],['news',tx('নতুন ফিচারের খবর','Feature news')]].map(([k,l])=>`<label class="chk"><input type="checkbox" name="np_${k}" ${np[k]!==false?'checked':''}> ${l}</label>`).join('')}
+      <button class="btn">${tx('সেভ করুন','Save')}</button>
+    </form>
+    <div class="card stack">
+      <h3>${tx('প্ল্যান ও বিলিং','Plan and billing')}</h3>
+      <p style="margin:0">${tx('বর্তমান প্ল্যান','Current plan')}: <b>${esc(planName(u))}</b> · ${planPrice(planOf(u))}</p>
+      ${isTopPlan(u)?`<p class="muted small" style="margin:0">${tx('আপনি সবচেয়ে বড় প্ল্যানেই আছেন।','You are on the largest plan.')}</p>`:`<a class="btn sm primary" href="/pricing" style="align-self:flex-start">${tx('প্ল্যান আপগ্রেড করুন','Upgrade plan')}</a>`}
+      ${pays.length?`<div class="tbl"><table><thead><tr><th>${tx('তারিখ','Date')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('পরিমাণ','Amount')}</th><th>${tx('অবস্থা','Status')}</th></tr></thead><tbody>
+        ${pays.map(x=>`<tr><td>${fmtDay(x.createdAt)}</td><td>${esc(x.planName||'')}</td><td>৳${N(x.amount||0)}</td><td>${tx((PAY_STATUS[x.status]||{}).bn||x.status,(PAY_STATUS[x.status]||{}).en||x.status)}</td></tr>`).join('')}
+      </tbody></table></div>`:`<p class="muted small" style="margin:0">${tx('এখনো কোনো পেমেন্টের রেকর্ড নেই।','No payment records yet.')}</p>`}
+    </div>
+    <div class="card stack">
+      <h3>${tx('লগইন ও নিরাপত্তা','Sign-in and security')}</h3>
+      <p class="muted small" style="margin:0">${tx('শেষ লগইন','Last sign-in')}: ${u.lastLoginAt?fmtTime(u.lastLoginAt):'-'} · ${FB.user&&FB.user.emailVerified?tx('ইমেইল যাচাই করা আছে','Email verified'):tx('ইমেইল যাচাই বাকি','Email not verified yet')}</p>
+      <p class="muted small" style="margin:0">${tx('সন্দেহ হলে পাসওয়ার্ড বদলে ফেলুন, তাহলে পুরনো লগইন আর কাজ করবে না।','If anything looks odd, change your password and old sign-ins will stop working.')}</p>
+    </div>
+    <div class="card stack">
+      <h3>${tx('আমার তথ্য','My data')}</h3>
+      <div class="row"><button type="button" class="btn" data-act="exportdata">${tx('আমার তথ্য নামিয়ে নিন (JSON)','Download my data (JSON)')}</button>
+      ${u.deletionRequestedAt?`<span class="pill st-pending">${tx('অ্যাকাউন্ট মোছার অনুরোধ পাঠানো হয়েছে','Account deletion requested')}</span>`
+        :`<button type="button" class="btn danger" data-act="delaccount">${tx('অ্যাকাউন্ট মোছার অনুরোধ','Request account deletion')}</button>`}</div>
+    </div>
   </div>`);
+  const pw1=$('#pw1');
+  if(pw1) pw1.addEventListener('input',()=>{
+    const v=pw1.value;let score=0;
+    if(v.length>=8)score+=34;if(v.length>=12)score+=22;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))score+=22;if(/\d/.test(v))score+=11;if(/[^A-Za-z0-9]/.test(v))score+=11;
+    const bar=$('#pwbar'),lab=$('#pwlabel');
+    if(bar)bar.style.width=score+'%';
+    if(lab)lab.textContent=!v?'':score<50?tx('দুর্বল','Weak'):score<80?tx('মোটামুটি','Fair'):tx('শক্তিশালী','Strong');
+  });
+  const sp=$('[data-showpw]');
+  if(sp) sp.addEventListener('change',()=>{['pw0','pw1','pw2'].forEach(id=>{const el=document.getElementById(id);if(el)el.type=sp.checked?'text':'password';});});
 }
-
 /* ---------- super admin console ---------- */
 function superOverview(){
   const cs=customers(), live=S.surveys.filter(s=>!s.deleted&&surveyStatus(s)==='live').length;
@@ -4006,15 +4336,21 @@ function notifItemHTML(n,admin){
       :(unread?`<button class="btn sm" data-act="notifread" data-id="${n.id}">${tx('পড়েছি','Mark read')}</button>`:'')}
   </div>`;
 }
+let NOTIF_FILTER='all';
 function notificationsView(){
-  const u=me(), list=myNotifications(), unread=unreadNotifCount();
+  const u=me(), all=myNotifications(), unread=unreadNotifCount();
+  const list=NOTIF_FILTER==='unread'?all.filter(n=>!(n.readBy||[]).includes(u.id)):all;
   shell('notifications',tx('নোটিফিকেশন','Notifications'),`
   <div class="page-h"><div><h2>${tx('নোটিফিকেশন','Notifications')}</h2>
     <p class="muted small">${unread?N(unread)+' '+tx('টি নতুন নোটিফিকেশন','new notifications'):tx('সব পড়া শেষ','All caught up')}</p></div>
     <div class="grow"></div>
     ${unread?`<button class="btn" data-act="notifreadall">${ic('check')}${tx('সব পড়েছি','Mark all read')}</button>`:''}</div>
+  <div class="chips" style="margin-bottom:12px">
+    <button class="chip ${NOTIF_FILTER==='all'?'on':''}" data-act="notiffilter" data-v="all">${tx('সব','All')}</button>
+    <button class="chip ${NOTIF_FILTER==='unread'?'on':''}" data-act="notiffilter" data-v="unread">${tx('না পড়া','Unread')} (${N(unread)})</button>
+  </div>
   ${list.length?list.map(n=>notifItemHTML(n,false)).join('')
-    :`<div class="card center muted" style="padding:30px">${ic('bell')}<p>${tx('এখনো কোনো নোটিফিকেশন আসেনি।','No notifications yet.')}</p></div>`}`);
+    :`<div class="card center muted" style="padding:30px">${ic('bell')}<p>${NOTIF_FILTER==='unread'?tx('না পড়া কোনো নোটিফিকেশন নেই।','No unread notifications.'):tx('এখনো কোনো নোটিফিকেশন আসেনি।','No notifications yet.')}</p></div>`}`);
 }
 function notificationsAdmin(){
   const list=myNotifications();
@@ -4089,11 +4425,15 @@ function reportsView(){
   const mine=(S.reports||[]).filter(r=>r.ownerId===u.id).sort((a,b)=>b.createdAt-a.createdAt);
   shell('reports',tx('সমস্যা রিপোর্ট','Report a problem'),`
   <div class="page-h"><div><h2>${tx('সমস্যা রিপোর্ট করুন','Report a problem')}</h2>
-    <p class="muted small">${tx('কোথাও আটকে গেলে বা কিছু কাজ না করলে এখান থেকে জানান। স্ক্রিনশট দিলে বুঝতে আরও সুবিধা হবে।','Stuck somewhere, or something not working? Tell us here. A screenshot makes it easier to understand.')}</p></div></div>
+    <p class="muted small">${tx('কোথাও আটকে গেলে বা কিছু কাজ না করলে এখান থেকে জানান। স্ক্রিনশট দিলে বুঝতে আরও সুবিধা হবে। সাধারণত ২৪ ঘণ্টার মধ্যে উত্তর দেওয়া হয়।','Stuck somewhere, or something not working? Tell us here. A screenshot helps. We usually reply within 24 hours.')}</p></div></div>
   <form class="card stack" data-form="report" style="margin-bottom:14px" novalidate>
     <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
       <div class="field"><label class="lbl" for="rpt">${tx('সমস্যার ধরন *','Problem type *')}</label>
         <select id="rpt" name="type" style="width:100%">${REPORT_TYPES.map(t=>`<option value="${t[0]}">${tx(t[1],t[2])}</option>`).join('')}</select></div>
+      <div class="field"><label class="lbl" for="rppri">${tx('জরুরি কতটা','Priority')}</label>
+        <select id="rppri" name="priority" style="width:100%">${[['normal',tx('সাধারণ','Normal')],['high',tx('জরুরি','High')],['low',tx('কম জরুরি','Low')]].map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></div>
+      <div class="field"><label class="lbl" for="rpsurvey">${tx('কোন সার্ভে নিয়ে','Related survey')}</label>
+        <select id="rpsurvey" name="surveyId" style="width:100%"><option value="">${tx('কোনোটাই নয়','None')}</option>${mySurveys(u).map(x=>`<option value="${x.id}">${esc(x.title||tx('নতুন সার্ভে','New survey'))}</option>`).join('')}</select></div>
       <div class="field"><label class="lbl" for="rptitle">${tx('শিরোনাম *','Title *')}</label>
         <input id="rptitle" name="title" required placeholder="${tx('যেমন: সার্ভে প্রকাশ হচ্ছে না','e.g. Survey will not publish')}"></div>
     </div>
@@ -4118,13 +4458,19 @@ function reportItemHTML(r,admin){
   const st=REPORT_STATUS[r.status]||REPORT_STATUS.new;
   const owner=S.users.find(x=>x.id===r.ownerId)||{};
   return `<div class="card stack" style="margin-bottom:10px;gap:6px">
-    <div class="row"><b>${esc(r.title)}</b><span class="pill ${st.c}">${tx(st.bn,st.en)}</span>
+    <div class="row"><b>${esc(r.title)}</b><span class="pill">${tx('টিকিট','Ticket')} ${esc(r.ticketNo||r.id.slice(0,6).toUpperCase())}</span><span class="pill ${st.c}">${tx(st.bn,st.en)}</span>${r.priority==='high'?`<span class="pill st-suspended">${tx('জরুরি','High')}</span>`:''}
       <span class="muted small">${fmtTime(r.createdAt)}</span><div class="grow"></div>
       ${admin?`<button class="btn sm danger" data-act="reportdel" data-id="${r.id}">${ic('trash')}${tx('মুছুন','Delete')}</button>`:''}</div>
     <div class="muted small">${reportTypeLabel(r.type)}${admin?' · '+nameWithClientId({name:owner.name||r.ownerName||'',clientId:owner.clientId||r.ownerClientId||''})+' · '+esc(owner.email||r.ownerEmail||''):''}</div>
     <p style="margin:0;white-space:pre-line">${esc(r.desc)}</p>
     ${r.imageMediaId?`<div>${mediaImg(r.imageMediaId,'cover-img')}</div>`:''}
-    ${r.reply?`<div class="card" style="background:var(--bg)"><b class="small">${tx('অ্যাডমিনের উত্তর','Admin reply')}</b><p style="margin:4px 0 0;white-space:pre-line">${esc(r.reply)}</p></div>`:''}
+    ${(r.thread||[]).map(m=>`<div class="card" style="background:var(--bg)"><b class="small">${m.from==='admin'?tx('অ্যাডমিন','Admin'):tx('আপনি','You')}</b> <span class="muted small">${fmtTime(m.at)}</span><p style="margin:4px 0 0;white-space:pre-line">${esc(m.text)}</p></div>`).join('')}
+    ${r.reply&&!(r.thread||[]).length?`<div class="card" style="background:var(--bg)"><b class="small">${tx('অ্যাডমিনের উত্তর','Admin reply')}</b><p style="margin:4px 0 0;white-space:pre-line">${esc(r.reply)}</p></div>`:''}
+    ${!admin?`<form class="row" data-form="reportreply" data-id="${r.id}" novalidate>
+        <input name="text" placeholder="${tx('আরো কিছু লিখুন…','Write a follow-up…')}" style="flex:1;min-width:180px" required>
+        <button class="btn sm">${tx('পাঠান','Send')}</button>
+        ${r.status==='solved'?`<button type="button" class="btn sm" data-act="reportreopen" data-id="${r.id}">${tx('আবার খুলুন','Reopen')}</button>`:''}
+      </form>`:''}
     ${admin?`<form class="row" data-form="reportmanage" data-id="${r.id}" novalidate>
         <select name="status" aria-label="${tx('অবস্থা','Status')}">
           ${Object.keys(REPORT_STATUS).map(k=>`<option value="${k}" ${r.status===k?'selected':''}>${tx(REPORT_STATUS[k].bn,REPORT_STATUS[k].en)}</option>`).join('')}
@@ -4298,23 +4644,46 @@ const ACT={
   new(){
     const u=me(); if(!u||u.status!=='active') return toast(tx('অনুমোদন পেলেই সার্ভে বানাতে পারবেন','You can make surveys once you are approved'));
     if(!beginCreate()) return;
-    if(!spendSurveyCredit(u)) return;
-    const s=newSurvey(u.id); S.surveys.push(s); audit('survey created',s.id); save(); go('/app/builder/'+s.id);
+    const s=newSurvey(u.id); S.surveys.push(s); audit('survey draft started',s.id); save(); go('/app/builder/'+s.id);
+    toast(tx('খসড়া শুরু হয়েছে। শিরোনাম আর প্রশ্ন দিলেই প্ল্যানের হিসাবে ধরা হবে।','Draft started. It counts toward your plan once it has a title and a question.'));
   },
-  use(el){
+  tplpreview(el){
+    const t=S.templates.find(x=>x.id===el.dataset.id); if(!t) return;
+    const mins=Math.max(1,Math.round(t.questions.length*0.5));
+    $('#modal').innerHTML=`<div class="modal-wrap" role="dialog" aria-modal="true" aria-label="${esc(tplTitle(t))}">
+      <div class="modal-scrim" data-act="modalclose"></div><div class="modal-card share-modal">
+      <div class="row"><h2 style="margin:0">${esc(tplTitle(t))}</h2><div class="grow"></div>
+      <button type="button" class="ghost sm" data-act="modalclose" aria-label="${tx('বন্ধ করুন','Close')}">${ic('x')}</button></div>
+      <p class="muted">${esc(tplDesc(t))}</p>
+      <p class="small">${esc(tplCat(t))} · ${N(t.questions.length)} ${tx('প্রশ্ন','questions')} · ${tx('আনুমানিক','about')} ${N(mins)} ${tx('মিনিট','min')}</p>
+      <ol class="ans">${t.questions.map(q=>`<li>${esc(q.text)} <span class="muted small">(${(QTYPES.find(x=>x[0]===q.type)||[])[UL==='bn'?1:2]||q.type})</span></li>`).join('')}</ol>
+      <div class="row" style="justify-content:center"><button type="button" class="btn" data-act="modalclose">${tx('পরে দেখব','Maybe later')}</button>
+      <button type="button" class="btn primary" data-act="use" data-id="${t.id}">${tx('এটা দিয়ে শুরু করুন','Use this template')}</button></div>
+      </div></div>`;
+  },
+  async use(el){
     const u=me(); if(!u||u.status!=='active') return toast(tx('অনুমোদন পাওয়ার পর এটা ব্যবহার করতে পারবেন','You can use this after approval'));
     const t=S.templates.find(x=>x.id===el.dataset.id&&x.published); if(!t) return;
+    if(!canCreateSurvey(u)) return surveyLimitAlert(u);
+    if(!await confirmDialog({icon:'🧩',title:tx('টেমপ্লেট দিয়ে শুরু করবেন?','Start from this template?'),
+      body:tx(`"${tplTitle(t)}" দিয়ে নতুন সার্ভে তৈরি হবে এবং প্ল্যানের হিসাবে একটি সার্ভে ধরা হবে। মুছে ফেললেও হিসাব কমবে না।`,`A new survey will be created from "${tplTitle(t)}" and will count as one survey in your plan. Deleting it will not give the credit back.`),
+      ok:tx('শুরু করুন','Start')})) return;
+    closeModal();
     if(!beginCreate()) return;
     if(!spendSurveyCredit(u)) return;
     const s=newSurvey(u.id,t); S.surveys.push(s); audit('survey from template: '+t.title,s.id); save(); go('/app/builder/'+s.id);
   },
-  dup(el){
+  async dup(el){
     const src=ownSurvey(el.dataset.id); if(!src) return;
+    if(!canCreateSurvey(me())) return surveyLimitAlert(me());
+    if(!await confirmDialog({icon:'⧉',title:tx('সার্ভেটি ডুপ্লিকেট করবেন?','Duplicate this survey?'),
+      body:tx('কপিটা প্ল্যানের হিসাবে আরেকটি সার্ভে হিসেবে ধরা হবে। মুছে ফেললেও হিসাব কমবে না।','The copy will count as another survey in your plan. Deleting it will not give the credit back.'),
+      ok:tx('ডুপ্লিকেট করুন','Duplicate')})) return;
     if(!beginCreate()) return;
     if(!spendSurveyCredit(me())) return;
     const c=JSON.parse(JSON.stringify(src));
     c.id=uid();c.slug=c.id.slice(0,8);c.title=src.title+' ('+tx('কপি','copy')+')';
-    c.status='draft';c.starts=0;c.responseCount=0;c.ownerActive=true;c.start='';c.end='';c.deleted=false;delete c.deletedAt;
+    c.status='draft';c.counted=true;c.starts=0;c.views=0;c.sources={};c.responseCount=0;c.ownerActive=true;c.start='';c.end='';c.deleted=false;delete c.deletedAt;
     c.createdAt=Date.now();c.updatedAt=Date.now();
     c.questions=c.questions.map(q=>({...q,id:uid(),options:[...q.options]}));
     S.surveys.push(c);audit('survey duplicated',c.id);save();toast(tx('কপি তৈরি হয়ে গেছে','Copy made'));route();
@@ -4335,6 +4704,13 @@ const ACT={
       ok:tx('ট্র্যাশে পাঠান','Move to trash')})) return;
     s.deleted=true;s.deletedAt=Date.now();s.status='closed';audit('survey trashed',s.id);save();route();
   },
+  async discarddraft(el){
+    const s=ownSurvey(el.dataset.id); if(!s||surveyCounted(s)) return;
+    if(!await confirmDialog({icon:'🗑',danger:true,title:tx('খসড়াটা ফেলে দেবেন?','Discard this draft?'),
+      body:tx('এটা এখনো প্ল্যানের হিসাবে ধরা হয়নি, তাই ফেলে দিলে কোনো হিসাব কমবে না।','This draft has not counted toward your plan, so discarding it changes nothing.'),
+      ok:tx('ফেলে দিন','Discard')})) return;
+    S.surveys=S.surveys.filter(x=>x.id!==s.id);audit('draft discarded',s.id);save();route();
+  },
   restore(el){const s=ownSurvey(el.dataset.id);if(!s) return;s.deleted=false;delete s.deletedAt;save();route();},
   async purge(el){
     const s=ownSurvey(el.dataset.id);if(!s) return;
@@ -4348,7 +4724,9 @@ const ACT={
   },
   pub(el){
     const s=ownSurvey(el.dataset.id||CUR); if(!s) return;
-    if(!s.questions.length) return toast(tx('প্রকাশের আগে অন্তত একটা প্রশ্ন যোগ করুন','Add at least one question before publishing'));
+    const issues=publishIssues(s);
+    if(issues.length) return showPopup({icon:'📋',title:tx('প্রকাশের আগে এগুলো ঠিক করুন','Fix these before publishing'),body:issues.join(' '),btn:tx('ঠিক আছে','OK')});
+    if(!maybeCountSurvey(s)) return;
     s.status='live';audit('survey published',s.id);save();route();
     showPopup({icon:'🎉',title:tx('সার্ভেটা প্রকাশ হয়ে গেছে','Your survey is live'),
       body:tx(`"${s.title}" এখন চালু আছে। শেয়ার পেজ থেকে লিংক বা QR পাঠিয়ে উত্তর নিন।`,`"${s.title}" is now live. Share its link or QR to collect responses.`)});
@@ -4357,13 +4735,17 @@ const ACT={
   archive(el){const s=ownSurvey(el.dataset.id||CUR);if(!s) return;s.status='archived';audit('survey archived',s.id);save();toast(tx('আর্কাইভে রাখা হয়েছে','Moved to archive'));route();},
   svreactivate(el){
     const s=ownSurvey(el.dataset.id||CUR); if(!s) return;
-    if(!s.questions.length) return toast(tx('চালু করার আগে অন্তত একটা প্রশ্ন যোগ করুন','Add at least one question before turning it on'));
+    const issues=publishIssues(s);
+    if(issues.length) return showPopup({icon:'📋',title:tx('চালু করার আগে এগুলো ঠিক করুন','Fix these before turning it on'),body:issues.join(' '),btn:tx('ঠিক আছে','OK')});
+    if(!maybeCountSurvey(s)) return;
     s.status='live';audit('survey reactivated',s.id);save();toast(tx('সার্ভেটা আবার চালু হয়েছে','Survey is live again'));route();
   },
   shareopen(el){
     const s=S.surveys.find(x=>x.id===el.dataset.id&&!x.deleted);
     if(!s) return;
     if(!isSuper(me())&&s.ownerId!==me().id) return;
+    const issues=publishIssues(s);
+    if(issues.length&&surveyStatus(s)!=='live') return showPopup({icon:'📋',title:tx('শেয়ারের আগে এগুলো ঠিক করুন','Fix these before sharing'),body:issues.join(' '),btn:tx('ঠিক আছে','OK')});
     openShareModal(s);
   },
   async svcopy(el){
@@ -4417,7 +4799,7 @@ const ACT={
   qadd(){
     const s=ownSurvey(CUR);if(!s) return;
     if(s.questions.length>=plan().questions) return toast(tx('এই প্ল্যানে আর প্রশ্ন যোগ করা যাবে না','No room for more questions on this plan'));
-    s.questions.push({id:uid(),type:'single',text:'',required:false,options:[tx('অপশন ১','Option 1'),tx('অপশন ২','Option 2')]});
+    s.questions.push({id:uid(),type:'single',text:'',required:false,options:[tx('অপশন ১','Option 1'),tx('অপশন ২','Option 2')],other:false,showIf:null});
     touch(s,true);
   },
   qdel(el){const s=ownSurvey(CUR);if(!s||responsesOf(s).length) return;s.questions=s.questions.filter(q=>q.id!==el.dataset.id);touch(s,true);},
@@ -4432,7 +4814,37 @@ const ACT={
   layout(el){const s=ownSurvey(CUR);if(!s) return;s.layout=el.dataset.v;touch(s,true);},
   pal(el){const s=ownSurvey(CUR);if(!s) return;const c=PALETTES[+el.dataset.i];s.p=c[0];s.a=c[1];touch(s,true);},
   csv(el){const s=ownSurvey(el.dataset.id||CUR)||(isSuper(me())?S.surveys.find(x=>x.id===el.dataset.id):null);if(s) exportCSV(s);},
-  json(el){const s=ownSurvey(el.dataset.id)||(isSuper(me())?S.surveys.find(x=>x.id===el.dataset.id):null);if(!s) return;download(`${s.slug}.json`,JSON.stringify({survey:s,responses:responsesOf(s)},null,2),'application/json');},
+  excel(el){const s=ownSurvey(el.dataset.id||CUR)||(isSuper(me())?S.surveys.find(x=>x.id===el.dataset.id):null);if(s) exportExcel(s);},
+  reportfilter(el){RESP_FILTER={from:$('#rfrom')?.value||'',to:$('#rto')?.value||'',device:$('#rdevice')?.value||'',source:$('#rsource')?.value||'',sid:el.dataset.id};
+    const s=S.surveys.find(x=>x.id===el.dataset.id);if(s) reportView(s,el.dataset.admin==='1');},
+  async copysummary(el){const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
+    const txt=s.title+'\n'+tx('মোট উত্তর','Responses')+': '+filteredResponses(s).length+'\n'+surveyLink(s);
+    try{await navigator.clipboard.writeText(txt);toast(tx('সারাংশ কপি হয়ে গেছে','Summary copied'));}catch(e){toast(txt);}},
+  invitelinks(el){const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
+    const nums=[...new Set(($('#inviteNums')?.value||'').split(/\n+/).map(x=>waPhone(x)).filter(x=>x.length>=11))];
+    try{localStorage.setItem('mm_contacts',JSON.stringify(nums));}catch(e){}
+    const out=$('#inviteOut');if(!out) return;
+    out.innerHTML=nums.length?nums.map(n=>`<span class="row"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(s.title+' '+surveyLink(s)+'?src=whatsapp')}">WhatsApp ${esc(n)}</a><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(tx('মনে করিয়ে দিচ্ছি: ','A gentle reminder: ')+s.title+' '+surveyLink(s)+'?src=whatsapp')}">${tx('রিমাইন্ডার','Reminder')}</a></span>`).join('')
+      :`<span class="muted small">${tx('সঠিক নম্বর পাওয়া গেল না।','No valid numbers found.')}</span>`;},
+  exportdata(){
+    const u=me();if(!u) return;
+    download('motamot-my-data.json',JSON.stringify({profile:{name:u.name,email:u.email,clientId:u.clientId||'',plan:planName(u)},
+      surveys:mySurveys(u),responses:ownerResponses(u),payments:myPayments(u)},null,2),'application/json');
+  },
+  async delaccount(){
+    const u=me();if(!u) return;
+    if(!await confirmDialog({icon:'🗑',danger:true,title:tx('অ্যাকাউন্ট মোছার অনুরোধ পাঠাবেন?','Request account deletion?'),
+      body:tx('অ্যাডমিন যাচাই করে আপনার অ্যাকাউন্ট ও তথ্য মুছে দেবেন। সার্ভে আর উত্তরও মুছে যাবে।','An admin will check and delete your account and data, including surveys and responses.'),
+      ok:tx('অনুরোধ পাঠান','Send request')})) return;
+    u.deletionRequestedAt=Date.now();audit('account deletion requested',u.id);save();route();
+    toast(tx('অনুরোধটা পাঠানো হয়েছে','Request sent'));
+  },
+  notiffilter(el){NOTIF_FILTER=el.dataset.v;route();},
+  reportreopen(el){const r=(S.reports||[]).find(x=>x.id===el.dataset.id&&x.ownerId===me().id);if(!r) return;
+    r.status='progress';r.updatedAt=Date.now();save();route();},
+  respfilter(el){RESP_FILTER={from:$('#rfrom')?.value||'',to:$('#rto')?.value||'',device:$('#rdevice')?.value||'',source:$('#rsource')?.value||'',sid:el.dataset.id};
+    const s=S.surveys.find(x=>x.id===el.dataset.id);if(s) responsesView(s,el.dataset.admin==='1');},
+  json(el){const s=ownSurvey(el.dataset.id)||(isSuper(me())?S.surveys.find(x=>x.id===el.dataset.id):null);if(!s) return;const pub={title:s.title,slug:s.slug,questions:(s.questions||[]).map(q=>({id:q.id,type:q.type,text:q.text,options:q.options||[]}))};download(`${s.slug}.json`,JSON.stringify({survey:pub,responses:filteredResponses(s)},null,2),'application/json');},
   async delresp(el){
     const s=ownSurvey(el.dataset.sid);if(!s) return;
     if(!await confirmDialog({icon:'🗑',danger:true,title:tx('এই উত্তরটি মুছবেন?','Delete this response?'),
@@ -4494,7 +4906,7 @@ const ACT={
     x.status='approved';x.reviewedAt=Date.now();x.reviewedBy=me().id;x.rejectReason='';
     if(u){u.plan=(S.plans&&S.plans[x.planId])?x.planId:u.plan;u.status='active';u.approvedAt=Date.now();u.rejectReason='';
       S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=true;});}
-    audit('payment approved: '+(x.planName||x.planId)+' ৳'+x.amount,x.ownerId);save();route();
+    autoNotify(x.ownerId,tx('পেমেন্ট যাচাই হয়েছে','Payment verified'),tx('আপনার পেমেন্ট অনুমোদন হয়েছে, ড্যাশবোর্ড চালু হয়ে গেছে।','Your payment is approved and your dashboard is open.'));audit('payment approved: '+(x.planName||x.planId)+' ৳'+x.amount,x.ownerId);save();route();
     showPopup({icon:'✓',title:tx('পেমেন্ট অনুমোদন হয়ে গেছে','Payment approved'),
       body:tx(`${u?u.name:''} এখন ড্যাশবোর্ড ব্যবহার করতে পারবেন। WhatsApp-এ খবরটা জানিয়ে দিতে পারেন।`,`${u?u.name:''} can now use the dashboard. You can let them know on WhatsApp.`)});
   },
@@ -4506,7 +4918,7 @@ const ACT={
       placeholder:tx('কারণ, যেমন: ট্রানজেকশন আইডি মিলছে না','Reason, e.g. transaction ID does not match'),ok:tx('গ্রহণ করবেন না','Reject')});
     if(reason===null) return;
     x.status='rejected';x.rejectReason=reason.trim();x.reviewedAt=Date.now();x.reviewedBy=me().id;
-    audit('payment rejected: '+(x.planName||x.planId),x.ownerId);save();route();
+    autoNotify(x.ownerId,tx('পেমেন্ট যাচাই হয়নি','Payment not verified'),x.rejectReason||tx('আবার তথ্য পাঠান।','Please send the details again.'));audit('payment rejected: '+(x.planName||x.planId),x.ownerId);save();route();
     showPopup({icon:'✉',title:tx('পেমেন্ট গ্রহণ করা হয়নি','Payment not accepted'),
       body:tx('গ্রাহক কারণটা দেখে আবার পেমেন্টের তথ্য পাঠাতে পারবেন।','The customer can see the reason and send the details again.')});
   },
@@ -4568,6 +4980,9 @@ const ACT={
   adminReactivate(el){
     if(!isSuper(me())) return;
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
+    const issues=publishIssues(s);
+    if(issues.length) return showPopup({icon:'📋',title:tx('চালু করার আগে এগুলো ঠিক করুন','Fix these before turning it on'),body:issues.join(' '),btn:tx('ঠিক আছে','OK')});
+    if(!maybeCountSurvey(s)) return;
     s.status='live';audit('admin reactivated survey: '+s.title,s.id);save();toast(tx('সার্ভেটা আবার চালু হয়েছে','Survey is live again'));route();
   },
   tpub(el){const t=S.templates.find(x=>x.id===el.dataset.id);if(!t) return;t.published=!t.published;audit((t.published?'template published: ':'template hidden: ')+t.title);save();route();},
@@ -4676,6 +5091,7 @@ const ROWS={cq:['clist',custListHTML],myq:['slist',mySurveyListHTML],asq:['alist
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id&&ROWS[t.id]) $('#'+ROWS[t.id][0]).innerHTML=ROWS[t.id][1]();
+  if(t.dataset&&t.dataset.tplsearch!==undefined){const q=t.value.trim().toLowerCase();$$('.tcard').forEach(c=>{c.style.display=(!q||(c.dataset.tsearch||'').includes(q))?'':'none';});}
   if(t.dataset&&t.dataset.f&&t.closest('#ed')) editField(t);
   if(t.name==='pal'||t.name==='lang') return;
 });
@@ -4754,6 +5170,11 @@ document.addEventListener('change',async e=>{
         const m=payMethods().find(y=>y.id===t.dataset.id);if(!m) return;
         m.qrMediaId=await uploadMedia(file,'qr',true);
         audit('payment QR updated: '+m.name);save();route();
+      }else if(kind==='brandLogo'){
+        const u=me();if(!u) return;
+        u.prefs=u.prefs||{};u.prefs.brand=u.prefs.brand||{};
+        u.prefs.brand.logoMediaId=await uploadMedia(file,'brand',true);
+        save();route();
       }else if(kind==='siteLogo'){
         S.site.logoMediaId=await uploadMedia(file,'logo',true);
         audit('site logo updated');save();route();
@@ -4894,8 +5315,20 @@ document.addEventListener('submit',async e=>{
       audit('password changed',u.id);save();toast(tx('পাসওয়ার্ড বদলে গেছে','Password changed'));route();
     }catch(ex){return formError(f,authError(ex));}
   }
+  else if(kind==='notifprefs'){
+    u.prefs=u.prefs||{};
+    u.prefs.notif={responses:!!f.querySelector('[name=np_responses]')?.checked,quota:!!f.querySelector('[name=np_quota]')?.checked,
+      payment:!!f.querySelector('[name=np_payment]')?.checked,support:!!f.querySelector('[name=np_support]')?.checked,
+      news:!!f.querySelector('[name=np_news]')?.checked};
+    save();toast(tx('পছন্দ সেভ হয়েছে','Preferences saved'));
+  }
   else if(kind==='prefs'){
-    u.prefs={pal:+d.pal||0,lang:d.lang==='en'?'en':'bn'};save();toast(tx('আপনার পছন্দ সেভ হয়েছে','Defaults saved'));
+    u.prefs=Object.assign({},u.prefs||{},{pal:+d.pal||0,lang:['en','both'].includes(d.lang)?d.lang:'bn',
+      brand:{orgName:String(d.brandOrg||'').trim(),footer:String(d.brandFooter||'').trim(),
+        color:d.brandColor||'#6D4AFF',accent:d.brandAccent||'#FF7A59',
+        logoMediaId:((u.prefs||{}).brand||{}).logoMediaId||'',
+        hideBranding:!!f.querySelector('[name=hideBranding]')?.checked&&planOf(u).price>0}});
+    save();toast(tx('ব্র্যান্ড সেটিংস সেভ হয়েছে','Brand settings saved'));route();
   }
   else if(kind==='cplan'){
     const x=flipUser(f.dataset.id);if(!x) return;
@@ -5035,7 +5468,9 @@ document.addEventListener('submit',async e=>{
       }
       const r={id:uid(),ownerId:u.id,ownerName:u.name,ownerClientId:u.clientId||'',ownerEmail:u.email,
         type:REPORT_TYPES.some(t=>t[0]===d.type)?d.type:'other',
-        title,desc,imageMediaId,status:'new',reply:'',createdAt:Date.now(),updatedAt:Date.now()};
+        title,desc,imageMediaId,status:'new',reply:'',priority:['low','normal','high'].includes(d.priority)?d.priority:'normal',
+        surveyId:d.surveyId||'',ticketNo:clientIdPrefix(Date.now())+'-'+uid().slice(0,4).toUpperCase(),
+        page:location.pathname,device:innerWidth<700?'mobile':'desktop',thread:[],createdAt:Date.now(),updatedAt:Date.now()};
       S.reports=[...(S.reports||[]),r];
       audit('problem reported: '+title,r.id);save();
       REPORT_SHOT=null;route();
@@ -5047,13 +5482,22 @@ document.addEventListener('submit',async e=>{
       formError(f,tx('রিপোর্ট পাঠানো যায়নি, আবার চেষ্টা করুন','The report could not be sent. Please try again.'));
     }finally{if(btn) btn.disabled=false;}
   }
+  else if(kind==='reportreply'){
+    const r=(S.reports||[]).find(x=>x.id===f.dataset.id&&x.ownerId===u.id);if(!r) return;
+    const text=String(d.text||'').trim();if(!text) return;
+    r.thread=[...(r.thread||[]),{from:'customer',text,at:Date.now()}];
+    if(r.status==='solved') r.status='progress';
+    r.updatedAt=Date.now();save();route();
+  }
   else if(kind==='reportmanage'){
     if(!isSuper(u)) return;
     const r=(S.reports||[]).find(x=>x.id===f.dataset.id);if(!r) return;
     r.status=REPORT_STATUS[d.status]?d.status:r.status;
-    r.reply=String(d.reply||'').trim();
+    const replyTxt=String(d.reply||'').trim();
+    if(replyTxt&&replyTxt!==r.reply){r.thread=[...(r.thread||[]),{from:'admin',text:replyTxt,at:Date.now()}];}
+    r.reply=replyTxt;
     r.updatedAt=Date.now();
-    audit('report updated: '+r.title+' ('+r.status+')',r.id);save();route();
+    if(replyTxt) autoNotify(r.ownerId,tx('সমস্যা রিপোর্টের উত্তর এসেছে','Reply on your problem report'),replyTxt);audit('report updated: '+r.title+' ('+r.status+')',r.id);save();route();
     showPopup({icon:'✓',title:tx('রিপোর্টটা আপডেট করা হয়েছে','Report updated'),
       body:tx(`\"${r.title}\" রিপোর্টের অবস্থা এখন: ${REPORT_STATUS[r.status].bn}।`,
               `"${r.title}" is now: ${REPORT_STATUS[r.status].en}.`)});

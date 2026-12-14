@@ -54,7 +54,10 @@ rules_version = '2';
 // 5. The survey limit is a lifetime creation credit: deleting a
 //    survey never gives it back. Rules enforce it through the
 //    surveysCreated counter (see creditOkForCreate below): a customer
-//    creating a survey must raise their own counter by exactly 1 in
+//    creating a counted survey must raise their own counter by exactly 1 in
+//    (an uncounted draft, counted=false and status=draft, spends nothing
+//    until it becomes meaningful and counted flips to true in a batch
+//    that raises the counter; live surveys must be counted),
 //    the same batch, and the new total must fit their plan limit
 //    from settings. Only the master can lower or reset the counter.
 //    One honest limit: accounts from before this rule have no
@@ -144,6 +147,8 @@ service cloud.firestore {
     // Deleting a survey touches no counter, so credit never returns.
     function creditOkForCreate() {
       return isMaster()
+        || (request.resource.data.get('counted', true) == false
+            && request.resource.data.get('status', '') == 'draft')
         || (creditAfter() is int
             && creditAfter() >= 1
             && (creditBefore() == -1
@@ -201,8 +206,11 @@ service cloud.firestore {
       return resource.data.get('status', '') == 'live'
         && resource.data.get('deleted', false) != true
         && resource.data.get('ownerActive', false) == true
-        && changed.hasAny(['starts', 'responseCount'])
-        && changed.hasOnly(['starts', 'responseCount'])
+        && changed.hasAny(['starts', 'responseCount', 'views'])
+        && changed.hasOnly(['starts', 'responseCount', 'views'])
+        && (!changed.hasAny(['views'])
+            || request.resource.data.get('views', 0)
+                 == resource.data.get('views', 0) + 1)
         && (!changed.hasAny(['starts'])
             || request.resource.data.get('starts', 0)
                  == resource.data.get('starts', 0) + 1)
@@ -302,7 +310,7 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['name', 'mobile', 'orgType', 'org', 'district',
                            'division', 'purpose', 'prefs', 'photoMediaId',
-                           'lastLoginAt', 'surveysCreated'])
+                           'lastLoginAt', 'surveysCreated', 'deletionRequestedAt'])
             && (!request.resource.data.diff(resource.data).affectedKeys()
                    .hasAny(['surveysCreated'])
                 || (request.resource.data.get('surveysCreated', -1) is int
@@ -353,6 +361,13 @@ service cloud.firestore {
         || (isOwnerOf(resource.data)
             && request.resource.data.get('ownerId', '')
                  == resource.data.get('ownerId', '')
+            && !(resource.data.get('counted', true) == true
+                 && request.resource.data.get('counted', true) == false)
+            && !(resource.data.get('counted', true) == false
+                 && request.resource.data.get('counted', true) == true
+                 && !creditOkForCreate())
+            && !(request.resource.data.get('status', '') == 'live'
+                 && request.resource.data.get('counted', true) == false)
             && (request.resource.data.get('slug', '')
                   == resource.data.get('slug', '')
                 || (request.resource.data.get('slug', '') is string
@@ -547,8 +562,14 @@ service cloud.firestore {
       // Owner reads their own reports; master reads all.
       allow read: if isMaster() || isOwnerOf(resource.data);
 
-      // Only the master changes status/reply or deletes a report.
-      allow update, delete: if isMaster();
+      // Master manages status/reply. The owner may add a follow-up
+      // message to the thread or reopen a solved report.
+      allow update: if isMaster()
+        || (isOwnerOf(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['thread', 'status', 'updatedAt'])
+            && request.resource.data.get('status', '') in ['new', 'progress', 'solved']);
+      allow delete: if isMaster();
     }
 
     // ---------- Payments ----------

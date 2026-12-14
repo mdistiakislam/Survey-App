@@ -3427,22 +3427,38 @@ async function loadMediaStats(){
 
 /* ---------- notifications ---------- */
 let NOTIF_EDIT=null;
+function notifReadStats(n){
+  const active=customers().filter(u=>u.status==='active').map(u=>u.id);
+  const denomIds=n.targetType==='all'?[...new Set(active)]:(n.audienceIds||[]);
+  const readSet=new Set(n.readBy||[]);
+  const readIds=denomIds.filter(id=>readSet.has(id));
+  const unreadIds=denomIds.filter(id=>!readSet.has(id));
+  const total=denomIds.length, read=readIds.length;
+  return {total,read,unread:total-read,pct:total?Math.round(read/total*100):0,readIds,unreadIds};
+}
+function notifNames(ids){
+  if(!ids.length) return '<span class="muted">'+tx('কেউ না','Nobody')+'</span>';
+  return ids.map(id=>{const u=(S.users||[]).find(x=>x.id===id);return esc(u?u.name:tx('মুছে ফেলা গ্রাহক','Deleted customer'));}).join(', ');
+}
 function notifItemHTML(n,admin){
   const u=me();
   const unread=!admin&&!(n.readBy||[]).includes(u.id);
-  const readCount=(n.readBy||[]).length;
-  const audience=(n.audienceIds||[]).length;
   return `<div class="card notif-item ${unread?'unread':''}" style="margin-bottom:10px">
     ${unread?'<span class="unread-dot"></span>':''}
     <div class="stack" style="gap:4px;flex:1;min-width:0">
       <div class="row"><b>${esc(n.title)}</b>${unread?`<span class="pill st-draft">${tx('নতুন','New')}</span>`:''}
         <span class="muted small">${fmtTime(n.createdAt)}</span></div>
       <p style="margin:0;white-space:pre-line">${esc(n.body)}</p>
-      ${admin?`<div class="muted small">${(NOTIF_TARGET_LABEL[n.targetType]||NOTIF_TARGET_LABEL.all)()}
+      ${admin?(()=>{const st=notifReadStats(n);return `<div class="muted small">${(NOTIF_TARGET_LABEL[n.targetType]||NOTIF_TARGET_LABEL.all)()}
         ${n.targetType==='division'?'· '+esc(divisionLabel(n.division)):''}
-        ${n.targetType==='district'?'· '+esc(districtLabel(n.district)):''}
-        · ${tx('পৌঁছেছে','Sent to')} ${N(audience)} ${tx('জনকে','customers')}
-        · ${tx('পড়েছেন','Read by')} ${N(readCount)} ${tx('জন','')}</div>`:''}
+        ${n.targetType==='district'?'· '+esc(districtLabel(n.district)):''}</div>
+        <div style="margin-top:6px"><b>${N(st.total)} ${tx('জনের মধ্যে','of')} ${N(st.read)} ${tx('জন পড়েছেন','read')}</b>
+        <span class="muted small">(${N(st.pct)}%)${n.targetType==='all'?' · '+tx('সব গ্রাহকের হিসাব বর্তমান গ্রাহক সংখ্যা অনুযায়ী','counted against current customers'):''}</span>
+        <div class="bar" style="margin-top:5px" role="progressbar" aria-valuenow="${st.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${st.pct}%"></i></div>
+        <details style="margin-top:6px"><summary class="small" style="cursor:pointer">${tx('কারা পড়েছেন, কারা পড়েননি','Who read it, who has not')}</summary>
+          <p class="small" style="margin:6px 0 2px"><b>${tx('পড়েছেন','Read')} (${N(st.read)}):</b> ${notifNames(st.readIds)}</p>
+          <p class="small" style="margin:2px 0"><b>${tx('এখনো পড়েননি','Not read yet')} (${N(st.unread)}):</b> ${notifNames(st.unreadIds)}</p>
+        </details></div>`;})():''}
     </div>
     ${admin?`<div class="row">
         <button class="btn sm" data-act="notifedit" data-id="${n.id}">${ic('edit')}${tx('এডিট','Edit')}</button>

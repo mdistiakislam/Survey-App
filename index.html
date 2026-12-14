@@ -526,6 +526,19 @@ function seedTemplates(){
       ['long','অভিযোগ বা পরামর্শ লিখুন',0]])
   ];
 }
+function seedFaqs(){
+  return [
+    {id:'faq1',qBn:"নিবন্ধনের পর কতক্ষণে সার্ভে বানাতে পারব?",qEn:"How soon can I create surveys after registering?",aBn:"নিবন্ধন করার পর অ্যাডমিন আপনার তথ্যটা দেখে অনুমোদন দেবেন। অনুমোদন পেলেই ড্যাশবোর্ড খুলে যাবে, সার্ভে বানানো শুরু করতে পারবেন। তার আগে লগইন করলে অপেক্ষা করার বার্তা দেখতে পাবেন।",aEn:"After you sign up, an admin looks over your details and approves you. Then your dashboard opens and you can start making surveys. Until then, logging in shows a short waiting message."},
+    {id:'faq2',qBn:"উত্তরদাতাদের কি অ্যাকাউন্ট লাগবে?",qEn:"Do respondents need an account?",aBn:"না, একদমই লাগবে না। লিংক বা QR খুলে শুধু নাম দিয়েই উত্তর দেওয়া যায়। আপনি চাইলে মোবাইল, ইমেইল, জেলার মতো আরও তথ্য চাইতে পারবেন, আর কোনটা অবশ্যই দিতে হবে সেটাও আপনি ঠিক করে দিতে পারবেন।",aEn:"Not at all. They open the link or QR code and answer with just their name. If you like, you can also ask for a mobile number, email, district and more, and choose what must be filled in."},
+    {id:'faq3',qBn:"সার্ভে কীভাবে শেয়ার করব?",qEn:"How do I share my survey?",aBn:"প্রতিটা সার্ভের নিজের একটা লিংক আর QR কোড থাকে। ড্যাশবোর্ডের শেয়ার বাটন থেকে লিংক কপি করা, QR নামিয়ে নেওয়া, WhatsApp বা Facebook-এ পাঠানো, সবই করা যায়। সার্ভের পেজের নিচেও QR থাকে, স্ক্যান করলেই অন্যরা ঢুকে যেতে পারবে।",aEn:"Every survey gets its own link and QR code. From the Share button in your dashboard you can copy the link, download the QR code, or send it on WhatsApp and Facebook. There is a QR code at the bottom of the survey page too, so anyone can scan and jump in."},
+    {id:'faq4',qBn:"একজন কি বারবার উত্তর দিতে পারবে?",qEn:"Can someone answer again and again?",aBn:"চাইলে এমন নিয়ম চালু করতে পারবেন যাতে একজন একবারই উত্তর দিতে পারে, ডিভাইস, মোবাইল নম্বর বা IP দেখে। IP নিয়মে একই IP থেকে দ্বিতীয়বার উত্তর যাবে না। তবে নেটওয়ার্ক বদলে IP বদলে গেলে আবার দেওয়া যাবে।",aEn:"If you like, you can let each person answer only once, checked by device, mobile number or IP. With the IP rule, a second answer from the same IP will not go through. On a different network with a different IP, they can answer again."},
+    {id:'faq5',qBn:"সার্ভে বাংলা ও English দুটোতেই করা যাবে?",qEn:"Can a survey be in both Bangla and English?",aBn:"হ্যাঁ, পারবেন। সার্ভের ভাষা বাংলা, English, কিংবা দুটোই রাখা যায়। দুটোই রাখলে যিনি উত্তর দেবেন, তিনি নিজেই পছন্দমতো ভাষা বেছে নিতে পারবেন।",aEn:"Yes. You can keep a survey in Bangla, in English, or in both. With both, the person answering picks whichever language feels easier."},
+    {id:'faq6',qBn:"রিপোর্ট আর উত্তর কোথায় পাব?",qEn:"Where do I see reports and responses?",aBn:"উত্তর আসা শুরু হলেই ড্যাশবোর্ডে চার্ট, শতাংশ আর সহজ ভাষায় সারাংশ দেখতে পাবেন। চাইলে সব উত্তর Excel বা PDF ফাইলে নামিয়েও নিতে পারবেন, বাংলা ঠিকঠাকই থাকবে।",aEn:"As answers come in, your dashboard shows charts, percentages and a summary in plain words. You can also download everything as an Excel or PDF file, and the Bangla will stay just as it should."},
+    {id:'faq7',qBn:"আমার তথ্য কি নিরাপদ?",qEn:"Is my data safe?",aBn:"উত্তর জমা দেওয়ার আগে সম্মতি নেওয়া হয়। আপনার সার্ভের উত্তর শুধু আপনিই দেখতে পারবেন, আর প্রয়োজনে সুপার অ্যাডমিন। যারা উত্তর দিয়েছেন, তাঁরা অন্য কারও উত্তর দেখতে পাবেন না।",aEn:"We ask for consent before an answer is sent. Only you can see the answers to your survey, plus the Super Admin if needed. People who answered cannot see anyone else's answers."},
+    {id:'faq8',qBn:"তথ্য মুছলে কী হবে?",qEn:"What happens when I delete data?",aBn:"মুছুন বাটনে ক্লিক করলেই আপনার সার্ভের উত্তর আর তথ্য সঙ্গে সঙ্গে মুছে যাবে। আর কোনো সার্ভে ট্র্যাশে পাঠালে ৩০ দিনের মধ্যে ফিরিয়ে না আনলে, ৩০ দিন পর সেটা নিজে নিজেই একেবারে মুছে যাবে।",aEn:"As soon as you click delete, your survey answers and data are gone. And if a survey sits in the trash for 30 days without being brought back, it is deleted for good on its own."},
+    {id:'faq9',qBn:"দাম কেমন? ফ্রি প্ল্যানে কী কী পাব?",qEn:"What does it cost? What do I get for free?",aBn:"ফ্রি প্ল্যানেই নিবন্ধন করে সার্ভে বানানো, লিংক আর QR পাঠানো, রিপোর্ট দেখা, সব করা যায়। সার্ভে, উত্তর আর প্রশ্নের সংখ্যা প্ল্যান অনুযায়ী আলাদা। আরও বেশি লাগলে বড় প্ল্যান নিলেই হবে, দামের পেজে সব দেওয়া আছে।",aEn:"The free plan already lets you sign up, make surveys, share links and QR codes, and see reports. How many surveys, answers and questions you get depends on your plan. Need more? A bigger plan is there, and the pricing page spells it all out."},
+    {id:'faq10',qBn:"প্ল্যান আপগ্রেড করলে আমার সার্ভে আর উত্তর থাকবে তো?",qEn:"If I upgrade my plan, do my surveys and answers stay?",aBn:"হ্যাঁ, সব আগের মতোই থাকবে, কিছুই হারাবে না। দামের পেজ বা ড্যাশবোর্ড থেকে বড় প্ল্যান বেছে পেমেন্ট করে শুধু নাম আর ট্রানজেকশন আইডিটা পাঠিয়ে দিন। আমরা যাচাই করে দিলেই নতুন প্ল্যানটা একই অ্যাকাউন্টে চালু হয়ে যাবে, ড্যাশবোর্ডে \"পেমেন্ট যাচাই হয়েছে\" লেখাটাও দেখতে পাবেন।",aEn:"Yes, everything stays exactly as it is, nothing is lost. Pick a bigger plan from the pricing page or your dashboard, pay, and send just your name and the transaction ID. Once we verify it, the new plan goes live on the same account, and your dashboard will show Payment verified."}];
+}
 function blankState(){
   return {users:[],surveys:[],responses:[],guards:[],audit:[],deleteRequests:[],notifications:[],reports:[],payments:[],session:null,templates:seedTemplates(),
     site:{name:'মতামত',tagline:'',logoMediaId:'',primary:'#6D4AFF',accent:'#FF7A59',
@@ -536,7 +549,7 @@ function blankState(){
       support:'',passwordServerUrl:'',
       privacy:'আপনার তথ্য শুধু যে কাজের জন্য দিয়েছেন, সেই কাজেই ব্যবহার হবে।',
       terms:'মতামত ব্যবহারের সহজ কিছু নিয়ম নিচে দেওয়া আছে।'},
-    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free',seedTemplatesV2:false,seedPlansV2:false,
+    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free',seedTemplatesV2:false,seedPlansV2:false,faqs:seedFaqs(),pageTexts:{},
     paymentMethods:[
       {id:'bkash',name:'bKash Personal',type:'bkash',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
       {id:'nagad',name:'Nagad Personal',type:'nagad',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
@@ -578,7 +591,7 @@ function authError(e){
   return m[code]||tx('দুঃখিত, কিছু একটা গণ্ডগোল হয়েছে। আরেকবার চেষ্টা করে দেখুন।','Sorry, something went wrong. Please try once more.');
 }
 function settingsJSON(){
-  return JSON.stringify({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedPlansV2:!!S.seedPlansV2,setupDone:FB.setupDone,masterUid:FB.masterUid});
+  return JSON.stringify({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedPlansV2:!!S.seedPlansV2,setupDone:FB.setupDone,masterUid:FB.masterUid});
 }
 function snapshotSynced(){
   const map=a=>{const o={};a.forEach(x=>{o[x.id]=JSON.stringify(cleanDoc(x));});return o;};
@@ -638,7 +651,7 @@ async function runSync(){
     });
     if(isSuper(me())&&SYNCED.settings!==settingsJSON()){
       ops.push({type:'set',ref:db.collection('settings').doc('site'),
-        data:cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedPlansV2:!!S.seedPlansV2,setupDone:FB.setupDone,masterUid:FB.masterUid}),
+        data:cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedPlansV2:!!S.seedPlansV2,setupDone:FB.setupDone,masterUid:FB.masterUid}),
         coll:'settings',id:'site',json:settingsJSON()});
     }
     S.audit.forEach(a=>{
@@ -691,6 +704,8 @@ async function loadPublic(){
       if(d.plans) S.plans=normalizePlans(d.plans);
       if(d.defaultPlanId) S.defaultPlanId=d.defaultPlanId;
       if(Array.isArray(d.paymentMethods)) S.paymentMethods=d.paymentMethods;
+      if(Array.isArray(d.faqs)) S.faqs=d.faqs;
+      if(d.pageTexts&&typeof d.pageTexts==='object') S.pageTexts=d.pageTexts;
       S.seedTemplatesV2=!!d.seedTemplatesV2;
       S.seedPlansV2=!!d.seedPlansV2;
       FB.setupDone=!!d.setupDone;
@@ -859,6 +874,11 @@ const tx=(b,e)=>UL==='bn'?b:e;
 const N=n=>tx(bnNum(n),String(n));
 const BASE=window.__BASE__||'';
 const urlFor=p=>BASE+(String(p).startsWith('/')?p:'/'+p);
+/* Share/public links always show the real Bangla domain, never punycode or the github.io preview host.
+   Only local testing keeps the local origin so links still open there. */
+const SITE_ORIGIN=(location.hostname==='localhost'||location.hostname==='127.0.0.1'||location.protocol==='file:')
+  ?location.origin:'https://সার্ভে.পাতা.বাংলা';
+const publicUrl=path=>SITE_ORIGIN+(String(path).startsWith('/')?path:'/'+path);
 const appPath=()=>{let p=location.pathname;if(BASE&&p.startsWith(BASE))p=p.slice(BASE.length);return p||'/';};
 const go=(p,replace)=>{const u=urlFor(p);if(location.pathname!==u)history[replace?'replaceState':'pushState']({},'',u);route();};
 const withTimeout=(pr,ms)=>Promise.race([Promise.resolve(pr),new Promise(r=>setTimeout(()=>r(null),ms))]);
@@ -896,6 +916,70 @@ const PAY_METHOD_TYPES=[['bkash','bKash Personal'],['nagad','Nagad Personal'],['
   ['bank','Bank account'],['banglaqr','Bangla QR'],['personalqr','Personal QR'],['other','অন্যান্য / Other']];
 const payTypeLabel=t=>{const x=PAY_METHOD_TYPES.find(y=>y[0]===t);return x?x[1]:(t||'');};
 const payMethods=()=>Array.isArray(S.paymentMethods)?S.paymentMethods:[];
+const faqList=()=>Array.isArray(S.faqs)?S.faqs:seedFaqs();
+/* ---------- page texts (Super Admin editable) ---------- */
+const PAGE_SECTIONS=[
+ ['site',['সাইট ও ফুটার','Site & footer'],[
+   ['footer.tagline',['ফুটার ট্যাগলাইন','Footer tagline'],'বাংলা সার্ভের সহজ ঠিকানা','Surveys in Bangla, made simple'],
+   ['footer.intro',['ফুটারের লেখা','Footer text'],'বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠান, আর উত্তর আসতে আসতেই ফলাফল দেখুন।','Make surveys easily in Bangla, share a link or QR code, and see results as answers come in.',1],
+   ['footer.rights',['সর্বস্বত্বের লেখা','Rights line'],'সব অধিকার সংরক্ষিত','All rights reserved'],
+   ['footer.credit',['ক্রেডিটের লেখা','Credit line'],'বানিয়েছেন','Developed by']]],
+ ['home',['হোম পেজ','Home page'],[
+   ['home.chip',['হিরোর ছোট লেখা','Hero chip'],'বাংলার জন্য তৈরি · ফ্রি দিয়ে শুরু','Made for Bangla · Start free'],
+   ['home.heroTitle',['হিরোর শিরোনাম','Hero headline'],'','',1],
+   ['home.heroSub',['হিরোর উপশিরোনাম','Hero sub-headline'],'','',1],
+   ['home.heroNote',['হিরোর নিচের নোট','Note under hero'],'নিবন্ধনের পর অ্যাডমিন অনুমোদন দিলেই সার্ভে বানানো শুরু করতে পারবেন।','Once an admin approves your account, you can start making surveys.',1],
+   ['home.howTitle',['কীভাবে কাজ করে শিরোনাম','How it works heading'],'কীভাবে কাজ করে','How it works'],
+   ['home.featuresTitle',['ফিচার শিরোনাম','Features heading'],'ফিচার','Features'],
+   ['home.templatesTitle',['টেমপ্লেট শিরোনাম','Templates heading'],'তৈরি টেমপ্লেট','Ready templates'],
+   ['home.faqTitle',['প্রশ্নোত্তর শিরোনাম','FAQ heading'],'প্রশ্নোত্তর','FAQ'],
+   ['home.ctaTitle',['নিচের ডাকের শিরোনাম','Bottom call heading'],'আজই শুরু করে ফেলুন','Get started today'],
+   ['home.ctaText',['নিচের ডাকের লেখা','Bottom call text'],'নিবন্ধন একদম ফ্রি। অনুমোদন পেলেই প্রথম সার্ভেটা বানাতে পারবেন।','Signing up is free. After approval, you can make your first survey.',1]]],
+ ['features',['ফিচার পেজ','Features page'],[
+   ['features.chip',['ছোট লেখা','Chip'],'ফিচার','Features'],
+   ['features.heading',['শিরোনাম','Heading'],'যা যা করতে পারবেন','Everything you can do here'],
+   ['features.intro',['ভূমিকা','Intro'],'বাংলায় সার্ভে বানানো থেকে রিপোর্ট দেখা পর্যন্ত, সবকিছু সহজ করে সাজানো।','From making a survey in Bangla to reading the report, everything is kept simple.',1],
+   ['features.sec1',['১ম অংশের শিরোনাম','Section 1 heading'],'সার্ভে বানানো','Making your survey'],
+   ['features.sec2',['২য় অংশের শিরোনাম','Section 2 heading'],'উত্তর নেওয়া','Collecting answers'],
+   ['features.sec3',['৩য় অংশের শিরোনাম','Section 3 heading'],'শেয়ার করা','Sharing it around'],
+   ['features.sec4',['৪র্থ অংশের শিরোনাম','Section 4 heading'],'রিপোর্ট আর যত্ন','Reports and looking after you'],
+   ['features.ctaTitle',['নিচের ডাকের শিরোনাম','Bottom call heading'],'নিজে দেখে নিন','Try it yourself'],
+   ['features.ctaText',['নিচের ডাকের লেখা','Bottom call text'],'ফ্রি নিবন্ধন করে প্রথম সার্ভেটা বানিয়ে ফেলুন।','Register for free and make your first survey.',1]]],
+ ['pricing',['দামের পেজ','Pricing page'],[
+   ['pricing.chip',['ছোট লেখা','Chip'],'দাম','Pricing'],
+   ['pricing.heading',['শিরোনাম','Heading'],'সহজ দাম, লুকানো কিছু নেই','Simple prices, nothing hidden'],
+   ['pricing.intro',['ভূমিকা','Intro'],'ফ্রি দিয়ে শুরু করুন। কাজ বাড়লে বড় প্ল্যান নিন। কোন প্ল্যানে কী কী পাবেন, নিচে পরিষ্কার করে দেওয়া আছে।','Start free. Move to a bigger plan when your work grows. What each plan includes is spelled out below.',1],
+   ['pricing.note',['নিচের নোট','Note at the bottom'],'ফ্রি প্ল্যানে নিবন্ধনের পর অ্যাডমিন অনুমোদন দিলেই শুরু করতে পারবেন। টাকা লাগে এমন প্ল্যানে নিবন্ধনের পর পেমেন্টের তথ্য দিতে হবে, যাচাই শেষে ড্যাশবোর্ড খুলবে।','On the free plan you can start once an admin approves you. On a paid plan, send your payment details after registering and your dashboard opens once we check them.',1]]],
+ ['templates',['টেমপ্লেট পেজ','Templates page'],[
+   ['templates.heading',['শিরোনাম','Heading'],'সব রেডি টেমপ্লেট','All ready templates']]],
+ ['privacy',['গোপনীয়তা নীতি','Privacy policy'],[
+   ['privacy.heading',['শিরোনাম','Heading'],'গোপনীয়তা নীতি','Privacy policy'],
+   ['privacy.intro',['শুরুর লেখা','Opening text'],'','',1],
+   ['privacy.updated',['শেষ হালনাগাদ','Last updated'],'শেষ হালনাগাদ: ১৪ ডিসেম্বর ২০২৬','Last updated: 14 December 2026']]],
+ ['terms',['শর্তাবলী','Terms'],[
+   ['terms.heading',['শিরোনাম','Heading'],'শর্তাবলী','Terms of use'],
+   ['terms.intro',['শুরুর লেখা','Opening text'],'','',1],
+   ['terms.updated',['শেষ হালনাগাদ','Last updated'],'শেষ হালনাগাদ: ১৪ ডিসেম্বর ২০২৬','Last updated: 14 December 2026']]],
+ ['payment',['পেমেন্ট পেজ','Payment page'],[
+   ['payment.chip',['ছোট লেখা','Chip'],'পেমেন্ট','Payment'],
+   ['payment.heading',['শিরোনাম','Heading'],'পেমেন্ট করুন, তথ্য পাঠান, ড্যাশবোর্ড খুলবে','Pay, send the details, dashboard opens'],
+   ['payment.intro',['ভূমিকা','Intro'],'নিচের যেকোনো একভাবে পেমেন্ট করে শুধু আপনার নাম আর ট্রানজেকশন আইডিটা পাঠিয়ে দিন। আমরা যাচাই করে দিলেই প্ল্যানটা আপনার অ্যাকাউন্টে চালু হয়ে যাবে।','Pay in any of the ways below, then send just your name and the transaction ID. Once we verify it, the plan goes live on your account.',1],
+   ['payment.methodsTitle',['মাধ্যমের শিরোনাম','Methods heading'],'যেভাবে পেমেন্ট করবেন','Ways to pay'],
+   ['payment.verifyTitle',['যাচাইয়ের শিরোনাম','Verification heading'],'পেমেন্ট যাচাই','Payment verification'],
+   ['payment.verifyText',['যাচাইয়ের লেখা','Verification text'],'পেমেন্ট হয়ে গেলে শুধু নাম আর ট্রানজেকশন আইডিটা দিন, বাকিটা আমরা দেখে নেব।','Once you have paid, just give your name and the transaction ID. We will take care of the rest.',1]]]
+];
+const PAGE_FIELDS={};PAGE_SECTIONS.forEach(sec=>sec[2].forEach(f=>PAGE_FIELDS[f[0]]=f));
+function ptVal(key,lang){
+  const o=(S.pageTexts||{})[key];
+  if(o&&String(o[lang]||'').trim()) return o[lang];
+  if(key==='home.heroTitle') return lang==='bn'?S.site.heroTitle:(S.site.heroTitleEn||'Send a link, hear people out in Bangla, and watch the report build itself.');
+  if(key==='home.heroSub') return lang==='bn'?S.site.heroSub:(S.site.heroSubEn||'Make your survey in a few minutes. People can answer through a link, QR code, WhatsApp or Facebook, no account needed.');
+  if(key==='privacy.intro') return lang==='bn'?S.site.privacy:'';
+  if(key==='terms.intro') return lang==='bn'?S.site.terms:'';
+  const f=PAGE_FIELDS[key]; return f?(lang==='bn'?f[2]:f[3]):'';
+}
+const pt=key=>esc(ptVal(key,UL));
+
 const enabledPayMethods=()=>payMethods().filter(m=>m.enabled&&(String(m.account||'').trim()||m.qrMediaId));
 const pendingPayments=()=>(S.payments||[]).filter(x=>x.status==='pending');
 const myPayments=u=>(S.payments||[]).filter(x=>x.ownerId===u.id).sort((a,b)=>b.createdAt-a.createdAt);
@@ -909,8 +993,8 @@ const waPhone=v=>{let d=String(v||'').replace(/\D/g,'');
   if(d.startsWith('1')&&d.length===10) return '880'+d;
   return d;};
 const waLink=(u,msg)=>'https://wa.me/'+waPhone(u&&u.mobile)+'?text='+encodeURIComponent(msg);
-const waApprovedMsg=u=>tx('আসসালামু আলাইকুম '+((u&&u.name)||'')+', আপনার পেমেন্ট অনুমোদন হয়েছে। এখন ড্যাশবোর্ড ব্যবহার করতে পারবেন: '+location.origin+urlFor('/login'),
-  'Hello '+((u&&u.name)||'')+', your payment is approved. You can now use your dashboard: '+location.origin+urlFor('/login'));
+const waApprovedMsg=u=>tx('আসসালামু আলাইকুম '+((u&&u.name)||'')+', আপনার পেমেন্ট অনুমোদন হয়েছে। এখন ড্যাশবোর্ড ব্যবহার করতে পারবেন: '+publicUrl('/login'),
+  'Hello '+((u&&u.name)||'')+', your payment is approved. You can now use your dashboard: '+publicUrl('/login'));
 const waBtn=(u,msg)=>u&&waPhone(u.mobile).length>=11
   ?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(waLink(u,msg||waApprovedMsg(u)))}">WhatsApp</a>`:'';
 const customers=()=>S.users.filter(u=>u.role!=='super');
@@ -1322,7 +1406,8 @@ building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4
 qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/>',
 login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
 userplus:'<circle cx="10" cy="8" r="4"/><path d="M2 21a8 8 0 0 1 13.3-6M19 16v6M16 19h6"/>',
-layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>'
+layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>'
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
 const NAV_CUSTOMER=[
@@ -1336,13 +1421,16 @@ const NAV_SUPER=[
   {k:'overview',l:['ওভারভিউ','Overview'],ic:'home',h:'/admin'},
   {k:'customers',l:['গ্রাহক','Customers'],ic:'users',h:'/admin/customers'},
   {k:'approvals',l:['অনুমোদন','Approvals'],ic:'check',h:'/admin/approvals'},
-  {k:'payments',l:['পেমেন্ট যাচাই','Payment review'],ic:'bar',h:'/admin/payments'},
+  {k:'payments',l:['পেমেন্ট যাচাই','Payment review'],ic:'check',h:'/admin/payments'},
+  {k:'paymentmethods',l:['পেমেন্টের মাধ্যম','Payment methods'],ic:'qr',h:'/admin/payment-methods'},
   {k:'surveys',l:['সব সার্ভে','All surveys'],ic:'file',h:'/admin/surveys'},
   {k:'templates',l:['টেমপ্লেট','Templates'],ic:'layers',h:'/admin/templates'},
   {k:'plans',l:['প্ল্যান ও সীমা','Plans & limits'],ic:'bar',h:'/admin/plans'},
   {k:'notifications',l:['নোটিফিকেশন','Notifications'],ic:'bell',h:'/admin/notifications'},
   {k:'reports',l:['সমস্যা রিপোর্ট','Problem reports'],ic:'flag',h:'/admin/reports'},
   {k:'storage',l:['ডাটা কতটা জমেছে','How much data is stored'],ic:'database',h:'/admin/storage'},
+  {k:'faq',l:['প্রশ্নোত্তর','FAQ'],ic:'help',h:'/admin/faq'},
+  {k:'pages',l:['পেজ ম্যানেজমেন্ট','Page management'],ic:'edit',h:'/admin/pages'},
   {k:'site',l:['সাইট ও পেজ','Site & pages'],ic:'globe',h:'/admin/site'},
   {k:'audit',l:['কে কী করেছেন','Who did what'],ic:'shield',h:'/admin/audit'},
   {k:'settings',l:['সেটিংস','Settings'],ic:'settings',h:'/admin/settings'}];
@@ -1429,13 +1517,13 @@ function pubShell(body){
     <main class="pub-main">${body}</main>
     <footer class="pub-foot"><div class="wrap">
       <div class="foot-grid">
-        <div class="foot-main"><a class="foot-brand" href="/"><span class="logo">${logoHTML()}</span><span><span class="foot-name">${esc(S.site.name)}</span><span class="foot-tag">${tx('বাংলা সার্ভের সহজ ঠিকানা','Surveys in Bangla, made simple')}</span></span></a>
-          <p class="foot-intro">${tx('বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠান, আর উত্তর আসতে আসতেই ফলাফল দেখুন।','Make surveys easily in Bangla, share a link or QR code, and see results as answers come in.')}</p></div>
+        <div class="foot-main"><a class="foot-brand" href="/"><span class="logo">${logoHTML()}</span><span><span class="foot-name">${esc(S.site.name)}</span><span class="foot-tag">${pt('footer.tagline')}</span></span></a>
+          <p class="foot-intro">${pt('footer.intro')}</p></div>
         <div class="foot-col"><h4>${tx('লিংক','Links')}</h4><a href="/features">${tx('ফিচার','Features')}</a><a href="/pricing">${tx('দাম','Pricing')}</a><a href="/templates">${tx('টেমপ্লেট','Templates')}</a><a href="/register">${tx('নিবন্ধন','Register')}</a><a href="/login">${tx('লগইন','Log in')}</a><a href="/payment">${tx('পেমেন্ট','Payment')}</a></div>
         <div class="foot-col"><h4>${tx('সহায়তা','Support')}</h4><a href="/privacy">${tx('গোপনীয়তা নীতি','Privacy policy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a>${S.site.support?`<span>${esc(S.site.support)}</span>`:''}</div>
       </div>
-      <div class="foot-bottom"><span>© ${new Date().getFullYear()} ${esc(S.site.name)} · ${tx('সব অধিকার সংরক্ষিত','All rights reserved')}</span>
-      <span>${tx('বানিয়েছেন','Developed by')} <span class="foot-credit">Md Istiak Islam</span></span></div>
+      <div class="foot-bottom"><span>© ${new Date().getFullYear()} ${esc(S.site.name)} · ${pt('footer.rights')}</span>
+      <span>${pt('footer.credit')} <span class="foot-credit">Md Istiak Islam</span></span></div>
     </div></footer>`);
 }
 function paymentStatusHTML(u){
@@ -1482,9 +1570,9 @@ function paymentView(){
   const paidPlans=planList().filter(pl=>pl.price>0);
   pubShell(`<div class="wrap" style="padding-top:26px;max-width:1120px">
     <div style="text-align:center;max-width:640px;margin:0 auto 22px">
-      <span class="chip-s">${tx('পেমেন্ট','Payment')}</span>
-      <h2 style="font-size:26px;margin:10px 0 8px">${tx('পেমেন্ট করুন, তথ্য পাঠান, ড্যাশবোর্ড খুলবে','Pay, send the details, dashboard opens')}</h2>
-      <p class="muted" style="margin:0">${tx('নিচের যেকোনো একভাবে পেমেন্ট করে শুধু আপনার নাম আর ট্রানজেকশন আইডিটা পাঠিয়ে দিন। আমরা যাচাই করে দিলেই প্ল্যানটা আপনার অ্যাকাউন্টে চালু হয়ে যাবে।','Pay in any of the ways below, then send just your name and the transaction ID. Once we verify it, the plan goes live on your account.')}</p>
+      <span class="chip-s">${pt('payment.chip')}</span>
+      <h2 style="font-size:26px;margin:10px 0 8px">${pt('payment.heading')}</h2>
+      <p class="muted" style="margin:0">${pt('payment.intro')}</p>
     </div>
     <div class="card stack" style="margin-bottom:14px;text-align:center">
       <span class="muted small">${tx('আপনার প্ল্যান','Your plan')}</span>
@@ -1499,13 +1587,13 @@ function paymentView(){
       ${last.status==='approved'?`<span class="small">${tx('পেমেন্ট যাচাই হয়েছে। এই প্ল্যানটা এখন আপনার অ্যাকাউন্টে চালু আছে।','Payment verified. This plan is now live on your account.')}</span>
         <div class="row"><a class="btn primary" href="/app">${tx('ড্যাশবোর্ডে যান','Go to dashboard')}</a></div>`:''}
     </div>`:''}
-    <h3 style="margin:0 0 10px">${tx('যেভাবে পেমেন্ট করবেন','Ways to pay')}</h3>
+    <h3 style="margin:0 0 10px">${pt('payment.methodsTitle')}</h3>
     ${methods.length?`<div class="pay-grid">${methods.map(payMethodCard).join('')}</div>`
       :`<div class="card muted" style="margin-bottom:18px">${tx('পেমেন্টের মাধ্যম এখনো সেট করা হয়নি। আমাদের সঙ্গে যোগাযোগ করুন।','Payment methods are not set up yet. Please contact us.')}
         ${S.site.support?`<div class="small" style="margin-top:6px">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</div>`:''}</div>`}
     <div class="card stack pay-verify">
-      <h3 style="margin:0;text-align:center">${tx('পেমেন্ট যাচাই','Payment verification')}</h3>
-      <p class="muted small" style="margin:0;text-align:center">${tx('পেমেন্ট হয়ে গেলে শুধু নাম আর ট্রানজেকশন আইডিটা দিন, বাকিটা আমরা দেখে নেব।','Once you have paid, just give your name and the transaction ID. We will take care of the rest.')}</p>
+      <h3 style="margin:0;text-align:center">${pt('payment.verifyTitle')}</h3>
+      <p class="muted small" style="margin:0;text-align:center">${pt('payment.verifyText')}</p>
       ${u&&paidPlans.length>1?`<div class="row" style="justify-content:center">${paidPlans.map(pl=>`<a class="chip ${pl.id===chosen?'on':''}" href="/payment?plan=${encodeURIComponent(pl.id)}">${esc(pl.name)} · ৳${N(pl.price)}</a>`).join('')}</div>`:''}
       ${!u?`<div class="row" style="justify-content:center"><a class="btn primary" href="/register?plan=${encodeURIComponent(chosen)}">${tx('নিবন্ধন করে পেমেন্ট করুন','Register and pay')}</a>
              <a class="btn" href="/login">${tx('লগইন করুন','Log in')}</a></div>`
@@ -1557,40 +1645,33 @@ function mockHTML(){
         ${icons(chip('qr','QR কোড','QR code'),chip('share','লিংক শেয়ার','Share link'),chip('check','সহজ উত্তর','Easy answers'))}
       </div>
       <div class="hscene s2">
-        <h3>${tx('দুই ধাপে নিবন্ধন','Register in two steps')}</h3>
-        <div class="hfield f1"><span>${tx('ধাপ ১ · নাম ও ইমেইল','Step 1 · Name and email')}</span><b>✓</b></div>
-        <div class="hfield f2"><span>${tx('ধাপ ২ · পাসওয়ার্ড দিন','Step 2 · Set a password')}</span><b>✓</b></div>
-        <div class="hdone">✓ ${tx('নিবন্ধন শেষ, অ্যাডমিন অনুমোদনের অপেক্ষা','Registered, waiting for admin approval')}</div>
-        <p class="muted small" style="margin:0">${tx('অনুমোদন পেলেই ড্যাশবোর্ড খুলে যাবে।','Your dashboard opens once approved.')}</p>
-        ${icons(chip('userplus','নিবন্ধন','Register'),chip('login','লগইন','Log in'),chip('shield','যাচাই ও অনুমোদন','Verify & approve'))}
+        <h3>${tx('দুই ধাপে নিবন্ধন','Registration in two steps')}</h3>
+        <div class="hfield f1"><span>${tx('নাম ও ইমেইল','Name and email')}</span><b>✓</b></div>
+        <div class="hfield f2"><span>${tx('পাসওয়ার্ড','Password')}</span><b>••••••</b></div>
+        <div class="hdone">✓ ${tx('অনুমোদনের অপেক্ষা','Waiting for approval')}</div>
+        ${icons(chip('userplus','নিবন্ধন','Register'),chip('login','লগইন','Log in'),chip('shield','যাচাই ও অনুমোদন','Check and approval'))}
       </div>
       <div class="hscene s3">
         <h3>${tx('এক ক্লিকে ড্যাশবোর্ড','Dashboard in one click')}</h3>
-        <span class="btn primary sm hlogin">${tx('লগইন করুন','Log in')} →</span>
+        <span class="btn primary sm hlogin">${ic('login')}${tx('লগইন করুন','Log in')}</span>
         <div class="hdash">
-          <div class="hd"><b>${tx('৩','3')}</b>${tx('চালু সার্ভে','Live surveys')}</div>
-          <div class="hd"><b>${tx('১২৮','128')}</b>${tx('মোট উত্তর','Responses')}</div>
-          <div class="hd"><b>${tx('৪.৬','4.6')} ★</b>${tx('গড় রেটিং','Avg. rating')}</div>
+          <div class="hd"><b>${N(12)}</b>${tx('চালু সার্ভে','Live surveys')}</div>
+          <div class="hd"><b>${N(348)}</b>${tx('মোট উত্তর','Total answers')}</div>
+          <div class="hd"><b>৪.৮</b>${tx('গড় রেটিং','Average rating')}</div>
         </div>
         <div class="hbar"><i></i></div>
-        <p class="muted small" style="margin:0">${tx('লগইন করলেই আপনার সার্ভে, উত্তর আর রিপোর্ট সব এক জায়গায় পাবেন।','Your surveys, answers and reports, all in one place.')}</p>
         ${icons(chip('login','লগইন','Log in'),chip('layout','ড্যাশবোর্ড','Dashboard'),chip('bar','লাইভ রিপোর্ট','Live report'))}
       </div>
     </div>
     <div class="hdots" aria-hidden="true"><i></i><i></i><i></i></div>
   </div>`;
 }
-/* Pause hero animation while the tab is hidden (saves battery/CPU). */
-document.addEventListener('visibilitychange',()=>{
-  document.body.classList.toggle('anim-paused',document.hidden);
-});
 function homeView(){
-  refreshTemplates();
   const site=S.site;
   const feats=[
-    ['link',tx('লিংক আর QR পাঠান','Share link and QR'),tx('WhatsApp, Facebook, QR পোস্টার, সব এক জায়গা থেকেই পাঠাতে পারবেন।','WhatsApp, Facebook and a QR poster, all from one place.')],
-    ['globe',tx('বাংলা, English, দুটোই','Bangla, English, or both'),tx('সার্ভে দুটো ভাষাতেই রাখলে উত্তরদাতা নিজের পছন্দের ভাষা বেছে নিতে পারবেন।','Keep a survey in both languages and let people answer in the one they like.')],
-    ['list',tx('একটার পর একটা প্রশ্ন','One question at a time'),tx('লম্বা ফর্ম নয়। একটা করে প্রশ্ন আসবে, ওপরে দেখা যাবে কতটুকু বাকি।','No long form. Questions come one by one, with a bar showing how far you have come.')],
+    ['link',tx('লিংক আর QR কোডে শেয়ার','Share by link and QR code'),tx('WhatsApp, Facebook, QR পোস্টার, যেভাবে খুশি পাঠান।','Send it on WhatsApp or Facebook, or print a QR poster.')],
+    ['globe',tx('বাংলা, English, কিংবা দুটোই','Bangla, English, or both'),tx('সার্ভের ভাষা আপনি ঠিক করুন। দুটোই রাখলে উত্তরদাতা নিজে বেছে নেবেন।','You pick the survey language. With both, people choose for themselves.')],
+    ['list',tx('একটার পর একটা প্রশ্ন','One question at a time'),tx('প্রথমে নাম, তারপর একটা করে প্রশ্ন। ওপরে দেখা যাবে আর কতটুকু বাকি।','Name first, then one question at a time, with progress at the top.')],
     ['shield',tx('একজন একবারই উত্তর দেবে','One person, one answer'),tx('ডিভাইস, মোবাইল বা IP দেখে একবারই উত্তর নেওয়া যাবে।','Allow one answer per device, mobile number or IP.')],
     ['bar',tx('চার্ট আর সহজ সারাংশ','Charts and plain summary'),tx('শতাংশ, গড় নম্বর, আর সহজ ভাষায় পুরো ছবিটা।','Percentages, average scores, and the whole picture in plain words.')],
     ['file',tx('Excel ও PDF-এ নামিয়ে নিন','Download as Excel or PDF'),tx('Excel-এ খুললেও বাংলা ভাঙবে না, ঠিকঠাক দেখাবে।','Open it in Excel and the Bangla stays perfectly readable.')],
@@ -1605,56 +1686,36 @@ function homeView(){
     [tx('২','2'),tx('সার্ভে বানান','Create a survey'),tx('রেডি টেমপ্লেট থেকে শুরু করুন, নয়তো নিজের প্রশ্ন নিজেই লিখুন। পাশে দেখতে দেখতে রং ঠিক করে নিন।','Start from a ready template or write your own questions. Pick your colours while you watch it take shape.')],
     [tx('৩','3'),tx('লিংক শেয়ার করুন','Share the link'),tx('লিংক, QR কোড, WhatsApp বা Facebook, যেভাবে খুশি পাঠান। উত্তর দিতে অ্যাকাউন্ট লাগবে না।','Send it by link, QR code, WhatsApp or Facebook. Answering needs no account.')],
     [tx('৪','4'),tx('রিপোর্ট দেখুন','See the report'),tx('উত্তর আসা শুরু হলেই চার্ট, শতাংশ আর সহজ ভাষায় সারাংশ পেয়ে যাবেন।','As answers come in, you get charts, percentages and a summary in plain words.')]];
-  const faq=[
-    [tx('নিবন্ধনের পর কতক্ষণে সার্ভে বানাতে পারব?','How soon can I create surveys after registering?'),
-     tx('নিবন্ধন করার পর অ্যাডমিন আপনার তথ্যটা দেখে অনুমোদন দেবেন। অনুমোদন পেলেই ড্যাশবোর্ড খুলে যাবে, সার্ভে বানানো শুরু করতে পারবেন। তার আগে লগইন করলে অপেক্ষা করার বার্তা দেখতে পাবেন।','After you sign up, an admin looks over your details and approves you. Then your dashboard opens and you can start making surveys. Until then, logging in shows a short waiting message.')],
-    [tx('উত্তরদাতাদের কি অ্যাকাউন্ট লাগবে?','Do respondents need an account?'),
-     tx('না, একদমই লাগবে না। লিংক বা QR খুলে শুধু নাম দিয়েই উত্তর দেওয়া যায়। আপনি চাইলে মোবাইল, ইমেইল, জেলার মতো আরও তথ্য চাইতে পারবেন, আর কোনটা অবশ্যই দিতে হবে সেটাও আপনি ঠিক করে দিতে পারবেন।','Not at all. They open the link or QR code and answer with just their name. If you like, you can also ask for a mobile number, email, district and more, and choose what must be filled in.')],
-    [tx('সার্ভে কীভাবে শেয়ার করব?','How do I share my survey?'),
-     tx('প্রতিটা সার্ভের নিজের একটা লিংক আর QR কোড থাকে। ড্যাশবোর্ডের শেয়ার বাটন থেকে লিংক কপি করা, QR নামিয়ে নেওয়া, WhatsApp বা Facebook-এ পাঠানো, সবই করা যায়। সার্ভের পেজের নিচেও QR থাকে, স্ক্যান করলেই অন্যরা ঢুকে যেতে পারবে।','Every survey gets its own link and QR code. From the Share button in your dashboard you can copy the link, download the QR code, or send it on WhatsApp and Facebook. There is a QR code at the bottom of the survey page too, so anyone can scan and jump in.')],
-    [tx('একজন কি বারবার উত্তর দিতে পারবে?','Can someone answer again and again?'),
-     tx('চাইলে এমন নিয়ম চালু করতে পারবেন যাতে একজন একবারই উত্তর দিতে পারে, ডিভাইস, মোবাইল নম্বর বা IP দেখে। IP নিয়মে একই IP থেকে দ্বিতীয়বার উত্তর যাবে না। তবে নেটওয়ার্ক বদলে IP বদলে গেলে আবার দেওয়া যাবে।','If you like, you can let each person answer only once, checked by device, mobile number or IP. With the IP rule, a second answer from the same IP will not go through. On a different network with a different IP, they can answer again.')],
-    [tx('সার্ভে বাংলা ও English দুটোতেই করা যাবে?','Can a survey be in both Bangla and English?'),
-     tx('হ্যাঁ, পারবেন। সার্ভের ভাষা বাংলা, English, কিংবা দুটোই রাখা যায়। দুটোই রাখলে যিনি উত্তর দেবেন, তিনি নিজেই পছন্দমতো ভাষা বেছে নিতে পারবেন।','Yes. You can keep a survey in Bangla, in English, or in both. With both, the person answering picks whichever language feels easier.')],
-    [tx('রিপোর্ট আর উত্তর কোথায় পাব?','Where do I see reports and responses?'),
-     tx('উত্তর আসা শুরু হলেই ড্যাশবোর্ডে চার্ট, শতাংশ আর সহজ ভাষায় সারাংশ দেখতে পাবেন। চাইলে সব উত্তর Excel বা PDF ফাইলে নামিয়েও নিতে পারবেন, বাংলা ঠিকঠাকই থাকবে।','As answers come in, your dashboard shows charts, percentages and a summary in plain words. You can also download everything as an Excel or PDF file, and the Bangla will stay just as it should.')],
-    [tx('আমার তথ্য কি নিরাপদ?','Is my data safe?'),
-     tx('উত্তর জমা দেওয়ার আগে সম্মতি নেওয়া হয়। আপনার সার্ভের উত্তর শুধু আপনিই দেখতে পারবেন, আর প্রয়োজনে সুপার অ্যাডমিন। যারা উত্তর দিয়েছেন, তাঁরা অন্য কারও উত্তর দেখতে পাবেন না।','We ask for consent before an answer is sent. Only you can see the answers to your survey, plus the Super Admin if needed. People who answered cannot see anyone else\'s answers.')],
-    [tx('তথ্য মুছলে কী হবে?','What happens when I delete data?'),
-     tx('মুছুন বাটনে ক্লিক করলেই আপনার সার্ভের উত্তর আর তথ্য সঙ্গে সঙ্গে মুছে যাবে। আর কোনো সার্ভে ট্র্যাশে পাঠালে ৩০ দিনের মধ্যে ফিরিয়ে না আনলে, ৩০ দিন পর সেটা নিজে নিজেই একেবারে মুছে যাবে।','As soon as you click delete, your survey answers and data are gone. And if a survey sits in the trash for 30 days without being brought back, it is deleted for good on its own.')],
-    [tx('দাম কেমন? ফ্রি প্ল্যানে কী কী পাব?','What does it cost? What do I get for free?'),
-     tx('ফ্রি প্ল্যানেই নিবন্ধন করে সার্ভে বানানো, লিংক আর QR পাঠানো, রিপোর্ট দেখা, সব করা যায়। সার্ভে, উত্তর আর প্রশ্নের সংখ্যা প্ল্যান অনুযায়ী আলাদা। আরও বেশি লাগলে বড় প্ল্যান নিলেই হবে, দামের পেজে সব দেওয়া আছে।','The free plan already lets you sign up, make surveys, share links and QR codes, and see reports. How many surveys, answers and questions you get depends on your plan. Need more? A bigger plan is there, and the pricing page spells it all out.')],
-    [tx('প্ল্যান আপগ্রেড করলে আমার সার্ভে আর উত্তর থাকবে তো?','If I upgrade my plan, do my surveys and answers stay?'),
-     tx('হ্যাঁ, সব আগের মতোই থাকবে, কিছুই হারাবে না। দামের পেজ বা ড্যাশবোর্ড থেকে বড় প্ল্যান বেছে পেমেন্ট করে শুধু নাম আর ট্রানজেকশন আইডিটা পাঠিয়ে দিন। আমরা যাচাই করে দিলেই নতুন প্ল্যানটা একই অ্যাকাউন্টে চালু হয়ে যাবে, ড্যাশবোর্ডে "পেমেন্ট যাচাই হয়েছে" লেখাটাও দেখতে পাবেন।','Yes, everything stays exactly as it is, nothing is lost. Pick a bigger plan from the pricing page or your dashboard, pay, and send just your name and the transaction ID. Once we verify it, the new plan goes live on the same account, and your dashboard will show Payment verified.')]];
+  const faq=faqList();
   pubShell(`
   <section class="hero">
     <div>
-      <span class="chip-s">${tx('বাংলার জন্য তৈরি · ফ্রি দিয়ে শুরু','Made for Bangla · Start free')}</span>
-      <h1 class="hero-h">${esc(UL==='en'?(site.heroTitleEn||'Send a link, hear people out in Bangla, and watch the report build itself.'):site.heroTitle)}</h1>
-      <p class="muted lead">${esc(UL==='en'?(site.heroSubEn||'Make your survey in a few minutes. People can answer through a link, QR code, WhatsApp or Facebook, no account needed.'):site.heroSub)}</p>
+      <span class="chip-s">${pt('home.chip')}</span>
+      <h1 class="hero-h">${pt('home.heroTitle')}</h1>
+      <p class="muted lead">${pt('home.heroSub')}</p>
       <div class="row" style="margin-top:14px"><a class="btn primary lg" href="/register">${tx('ফ্রি নিবন্ধন করুন','Register for free')}</a>
         <button class="btn lg" data-act="scroll" data-id="templates">${tx('টেমপ্লেট দেখুন','Browse templates')}</button></div>
-      <p class="muted small" style="margin-top:10px">${tx('নিবন্ধনের পর অ্যাডমিন অনুমোদন দিলেই সার্ভে বানানো শুরু করতে পারবেন।','Once an admin approves your account, you can start making surveys.')}</p>
+      <p class="muted small" style="margin-top:10px">${pt('home.heroNote')}</p>
     </div>
     <div>${mockHTML()}</div>
   </section>
   <section class="sec-s"><div class="wrap">
-    <h2>${tx('কীভাবে কাজ করে','How it works')}</h2>
+    <h2>${pt('home.howTitle')}</h2>
     <div class="feat">${steps.map(s=>`<div class="card stack"><div class="step-n" style="width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--p),var(--a));color:#fff;display:grid;place-items:center;font-weight:700">${s[0]}</div><h3>${s[1]}</h3><p class="muted small" style="margin:0">${s[2]}</p></div>`).join('')}</div>
   </div></section>
   <section class="sec-s" style="padding-top:0"><div class="wrap">
-    <h2>${tx('ফিচার','Features')}</h2>
+    <h2>${pt('home.featuresTitle')}</h2>
     <div class="feat">${feats.map(f=>`<div class="card stack" style="gap:6px"><div class="ico" style="color:var(--p)">${ic(f[0])}</div><h3>${f[1]}</h3><p class="muted small" style="margin:0">${f[2]}</p></div>`).join('')}</div>
   </div></section>
   <section class="sec-s" style="padding-top:0" id="templates"><div class="wrap">
-    <h2>${tx('তৈরি টেমপ্লেট','Ready templates')}</h2>
+    <h2>${pt('home.templatesTitle')}</h2>
     <div class="compact-grid">${S.templates.filter(t=>t.published).slice(0,6).map(t=>tplCard(t,`<a class="btn sm" href="/register">${tx('এটা দিয়ে শুরু করুন','Use')}</a>`)).join('')}</div>
   </div></section>
-  <section class="sec-s" style="padding-top:0"><div class="wrap faq">
-    <h2>${tx('প্রশ্নোত্তর','FAQ')}</h2>
-    <div class="faq-cols"><div>${faq.slice(0,5).map(f=>`<details><summary>${f[0]}</summary><p class="muted" style="margin:8px 0 0">${f[1]}</p></details>`).join('')}</div><div>${faq.slice(5).map(f=>`<details><summary>${f[0]}</summary><p class="muted" style="margin:8px 0 0">${f[1]}</p></details>`).join('')}</div></div>
-  </div></section>
-  <section class="wrap"><div class="card cta"><div class="grow"><h2>${tx('আজই শুরু করে ফেলুন','Get started today')}</h2><p class="muted" style="margin:4px 0 0">${tx('নিবন্ধন একদম ফ্রি। অনুমোদন পেলেই প্রথম সার্ভেটা বানাতে পারবেন।','Signing up is free. After approval, you can make your first survey.')}</p></div>
+  ${faq.length?`<section class="sec-s" style="padding-top:0"><div class="wrap faq">
+    <h2>${pt('home.faqTitle')}</h2>
+    <div class="faq-cols">${[faq.slice(0,Math.ceil(faq.length/2)),faq.slice(Math.ceil(faq.length/2))].map(col=>`<div>${col.map(f=>`<details><summary>${esc(UL==='bn'?(f.qBn||f.qEn):(f.qEn||f.qBn))}</summary><p class="muted" style="margin:8px 0 0">${esc(UL==='bn'?(f.aBn||f.aEn):(f.aEn||f.aBn))}</p></details>`).join('')}</div>`).join('')}</div>
+  </div></section>`:''}
+  <section class="wrap"><div class="card cta"><div class="grow"><h2>${pt('home.ctaTitle')}</h2><p class="muted" style="margin:4px 0 0">${pt('home.ctaText')}</p></div>
     <a class="btn primary lg" href="/register">${tx('নিবন্ধন করুন','Register')}</a></div></section>`);
 }
 
@@ -1693,7 +1754,7 @@ function publicTemplates(){
   const cta=u?(u.status==='active'?`<button class="btn sm primary" data-act="use" data-id="__ID__">${tx('এটা দিয়ে শুরু করুন','Use')}</button>`:'')
              :`<a class="btn sm primary" href="/register">${tx('নিবন্ধন করে ব্যবহার','Register to use')}</a>`;
   pubShell(`<div class="wrap" style="padding-top:22px">
-    <h2 style="margin-bottom:10px">${tx('সব রেডি টেমপ্লেট','All ready templates')}</h2>
+    <h2 style="margin-bottom:10px">${pt('templates.heading')}</h2>
     <div class="chips" style="margin-bottom:12px">${catChips('tcat')}</div>
     <div class="grid-cards">${S.templates.filter(t=>t.published).map(t=>tplCard(t,cta.replace('__ID__',t.id))).join('')}</div>
   </div>`);
@@ -1703,21 +1764,21 @@ function catChips(act){
 }
 function featureSections(){
   return [
-  [tx('সার্ভে বানানো','Making your survey'),[
+  [pt('features.sec1'),[
     ['layers',tx('১০টা তৈরি টেমপ্লেট','10 ready templates'),tx('গ্রাহক মতামত, শিক্ষার্থী, কোর্স, দোকান-রেস্টুরেন্ট, হাসপাতাল, অনুষ্ঠান, নানা কাজের টেমপ্লেট তৈরি আছে। পছন্দেরটা বেছে নিয়ে নিজের মতো সাজিয়ে নিন।','Templates are ready for customer feedback, students, courses, shops and restaurants, clinics, events and more. Pick one and make it your own.')],
     ['edit',tx('নিজের প্রশ্ন, নিজের মতো','Your questions, your way'),tx('একটা বেছে নেওয়া, একাধিক বেছে নেওয়া, স্টার রেটিং, হ্যাঁ-না, ছোট বা বড় লেখা, সংখ্যা, তারিখ, সব ধরনের প্রশ্নই রাখা যায়।','Single choice, multiple choice, star rating, yes or no, short or long writing, numbers, dates. Every kind of question is here.')],
     ['settings',tx('আপনার নিজের রং','Your own colours'),tx('তৈরি রঙের সেট থেকে বেছে নিন, নয়তো নিজের পছন্দের রং বসান। কভার ছবিও দেওয়া যাবে।','Pick from ready colour sets or use your own. You can add a cover photo too.')],
     ['eye',tx('বানাতে বানাতেই দেখে নিন','See it as you build'),tx('পাশে সাথে সাথে দেখা যাবে উত্তরদাতা ঠিক কী দেখবেন।','Watch exactly what people will see, right beside your work.')]]],
-  [tx('উত্তর নেওয়া','Collecting answers'),[
+  [pt('features.sec2'),[
     ['globe',tx('বাংলা, English, দুটোই','Bangla, English, or both'),tx('সার্ভে শুধু বাংলায়, শুধু English-এ, কিংবা দুটোতেই রাখতে পারবেন। দুটোই থাকলে উত্তরদাতা নিজের পছন্দের ভাষা বেছে নেবেন।','Keep a survey in Bangla only, English only, or both. With both, each person picks the language they like.')],
     ['list',tx('একটার পর একটা প্রশ্ন','One question at a time'),tx('লম্বা ফর্ম দেখে কেউ ভয় পাবেন না। একটা করে প্রশ্ন আসবে, ওপরে প্রগ্রেস বারে দেখা যাবে কতটুকু হলো, কতটুকু বাকি।','Nobody faces a long scary form. Questions come one by one, and a progress bar shows how far they have come.')],
     ['users',tx('কার কাছ থেকে কী তথ্য নেবেন','What you ask people'),tx('শুধু নামেই চলবে, চাইলে মোবাইল, ইমেইল, জেলা, পেশাও চাইতে পারবেন। কোনটা অবশ্যই দিতে হবে, সেটাও আপনি ঠিক করবেন। উত্তরদাতার কোনো অ্যাকাউন্ট লাগবে না।','A name alone is enough, or ask for mobile, email, district and profession too. You decide what must be filled in. Answering needs no account.')],
     ['shield',tx('একজন একবারই উত্তর দেবে','One person, one answer'),tx('ডিভাইস, মোবাইল নম্বর বা IP দেখে একবারই উত্তর নেওয়ার নিয়ম চালু করতে পারবেন। সময়সীমা আর উত্তরের সীমাও বেঁধে দেওয়া যায়।','Allow one answer per device, mobile number or IP. You can also set a time window and a limit on answers.')]]],
-  [tx('শেয়ার করা','Sharing it around'),[
+  [pt('features.sec3'),[
     ['share',tx('লিংক আর QR, যেখানে খুশি','Link and QR, anywhere'),tx('প্রতিটা সার্ভের নিজের লিংক আর QR কোড থাকে। WhatsApp, Facebook, পোস্টার, যেভাবে খুশি পাঠান।','Every survey gets its own link and QR code. Send it on WhatsApp, Facebook, or print it on a poster.')],
     ['qr',tx('সার্ভের পেজেই QR কোড','QR code on the survey page'),tx('ফর্মের নিচে QR থাকবে। স্ক্যান করলেই অন্যরা ঢুকে উত্তর দিতে পারবেন, QRটা শেয়ারও করা যাবে।','A QR code sits under the form. Anyone can scan it and jump in, and the QR itself can be shared too.')],
     ['archive',tx('বন্ধ, আর্কাইভ, আবার চালু','Close, archive, reopen'),tx('সার্ভে যেকোনো সময় বন্ধ করুন, আর্কাইভে রাখুন, দরকার হলে আবার চালু করে দিন।','Close a survey any time, tuck it in the archive, or bring it back when you need it.')]]],
-  [tx('রিপোর্ট আর যত্ন','Reports and looking after you'),[
+  [pt('features.sec4'),[
     ['bar',tx('চার্ট আর সহজ সারাংশ','Charts and plain summary'),tx('উত্তর আসা শুরু হলেই চার্ট, শতাংশ, গড় নম্বর আর সহজ ভাষায় সারাংশ দেখতে পাবেন।','As answers come in, you see charts, percentages, average scores and a summary in plain words.')],
     ['file',tx('Excel ও PDF-এ নামিয়ে নিন','Download as Excel or PDF'),tx('সব উত্তর ফাইলে নামিয়ে নিন। Excel-এ খুললেও বাংলা ভাঙবে না।','Download every answer as a file. Open it in Excel and the Bangla stays readable.')],
     ['bell',tx('খবর আর সমস্যা জানানো','News and problem reports'),tx('নতুন খবর ড্যাশবোর্ডেই পাবেন। কোথাও আটকে গেলে স্ক্রিনশটসহ সেখান থেকেই জানাতে পারবেন, উত্তরও সেখানেই পাবেন।','News reaches your dashboard. If you get stuck, tell us from there with a screenshot, and the reply comes back there too.')],
@@ -1727,13 +1788,13 @@ function featuresView(){
   const secs=featureSections();
   pubShell(`<div class="wrap" style="padding-top:26px">
     <div style="text-align:center;max-width:640px;margin:0 auto 22px">
-      <span class="chip-s">${tx('ফিচার','Features')}</span>
-      <h2 style="font-size:26px;margin:10px 0 8px">${tx('যা যা করতে পারবেন','Everything you can do here')}</h2>
-      <p class="muted" style="margin:0">${tx('বাংলায় সার্ভে বানানো থেকে রিপোর্ট দেখা পর্যন্ত, সবকিছু সহজ করে সাজানো।','From making a survey in Bangla to reading the report, everything is kept simple.')}</p>
+      <span class="chip-s">${pt('features.chip')}</span>
+      <h2 style="font-size:26px;margin:10px 0 8px">${pt('features.heading')}</h2>
+      <p class="muted" style="margin:0">${pt('features.intro')}</p>
     </div>
     ${secs.map(sec=>`<section style="margin-bottom:22px"><h3 style="margin-bottom:10px">${sec[0]}</h3>
       <div class="feat">${sec[1].map(f=>`<div class="card stack" style="gap:6px"><div class="ico" style="color:var(--p)">${ic(f[0])}</div><h3>${f[1]}</h3><p class="muted small" style="margin:0">${f[2]}</p></div>`).join('')}</div></section>`).join('')}
-    <section class="card cta" style="margin-bottom:10px"><div class="grow"><h2>${tx('নিজে দেখে নিন','Try it yourself')}</h2><p class="muted" style="margin:4px 0 0">${tx('ফ্রি নিবন্ধন করে প্রথম সার্ভেটা বানিয়ে ফেলুন।','Register for free and make your first survey.')}</p></div>
+    <section class="card cta" style="margin-bottom:10px"><div class="grow"><h2>${pt('features.ctaTitle')}</h2><p class="muted" style="margin:4px 0 0">${pt('features.ctaText')}</p></div>
       <a class="btn primary lg" href="/register">${tx('ফ্রি নিবন্ধন করুন','Register for free')}</a></section>
   </div>`);
 }
@@ -1751,9 +1812,9 @@ async function pricingView(){
     tx('Excel ও PDF-এ নামিয়ে নেওয়া','Download as Excel or PDF')];
   pubShell(`<div class="wrap" style="padding-top:26px">
     <div style="text-align:center;max-width:640px;margin:0 auto 26px">
-      <span class="chip-s">${tx('দাম','Pricing')}</span>
-      <h2 style="font-size:26px;margin:10px 0 8px">${tx('সহজ দাম, লুকানো কিছু নেই','Simple prices, nothing hidden')}</h2>
-      <p class="muted" style="margin:0">${tx('ফ্রি দিয়ে শুরু করুন। কাজ বাড়লে বড় প্ল্যান নিন। কোন প্ল্যানে কী কী পাবেন, নিচে পরিষ্কার করে দেওয়া আছে।','Start free. Move to a bigger plan when your work grows. What each plan includes is spelled out below.')}</p>
+      <span class="chip-s">${pt('pricing.chip')}</span>
+      <h2 style="font-size:26px;margin:10px 0 8px">${pt('pricing.heading')}</h2>
+      <p class="muted" style="margin:0">${pt('pricing.intro')}</p>
     </div>
     <div class="price-grid" ${plans.length!==3?'style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"':''}>
     ${plans.map(p=>{const pop=p.id===def;const feats=String(p.desc||'').split(/[\n;]+/).map(x=>x.trim()).filter(Boolean);
@@ -1773,7 +1834,7 @@ async function pricingView(){
         :`<span class="btn" aria-disabled="true" style="opacity:.6;pointer-events:none">${tx('ফ্রি প্ল্যান','Free plan')}</span>`}
     </div>`;}).join('')}
     </div>
-    <p class="muted small" style="text-align:center;margin:18px 0 4px">${tx('ফ্রি প্ল্যানে নিবন্ধনের পর অ্যাডমিন অনুমোদন দিলেই শুরু করতে পারবেন। টাকা লাগে এমন প্ল্যানে নিবন্ধনের পর পেমেন্টের তথ্য দিতে হবে, যাচাই শেষে ড্যাশবোর্ড খুলবে।','On the free plan you can start once an admin approves you. On a paid plan, send your payment details after registering and your dashboard opens once we check them.')}</p>
+    <p class="muted small" style="text-align:center;margin:18px 0 4px">${pt('pricing.note')}</p>
     ${S.site.support?`<p class="muted small" style="text-align:center;margin:0">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</p>`:''}
   </div>`);
 }
@@ -1793,14 +1854,14 @@ function legalSections(kind){
     [tx('যোগাযোগ','Contact'),tx('কোনো প্রশ্ন বা সমস্যা হলে আমাদের জানান। ড্যাশবোর্ডের সমস্যা জানানোর জায়গা থেকেও লিখতে পারবেন।','Questions or problems? Tell us. You can also write from the problem report page in your dashboard.')]];
 }
 function legalView(kind){
-  const custom=String(S.site[kind]||'').trim();
+  const custom=String(ptVal(kind+'.intro',UL)||'').trim();
   const defaults=['আপনার তথ্য শুধু যে কাজের জন্য দিয়েছেন, সেই কাজেই ব্যবহার হবে।','মতামত ব্যবহারের সহজ কিছু নিয়ম নিচে দেওয়া আছে।'];
   const showCustom=custom&&!defaults.includes(custom);
   pubShell(`<div class="wrap page-narrow" style="padding-top:26px">
     <div style="text-align:center;margin-bottom:18px">
       <span class="chip-s">${kind==='privacy'?tx('গোপনীয়তা','Privacy'):tx('শর্তাবলী','Terms')}</span>
-      <h2 style="font-size:25px;margin:10px 0 6px">${kind==='privacy'?tx('গোপনীয়তা নীতি','Privacy policy'):tx('শর্তাবলী','Terms of use')}</h2>
-      <p class="muted small" style="margin:0">${tx('শেষ হালনাগাদ: ১৪ ডিসেম্বর ২০২৬','Last updated: 14 December 2026')}</p>
+      <h2 style="font-size:25px;margin:10px 0 6px">${pt(kind+'.heading')}</h2>
+      <p class="muted small" style="margin:0">${pt(kind+'.updated')}</p>
     </div>
     <div class="card" style="padding:24px">
       ${showCustom?`<div class="prose" style="margin-bottom:6px">${esc(custom)}</div>`:''}
@@ -1927,7 +1988,7 @@ function qHTML(q,i,s,L){
   else if(q.type==='dropdown') body=`<select name="${nm}"${rq}><option value="">-</option>${q.options.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`;
   return `<fieldset class="qc" data-step><legend>${num}. ${esc(q.text)}${star}</legend>${q.imageMediaId?mediaImg(q.imageMediaId,'qimg'):''}${body}</fieldset>`;
 }
-function surveyLink(s){return location.origin+urlFor('/s/'+encodeURIComponent(s.slug));}
+function surveyLink(s){return publicUrl('/s/'+s.slug);}
 function effectiveLayout(s){return s.layout==='classic'?'classic':'one';}
 function shareBlockHTML(s,L){
   const link=surveyLink(s);
@@ -2539,7 +2600,7 @@ function builder(s){
   renderPreview(s);
 }
 function shareView(s){
-  const link=location.origin+urlFor('/s/'+encodeURIComponent(s.slug)), st=surveyStatus(s);
+  const link=surveyLink(s), st=surveyStatus(s);
   shell('surveys',tx('শেয়ার','Share'),`
   <div class="two" style="grid-template-columns:1fr 1fr">
     <div class="card stack">
@@ -3084,7 +3145,10 @@ function paymentsAdmin(){
         ${x.status==='pending'?`<button class="btn sm danger" data-act="payreject" data-id="${x.id}">${tx('গ্রহণ করবেন না','Reject')}</button>
         <button class="btn sm primary" data-act="payapprove" data-id="${x.id}">${ic('check')}${tx('অনুমোদন দিন','Approve')}</button>`:''}
       </div></div>`;}).join('')}</div>`
-    :`<div class="card center muted" style="padding:26px;margin-bottom:16px"><p>${tx('এখনো কোনো পেমেন্ট আসেনি।','No payments yet.')}</p></div>`}
+    :`<div class="card center muted" style="padding:26px;margin-bottom:16px"><p>${tx('এখনো কোনো পেমেন্ট আসেনি।','No payments yet.')}</p></div>`}`);
+}
+function paymentMethodsAdmin(){
+  shell('paymentmethods',tx('পেমেন্টের মাধ্যম','Payment methods'),`
   <div class="page-h"><div><h2>${tx('পেমেন্টের মাধ্যম','Payment methods')}</h2>
     <p class="muted small">${tx('bKash, Nagad, Rocket, ব্যাংক অ্যাকাউন্ট, Bangla QR, Personal QR, যেভাবে টাকা নিতে চান সাজিয়ে রাখুন। চালু করলেই পেমেন্ট পেজে দেখা যাবে।','Set up bKash, Nagad, Rocket, bank account, Bangla QR or Personal QR, however you want to be paid. Switch one on and it shows on the payment page.')}</p></div></div>
   <form class="stack" data-form="paymethods" novalidate style="margin-bottom:14px">
@@ -3107,6 +3171,75 @@ function paymentsAdmin(){
     <button class="btn primary">${ic('plus')}${tx('মাধ্যম যোগ করুন','Add method')}</button>
   </form>`);
 }
+function faqFieldsHTML(f,i,total){
+  return `<div class="card stack">
+    <div class="row"><b class="grow">${N(i+1)}. ${esc(UL==='bn'?(f.qBn||f.qEn||''):(f.qEn||f.qBn||''))}</b>
+      <button type="button" class="btn sm" data-act="faqup" data-id="${esc(f.id)}" ${i===0?'disabled':''} aria-label="${tx('ওপরে তুলুন','Move up')}">↑</button>
+      <button type="button" class="btn sm" data-act="faqdown" data-id="${esc(f.id)}" ${i===total-1?'disabled':''} aria-label="${tx('নিচে নামান','Move down')}">↓</button>
+      <button type="button" class="btn sm danger" data-act="faqdel" data-id="${esc(f.id)}">${tx('মুছুন','Delete')}</button></div>
+    <label class="field"><span class="lbl">${tx('প্রশ্ন (বাংলা)','Question (Bangla)')}</span>
+      <input name="f__${esc(f.id)}__qBn" value="${esc(f.qBn||'')}"></label>
+    <label class="field"><span class="lbl">${tx('উত্তর (বাংলা)','Answer (Bangla)')}</span>
+      <textarea name="f__${esc(f.id)}__aBn" rows="3">${esc(f.aBn||'')}</textarea></label>
+    <label class="field"><span class="lbl">${tx('প্রশ্ন (English)','Question (English)')}</span>
+      <input name="f__${esc(f.id)}__qEn" value="${esc(f.qEn||'')}"></label>
+    <label class="field"><span class="lbl">${tx('উত্তর (English)','Answer (English)')}</span>
+      <textarea name="f__${esc(f.id)}__aEn" rows="3">${esc(f.aEn||'')}</textarea></label>
+  </div>`;
+}
+function faqAdmin(){
+  const list=faqList();
+  shell('faq',tx('প্রশ্নোত্তর','FAQ'),`
+  <div class="page-h"><div><h2>${tx('প্রশ্নোত্তর','FAQ')}</h2>
+    <p class="muted small">${tx('হোম পেজে যে প্রশ্নোত্তর দেখা যায়, সেগুলো এখান থেকে যোগ, বদল, মোছা আর সাজানো যাবে। সেভ করলেই হোম পেজে বদলে যাবে।','Add, edit, delete and reorder the questions shown on the home page. Saving updates the home page right away.')}</p></div></div>
+  <form class="stack" data-form="faqsave" novalidate style="margin-bottom:14px">
+    ${list.map((f,i)=>faqFieldsHTML(f,i,list.length)).join('')||`<div class="card center muted" style="padding:22px"><p>${tx('কোনো প্রশ্ন নেই। নিচ থেকে যোগ করুন।','No questions yet. Add one below.')}</p></div>`}
+    <p class="err" data-err></p>
+    ${list.length?`<div class="row"><div class="grow"></div><button class="btn primary">${tx('সব প্রশ্নোত্তর সেভ করুন','Save all FAQs')}</button></div>`:''}
+  </form>
+  <form class="card stack" data-form="faqadd" novalidate>
+    <h3>${tx('নতুন প্রশ্ন যোগ করুন','Add a new question')}</h3>
+    <label class="field"><span class="lbl">${tx('প্রশ্ন (বাংলা) *','Question (Bangla) *')}</span><input name="qBn" required></label>
+    <label class="field"><span class="lbl">${tx('উত্তর (বাংলা) *','Answer (Bangla) *')}</span><textarea name="aBn" rows="3" required></textarea></label>
+    <label class="field"><span class="lbl">${tx('প্রশ্ন (English)','Question (English)')}</span><input name="qEn"></label>
+    <label class="field"><span class="lbl">${tx('উত্তর (English)','Answer (English)')}</span><textarea name="aEn" rows="3"></textarea></label>
+    <p class="err" data-err></p>
+    <button class="btn primary">${ic('plus')}${tx('প্রশ্ন যোগ করুন','Add question')}</button>
+  </form>`);
+}
+function readFaqForm(){
+  const form=document.querySelector('[data-form="faqsave"]'); if(!form) return;
+  faqList().forEach(f=>['qBn','aBn','qEn','aEn'].forEach(k=>{
+    const el=form.querySelector(`[name="f__${f.id}__${k}"]`); if(el) f[k]=el.value.trim();
+  }));
+}
+
+function pagesAdmin(){
+  const fieldHTML=f=>{
+    const inp=(lang,label)=>f[4]
+      ?`<label class="field"><span class="lbl">${label}</span><textarea name="pt__${f[0]}__${lang}" rows="2">${esc(ptVal(f[0],lang))}</textarea></label>`
+      :`<label class="field"><span class="lbl">${label}</span><input name="pt__${f[0]}__${lang}" value="${esc(ptVal(f[0],lang))}"></label>`;
+    return `<div class="stack" style="gap:6px"><b class="small">${tx(f[1][0],f[1][1])}</b>
+      ${inp('bn',tx('বাংলা','Bangla'))}${inp('en','English')}</div>`;
+  };
+  shell('pages',tx('পেজ ম্যানেজমেন্ট','Page management'),`
+  <div class="page-h"><div><h2>${tx('পেজ ম্যানেজমেন্ট','Page management')}</h2>
+    <p class="muted small">${tx('ওয়েবসাইটের প্রতিটা পেজের লেখা এখান থেকে বদলাতে পারবেন, বাংলা আর English দুটোই। সেভ করলেই ওয়েবসাইটে বদলে যাবে। প্রশ্নোত্তর বদলাতে প্রশ্নোত্তর পেজে যান।','Change the words on every page of the website, in Bangla and English. Saving updates the site right away. FAQs live on the FAQ page.')}</p></div></div>
+  <form class="stack" data-form="pagesave" novalidate>
+    <details class="card stack" open><summary style="cursor:pointer;font-weight:700">${tx('সাইটের নাম ও লোগো','Site name & logo')}</summary>
+      <label class="field"><span class="lbl">${tx('সাইটের নাম','Site name')}</span>
+        <input name="siteName" value="${esc(S.site.name)}" required></label>
+      <p class="muted small" style="margin:0">${tx('লোগোর ছবি আর রং বদলাতে সাইট ও পেজ অপশনে যান।','Change the logo image and colours under Site & pages.')}</p>
+    </details>
+    ${PAGE_SECTIONS.map((sec,i)=>`<details class="card stack" ${i===1?'open':''}>
+      <summary style="cursor:pointer;font-weight:700">${tx(sec[1][0],sec[1][1])}</summary>
+      ${sec[2].map(fieldHTML).join('')}
+    </details>`).join('')}
+    <p class="err" data-err></p>
+    <div class="row"><div class="grow"></div><button class="btn primary">${tx('সব লেখা সেভ করুন','Save all page texts')}</button></div>
+  </form>`);
+}
+
 function plansView(){
   const cs=customers().filter(u=>u.status==='active');
   shell('plans',tx('প্ল্যান ও সীমা','Plans & limits'),`
@@ -3465,6 +3598,14 @@ function auditView(){
 
 /* ---------- actions ---------- */
 const flipUser=(id)=>S.users.find(x=>x.id===id&&x.role!=='super');
+function faqMove(id,dir){
+  if(!isSuper(me())) return;
+  readFaqForm();
+  const list=faqList().slice(), i=list.findIndex(y=>y.id===id), j=i+dir;
+  if(i<0||j<0||j>=list.length) return;
+  [list[i],list[j]]=[list[j],list[i]];
+  S.faqs=list;audit('faq reordered');save();route();
+}
 const ACT={
   ul(){UL=UL==='bn'?'en':'bn';localStorage.setItem('mm_ul',UL);route();},
   lang(){ACT.ul();},
@@ -3474,8 +3615,8 @@ const ACT={
   bell(){go(isSuper(me())?'/admin/notifications':'/app/notifications');},
   async logout(){
     try{await FB.auth.signOut();}catch(e){}
-    const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,st2=S.seedTemplatesV2,pm=S.paymentMethods;
-    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;S.paymentMethods=pm;S.session=null;
+    const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,st2=S.seedTemplatesV2,pm=S.paymentMethods,fq=S.faqs,ptx=S.pageTexts;
+    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;S.paymentMethods=pm;S.faqs=fq;S.pageTexts=ptx;S.session=null;
     snapshotSynced();go('/');route();
   },
   async google(){
@@ -3724,6 +3865,18 @@ const ACT={
     if(!isSuper(me())) return;
     const m=payMethods().find(y=>y.id===el.dataset.id);if(!m) return;
     m.qrMediaId='';audit('payment QR removed: '+m.name);save();route();
+  },
+  faqup(el){faqMove(el.dataset.id,-1);},
+  faqdown(el){faqMove(el.dataset.id,1);},
+  async faqdel(el){
+    if(!isSuper(me())) return;
+    readFaqForm();
+    const f=faqList().find(y=>y.id===el.dataset.id);if(!f) return;
+    if(!await confirmDialog({icon:'🗑',danger:true,title:tx('প্রশ্নটি মুছবেন?','Delete this question?'),
+      body:tx(`"${f.qBn||f.qEn}" হোম পেজ থেকে সরে যাবে।`,`"${f.qEn||f.qBn}" will leave the home page.`),
+      ok:tx('মুছে ফেলুন','Delete')})) return;
+    S.faqs=faqList().filter(y=>y.id!==f.id);
+    audit('faq deleted: '+(f.qBn||f.qEn));save();route();
   },
   async plandel(el){
     if(!isSuper(me())) return;
@@ -4005,7 +4158,7 @@ document.addEventListener('submit',async e=>{
       const batch=FB.db.batch();
       batch.set(FB.db.collection('users').doc(uid2),cleanDoc(master));
       batch.set(FB.db.collection('settings').doc('site'),
-        cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],defaultPlanId:S.defaultPlanId,seedTemplatesV2:true,seedPlansV2:true,setupDone:true,masterUid:uid2}));
+        cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:seedFaqs(),pageTexts:{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:true,seedPlansV2:true,setupDone:true,masterUid:uid2}));
       seedTemplates().forEach(tpl=>{
         batch.set(FB.db.collection('templates').doc(tpl.id),cleanDoc(tpl));
       });
@@ -4239,6 +4392,47 @@ document.addEventListener('submit',async e=>{
     showPopup({icon:'✓',title:tx('নাম আর ট্রানজেকশন আইডি পেয়ে গেছি','We have your name and transaction ID'),
       body:tx('যাচাই শেষ হলেই প্ল্যানটা আপনার অ্যাকাউন্টে চালু হয়ে যাবে, আপনার সার্ভে আর উত্তর সব আগের মতোই থাকবে। অবস্থা এই পেজেই দেখতে পারবেন।','Once verified, the plan goes live on your account and your surveys and answers stay exactly as they are. You can follow the status on this page.')});
   }
+  else if(kind==='pagesave'){
+    if(!isSuper(u)) return;
+    if(!String(d.siteName||'').trim()) return formError(f,tx('সাইটের নামটা লিখুন','Write the site name'));
+    const out={};
+    Object.keys(PAGE_FIELDS).forEach(k=>{
+      out[k]={bn:String(d['pt__'+k+'__bn']||'').trim(),en:String(d['pt__'+k+'__en']||'').trim()};
+    });
+    S.pageTexts=out;
+    S.site.name=String(d.siteName).trim();
+    if(out['home.heroTitle'].bn) S.site.heroTitle=out['home.heroTitle'].bn;
+    if(out['home.heroTitle'].en) S.site.heroTitleEn=out['home.heroTitle'].en;
+    if(out['home.heroSub'].bn) S.site.heroSub=out['home.heroSub'].bn;
+    if(out['home.heroSub'].en) S.site.heroSubEn=out['home.heroSub'].en;
+    if(out['privacy.intro'].bn) S.site.privacy=out['privacy.intro'].bn;
+    if(out['terms.intro'].bn) S.site.terms=out['terms.intro'].bn;
+    audit('page texts updated');save();route();
+    showPopup({icon:'✓',title:tx('পেজের লেখা সেভ হয়েছে','Page texts saved'),
+      body:tx('ওয়েবসাইটে এখন নতুন লেখাই দেখা যাবে।','The website now shows the new words.')});
+  }
+  else if(kind==='faqsave'){
+    if(!isSuper(u)) return;
+    for(const fq of faqList()){
+      if(!String(d['f__'+fq.id+'__qBn']||'').trim()&&!String(d['f__'+fq.id+'__qEn']||'').trim())
+        return formError(f,tx('প্রতিটা প্রশ্ন অন্তত এক ভাষায় লিখুন','Write every question in at least one language'));
+    }
+    faqList().forEach(fq=>['qBn','aBn','qEn','aEn'].forEach(k=>{fq[k]=String(d['f__'+fq.id+'__'+k]||'').trim();}));
+    audit('faqs updated');save();route();
+    showPopup({icon:'✓',title:tx('প্রশ্নোত্তর সেভ হয়েছে','FAQ saved'),
+      body:tx('হোম পেজে এখন নতুন প্রশ্নোত্তরই দেখা যাবে।','The home page now shows the updated questions.')});
+  }
+  else if(kind==='faqadd'){
+    if(!isSuper(u)) return;
+    if(!String(d.qBn||'').trim()||!String(d.aBn||'').trim())
+      return formError(f,tx('বাংলা প্রশ্ন আর উত্তরটা লিখুন','Write the Bangla question and answer'));
+    readFaqForm();
+    S.faqs=[...faqList(),{id:'faq'+uid(),qBn:String(d.qBn).trim(),aBn:String(d.aBn).trim(),
+      qEn:String(d.qEn||'').trim(),aEn:String(d.aEn||'').trim()}];
+    audit('faq added: '+String(d.qBn).trim());save();route();
+    showPopup({icon:'✓',title:tx('নতুন প্রশ্ন যোগ হয়ে গেছে','New question added'),
+      body:tx('হোম পেজের প্রশ্নোত্তরে এটা দেখা যাবে।','It now shows in the home page FAQ.')});
+  }
   else if(kind==='paymethods'){
     if(!isSuper(u)) return;
     for(const m of payMethods()){
@@ -4299,6 +4493,9 @@ function routeSuper(b,c,d){
   if(b==='customer'&&c) return customerDetail(c);
   if(b==='approvals') return approvalsView();
   if(b==='payments') return paymentsAdmin();
+  if(b==='payment-methods') return paymentMethodsAdmin();
+  if(b==='faq') return faqAdmin();
+  if(b==='pages') return pagesAdmin();
   if(b==='surveys') return allSurveysView();
   if(b==='templates') return c?templateEditor(c):templatesAdmin();
   if(b==='plans') return plansView();
@@ -4482,8 +4679,8 @@ function route(){
         }else{
           S.session=null;
           if(!firstAuth){
-            const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,st2=S.seedTemplatesV2,pm=S.paymentMethods;
-            S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;S.paymentMethods=pm;
+            const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,st2=S.seedTemplatesV2,pm=S.paymentMethods,fq=S.faqs,ptx=S.pageTexts;
+            S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedTemplatesV2=st2;S.paymentMethods=pm;S.faqs=fq;S.pageTexts=ptx;
             snapshotSynced();
           }
         }

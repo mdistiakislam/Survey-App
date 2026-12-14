@@ -365,6 +365,17 @@ details.acc textarea{min-height:0}
 .sv .sv-nav{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 .sv .sv-nav .back{margin-right:auto}
 .sv .consent{background:transparent}
+.sv .final-note{border:1px solid color-mix(in srgb,var(--p) 35%,transparent);background:color-mix(in srgb,var(--sbg) 90%,var(--p) 10%);border-radius:calc(var(--sr)*.8);padding:12px 14px;margin:0 0 12px;text-align:left;white-space:pre-line;line-height:1.55}
+.thanks-anim{position:relative;width:132px;height:132px;margin:4px auto 10px}
+.thanks-anim svg{width:104px;height:104px;display:block;margin:14px auto 0;overflow:visible}
+.thanks-anim .ta-circle{fill:none;stroke:var(--p);stroke-width:5;stroke-linecap:round;stroke-dasharray:290;stroke-dashoffset:290;transform:rotate(-90deg);transform-origin:center;animation:taDraw .7s ease forwards}
+.thanks-anim .ta-check{fill:none;stroke:var(--a);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:taDraw .45s .55s ease forwards}
+.thanks-anim .ta-pop{transform-origin:center;animation:taPop .5s .15s ease both}
+.thanks-anim .ta-conf{position:absolute;left:50%;top:50%;width:8px;height:12px;border-radius:2px;opacity:0;animation:taBurst .9s .45s cubic-bezier(.17,.67,.35,1) forwards}
+@keyframes taDraw{to{stroke-dashoffset:0}}
+@keyframes taPop{0%{transform:scale(.6)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes taBurst{0%{opacity:1;transform:translate(-50%,-50%) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot))}}
+@media (prefers-reduced-motion:reduce){.thanks-anim .ta-circle,.thanks-anim .ta-check{stroke-dashoffset:0}.thanks-anim .ta-conf{display:none}}
 .layout-classic .qc{border:0;border-bottom:1px solid rgba(127,127,160,.25);border-radius:0;background:transparent;padding:14px 4px}
 .layout-one .qc{display:none}
 .layout-one .qc.cur{display:block;animation:fi .3s ease}
@@ -2027,6 +2038,23 @@ function sl(s,override){
     delMsg:en?'Message':'বার্তা',delSend:en?'Send request':'অনুরোধ পাঠান'};
 }
 /* ---------- surveys ---------- */
+const FINAL_NOTE_BN='জমা দেওয়ার আগে উত্তরগুলো একবার দেখে নিন। সব ঠিক থাকলে নিচের বাটনে চাপ দিয়ে জমা দিন।';
+const FINAL_NOTE_EN='Please have a quick look over your answers before sending. If everything looks right, press the button below to submit.';
+function finalNoteText(s,L){
+  if(!s||s.finalNoteOn===false) return '';
+  const bn=s.finalNoteBn===undefined?FINAL_NOTE_BN:s.finalNoteBn;
+  const en=s.finalNoteEn===undefined?FINAL_NOTE_EN:s.finalNoteEn;
+  return String((L&&L.en)?en:bn).trim();
+}
+function thanksAnimHTML(){
+  const cols=['var(--p)','var(--a)','#F59E0B','#10B981','#EC4899','#0EA5E9'];
+  const conf=Array.from({length:14},(_,i)=>{
+    const ang=i/14*Math.PI*2, dist=52+(i%3)*12;
+    const dx=Math.round(Math.cos(ang)*dist), dy=Math.round(Math.sin(ang)*dist)-14;
+    return `<i class="ta-conf" style="--dx:${dx}px;--dy:${dy}px;--rot:${(i*47)%360}deg;background:${cols[i%cols.length]};animation-delay:${(0.45+(i%4)*0.05).toFixed(2)}s"></i>`;
+  }).join('');
+  return `<div class="thanks-anim" aria-hidden="true">${conf}<svg viewBox="0 0 104 104"><g class="ta-pop"><circle class="ta-circle" cx="52" cy="52" r="46"/><path class="ta-check" d="M33 54 L47 68 L73 38"/></g></svg></div>`;
+}
 function newSurvey(ownerId,tpl){
   const owner=S.users.find(u=>u.id===ownerId)||{};
   const pref=owner.prefs||{};
@@ -2035,7 +2063,7 @@ function newSurvey(ownerId,tpl){
   const s={id,ownerId,title:tpl?tplTitle(tpl):'',desc:'',slug:id.slice(0,8),status:'draft',counted:false,views:0,tag:'',webhook:'',brandName:(pref.brand&&pref.brand.orgName)||'',brandLogoMediaId:(pref.brand&&pref.brand.logoMediaId)||'',brandFooter:(pref.brand&&pref.brand.footer)||'',hideBranding:!!(pref.brand&&pref.brand.hideBranding),
     templateId:tpl?tpl.id:'',lang:(pref.lang==='en'||pref.lang==='both')?pref.lang:'bn',bnDigits:false,layout:'one',p:pal[0],a:pal[1],shape:'round',
     fields:{name:'optional',mobile:'off',email:'off',age:'off',gender:'off',district:'off',upazila:'off',profession:'off',org:'off',country:'off'},
-    dedupe:'off',limit:0,start:'',end:'',thanks:tx('সময় দিয়ে মতামত জানানোর জন্য অনেক ধন্যবাদ!','Thank you so much for taking the time to share your thoughts!'),
+    dedupe:'off',limit:0,start:'',end:'',finalNoteOn:true,finalNoteBn:FINAL_NOTE_BN,finalNoteEn:FINAL_NOTE_EN,thanks:tx('সময় দিয়ে মতামত জানানোর জন্য অনেক ধন্যবাদ!','Thank you so much for taking the time to share your thoughts!'),
     questions:[],starts:0,responseCount:0,ownerActive:true,coverMediaId:'',deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
   if(tpl){
     s.title=tplTitle(tpl);s.desc=tplDesc(tpl);
@@ -3144,6 +3172,7 @@ function surveyPage(s,o){
       ${infoStep(s,L)}
       ${s.questions.map((q,i)=>qHTML(q,i,s,L)).join('')}
       <fieldset class="qc consent" data-step>
+        ${finalNoteText(s,L)?`<p class="final-note">${esc(finalNoteText(s,L))}</p>`:''}
         <label class="chk" style="align-items:flex-start"><input type="checkbox" name="consent" data-req style="margin-top:3px">
           <span>${esc(L.consent)} <span class="req">*</span></span></label>
       </fieldset>
@@ -3423,7 +3452,7 @@ async function thanksView(slug){
   const L=s?sl(s):sl({lang:UL});
   const thanksText=s?(L.en&&s.thanks==='সময় দিয়ে মতামত জানানোর জন্য অনেক ধন্যবাদ!'?'Thank you so much for taking the time to share your thoughts!':s.thanks):L.thanks;
   pubShell(`<div class="sv" style="${s?themeVars(s):''};text-align:center;margin-top:40px" lang="${L.lang}">
-    <div style="font-size:52px">🙏</div><h2>${esc(L.thanks)}</h2>
+    ${thanksAnimHTML()}<h2>${esc(L.thanks)}</h2>
     <p style="white-space:pre-line">${esc(thanksText)}</p>
     <a class="btn" href="/">${esc(L.home)}</a>
     ${s?`<details style="margin-top:22px;text-align:left"><summary class="muted small">${esc(L.delTitle)}</summary>
@@ -3542,6 +3571,15 @@ function renderEditor(s){
       <div class="field"><label class="lbl" for="f_limit">${tx('সর্বোচ্চ উত্তর (০ = সীমাহীন)','Max responses (0 = unlimited)')}</label><input id="f_limit" type="number" min="0" max="${p.responses}" data-f="limit" value="${s.limit||0}"></div>
     </div>
     <div class="field"><label class="lbl" for="f_thanks">${tx('ধন্যবাদ জানিয়ে যা লিখবেন','Your thank-you note')}</label><textarea id="f_thanks" data-f="thanks">${esc(s.thanks)}</textarea></div>
+    <div class="field">
+      <label class="chk"><input type="checkbox" data-f="finalNoteOn" ${s.finalNoteOn===false?'':'checked'}> ${tx('জমা দেওয়ার আগে শেষ ধাপে নির্দেশনা দেখান','Show an instruction on the last step, before submit')}</label>
+      ${s.finalNoteOn===false?'':`
+      <label class="lbl" for="f_final_bn" style="margin-top:8px">${tx('শেষ ধাপের নির্দেশনা (বাংলা)','Last-step instruction (Bangla)')}</label>
+      <textarea id="f_final_bn" data-f="finalNoteBn">${esc(s.finalNoteBn===undefined?FINAL_NOTE_BN:s.finalNoteBn)}</textarea>
+      <label class="lbl" for="f_final_en" style="margin-top:8px">${tx('শেষ ধাপের নির্দেশনা (English)','Last-step instruction (English)')}</label>
+      <textarea id="f_final_en" data-f="finalNoteEn">${esc(s.finalNoteEn===undefined?FINAL_NOTE_EN:s.finalNoteEn)}</textarea>
+      <p class="muted small" style="margin:4px 0 0">${tx('সব প্রশ্ন শেষ হলে, জমা দেওয়ার বাটনের ঠিক আগে এই লেখাটা দেখাবে।','This shows after the last question, right before the submit button.')}</p>`}
+    </div>
   </div>
   ${publishChecklistHTML(s)}
   <div class="card sec row">
@@ -3580,6 +3618,9 @@ function editField(el){
     case 'end': s.end=v; break;
     case 'limit': s.limit=Math.max(0,Math.min(+v||0,plan().responses)); break;
     case 'thanks': s.thanks=v; break;
+    case 'finalNoteOn': s.finalNoteOn=!!v; structural=true; break;
+    case 'finalNoteBn': s.finalNoteBn=v; break;
+    case 'finalNoteEn': s.finalNoteEn=v; break;
     case 'tag': s.tag=v; break;
     case 'brandName': s.brandName=v; break;
     case 'brandFooter': s.brandFooter=v; break;

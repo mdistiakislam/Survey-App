@@ -73,6 +73,9 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--mu
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
 .kpi{display:flex;flex-direction:column;gap:2px}
 .kpi b{font-size:22px;font-weight:700}
+a.kpi{color:inherit;text-decoration:none;cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s}
+a.kpi:hover{border-color:var(--p);transform:translateY(-2px);box-shadow:0 8px 20px -12px rgba(0,0,0,.35)}
+a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .two{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-bottom:12px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .toolbar input[type=search]{max-width:320px;flex:1}
@@ -390,7 +393,37 @@ function seedTemplates(){
       ['rating','অনুষ্ঠানের সামগ্রিক আয়োজন',1],
       ['yesno','আপনি কি ভবিষ্যতে আবার অংশ নিতে চান?',1],
       ['date','আপনি কোন তারিখে অংশ নিয়েছিলেন?',0],
-      ['long','মতামত',0]])
+      ['long','মতামত',0]]),
+    T('দোকান / রেস্টুরেন্ট গ্রাহক সন্তুষ্টি','খাবার, সেবা ও পরিবেশ নিয়ে আপনার মতামত জানান।','🍽️','business',[
+      ['rating','খাবার / পণ্যের মান কেমন ছিল?',1],
+      ['rating','কর্মীদের ব্যবহার ও সেবা কেমন ছিল?',1],
+      ['single','দাম অনুযায়ী মান কেমন মনে হয়েছে?',1,['খুব ভালো','ভালো','মোটামুটি','খারাপ']],
+      ['yesno','আপনি কি আবার আসবেন?',1],
+      ['long','আরও ভালো করতে আপনার পরামর্শ লিখুন',0]]),
+    T('কর্মী মতামত জরিপ','কর্মপরিবেশ নিয়ে আপনার মতামত গোপনে জানান।','👥','business',[
+      ['rating','আপনার কাজের পরিবেশ নিয়ে কতটা সন্তুষ্ট?',1],
+      ['rating','ম্যানেজমেন্টের সহযোগিতা কেমন পান?',1],
+      ['multi','কোন বিষয়গুলোতে উন্নতি দরকার?',0,['বেতন ও সুবিধা','কাজের চাপ','প্রশিক্ষণ','যোগাযোগ','অন্যান্য']],
+      ['yesno','আপনি কি এখানে কাজ চালিয়ে যেতে চান?',1],
+      ['long','আপনার পরামর্শ বা সমস্যার কথা লিখুন',0]]),
+    T('ইভেন্ট নিবন্ধন ও মতামত','অনুষ্ঠানে অংশ নিতে নিবন্ধন করুন ও মতামত দিন।','🎟️','event',[
+      ['short','আপনার নাম লিখুন',1],
+      ['single','আপনি কি অনুষ্ঠানে অংশ নেবেন?',1,['হ্যাঁ, অংশ নেব','হয়তো','না, পারব না']],
+      ['multi','কোন সেশনগুলোতে আগ্রহী?',0,['উদ্বোধন','আলোচনা','কর্মশালা','নেটওয়ার্কিং']],
+      ['rating','আয়োজন সম্পর্কে আপনার প্রত্যাশা কেমন?',0],
+      ['long','আপনার কোনো প্রশ্ন বা পরামর্শ থাকলে লিখুন',0]]),
+    T('অনলাইন ক্লাস / কোর্স ফিডব্যাক','অনলাইন ক্লাসের অভিজ্ঞতা আমাদের জানান।','💻','education',[
+      ['rating','ক্লাসের পড়ানো কতটা বুঝতে পেরেছেন?',1],
+      ['rating','অডিও / ভিডিওর মান কেমন ছিল?',1],
+      ['single','ক্লাসের গতি কেমন ছিল?',1,['খুব ধীর','ঠিক আছে','খুব দ্রুত']],
+      ['yesno','আপনি কি পরের ক্লাসে যোগ দেবেন?',1],
+      ['long','কোন বিষয়ে আরও ক্লাস চান বা পরামর্শ লিখুন',0]]),
+    T('হাসপাতাল / ক্লিনিক সেবা মতামত','চিকিৎসা সেবা নিয়ে আপনার অভিজ্ঞতা জানান।','🏥','feedback',[
+      ['rating','ডাক্তারের সেবায় কতটা সন্তুষ্ট?',1],
+      ['rating','নার্স ও কর্মীদের ব্যবহার কেমন ছিল?',1],
+      ['single','অপেক্ষা করতে কতক্ষণ লেগেছে?',1,['৩০ মিনিটের কম','৩০ মিনিট – ১ ঘণ্টা','১ ঘণ্টার বেশি']],
+      ['yesno','আপনি কি এই হাসপাতাল / ক্লিনিক অন্যদের সুপারিশ করবেন?',1],
+      ['long','অভিযোগ বা পরামর্শ লিখুন',0]])
   ];
 }
 function blankState(){
@@ -403,7 +436,7 @@ function blankState(){
       support:'',passwordServerUrl:'',
       privacy:'এই সার্ভেতে সংগৃহীত তথ্য শুধু সার্ভেটির উদ্দেশ্যে ব্যবহৃত হবে। সুপার অ্যাডমিন সাইট সেটিংস থেকে এই নীতি সম্পাদনা করতে পারবেন।',
       terms:'এই প্ল্যাটফর্ম ব্যবহারের শর্তাবলী। সুপার অ্যাডমিন সাইট সেটিংস থেকে এটি সম্পাদনা করতে পারবেন।'},
-    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free'};
+    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free',seedTemplatesV2:false};
 }
 let S=blankState();
 /* ---------- Firebase data layer ----------
@@ -438,7 +471,7 @@ function authError(e){
   return m[code]||tx('কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।','Something went wrong. Please try again.');
 }
 function settingsJSON(){
-  return JSON.stringify({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,setupDone:FB.setupDone,masterUid:FB.masterUid});
+  return JSON.stringify({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,setupDone:FB.setupDone,masterUid:FB.masterUid});
 }
 function snapshotSynced(){
   const map=a=>{const o={};a.forEach(x=>{o[x.id]=JSON.stringify(cleanDoc(x));});return o;};
@@ -497,7 +530,7 @@ async function runSync(){
     });
     if(isSuper(me())&&SYNCED.settings!==settingsJSON()){
       ops.push({type:'set',ref:db.collection('settings').doc('site'),
-        data:cleanDoc({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,setupDone:FB.setupDone,masterUid:FB.masterUid}),
+        data:cleanDoc({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,setupDone:FB.setupDone,masterUid:FB.masterUid}),
         coll:'settings',id:'site',json:settingsJSON()});
     }
     S.audit.forEach(a=>{
@@ -540,6 +573,7 @@ async function loadPublic(){
       if(d.site) S.site=Object.assign(S.site,d.site);
       if(d.plans) S.plans=normalizePlans(d.plans);
       if(d.defaultPlanId) S.defaultPlanId=d.defaultPlanId;
+      S.seedTemplatesV2=!!d.seedTemplatesV2;
       FB.setupDone=!!d.setupDone;
       FB.masterUid=d.masterUid||'';
     }
@@ -593,6 +627,20 @@ async function loadRoleData(){
     }
   }catch(e){console.error('role data load',e);toast(authError(e));}
   snapshotSynced();
+  /* One-time: add the 5 newer seed templates (tpl6-tpl10) to an
+     existing live site when Super Admin loads. Flag in settings
+     stops repeats, so later edits/deletions are never undone. */
+  if(u&&isSuper(u)&&FB.setupDone&&!S.seedTemplatesV2){
+    const added=[];
+    seedTemplates().slice(5).forEach(tpl=>{
+      if(!S.templates.some(x=>x.id===tpl.id||x.title===tpl.title)){S.templates.push(tpl);added.push(tpl.id);}
+    });
+    S.seedTemplatesV2=true;
+    added.forEach(id=>delete SYNCED.templates[id]);
+    SYNCED.settings='';
+    audit('seed templates v2 added: '+added.length);
+    save();
+  }
 }
 async function fetchSurveyBySlug(slug){
   let s=S.surveys.find(x=>x.slug===slug&&!x.deleted);
@@ -1101,6 +1149,7 @@ function ddHTML(u,sup,pendN){
     <div class="dd-h"><b>${esc(u.name)}</b><span class="muted small">${esc(u.email)}</span>
       <span class="pill" style="align-self:flex-start;margin-top:3px">${sup?tx('সুপার অ্যাডমিন','Super admin'):esc(orgLabel(u))}</span></div>
     <hr>
+    <a href="/">${ic('globe')}<span>${tx('ওয়েবসাইট দেখুন','View website')}</span></a>
     <a href="/${sup?'admin':'app'}/settings">${ic('user')}<span>${tx('প্রোফাইল ও সেটিংস','Profile & settings')}</span></a>
     ${sup?`<a href="/admin/approvals">${ic('check')}<span>${tx('অনুমোদন','Approvals')}${pendN?` (${N(pendN)})`:''}</span></a>
            <a href="/admin/customers">${ic('users')}<span>${tx('গ্রাহক তালিকা','Customers')}</span></a>`
@@ -1126,7 +1175,7 @@ function shell(active,title,body,actions){
   setRoot(`<div class="shell">
     <aside class="side">
       <a class="brand" href="${sup?'/admin':'/app'}"><span class="logo">${logoHTML()}</span><span>${esc(S.site.name)}</span></a>
-      <nav class="nav">${nav}</nav>
+      <nav class="nav">${nav}<a class="ni" href="/">${ic('globe')}<span>${tx('ওয়েবসাইট দেখুন','View website')}</span></a></nav>
       <div class="grow"></div>
       <div class="side-note">${sup?tx('সুপার অ্যাডমিন কনসোল','Super admin console'):tx('আপনার ওয়ার্কস্পেস','Your workspace')}</div>
     </aside>
@@ -1134,6 +1183,7 @@ function shell(active,title,body,actions){
       <header class="top">
         <h1>${esc(title)}</h1><div class="grow"></div>
         ${actions||''}
+        <a class="btn sm" href="/" aria-label="${tx('ওয়েবসাইট দেখুন','View website')}">${ic('globe')}<span class="hide-m">${tx('ওয়েবসাইট দেখুন','View website')}</span></a>
         <button class="ghost" data-act="bell" aria-label="${tx('নোটিফিকেশন','Notifications')}">${ic('bell')}${bellN?`<b class="dot">${N(bellN)}</b>`:''}</button>
         <button class="ghost" data-act="lang" aria-label="language">${UL==='bn'?'EN':'বাং'}</button>
         <button class="ghost hide-m" data-act="theme" aria-label="${tx('থিম','Theme')}">${ic(isDark()?'sun':'moon')}</button>
@@ -1145,6 +1195,7 @@ function shell(active,title,body,actions){
     <div class="sheet" id="sheet" hidden>
       <div class="scrim" data-act="sheet"></div>
       <div class="sheet-card">${sheetLinks}
+        <a href="/">${ic('globe')}<span>${tx('ওয়েবসাইট দেখুন','View website')}</span></a>
         <button data-act="theme">${ic(isDark()?'sun':'moon')}<span>${tx('থিম','Theme')}</span></button>
         <button data-act="lang">${ic('globe')}<span>${UL==='bn'?'English':'বাংলা'}</span></button>
         <button class="danger" data-act="logout">${ic('logout')}<span>${tx('লগ আউট','Log out')}</span></button>
@@ -1734,7 +1785,7 @@ function editField(el){
   touch(s,structural);
 }
 /* ---------- customer workspace ---------- */
-const kpi=(l,v,sub)=>`<div class="card kpi"><span class="muted small">${l}</span><b>${v}</b>${sub?`<span class="muted small">${sub}</span>`:''}</div>`;
+const kpi=(l,v,sub,href)=>href?`<a class="card kpi" href="${href}" aria-label="${l}"><span class="muted small">${l}</span><b>${v}</b>${sub?`<span class="muted small">${sub}</span>`:''}</a>`:`<div class="card kpi"><span class="muted small">${l}</span><b>${v}</b>${sub?`<span class="muted small">${sub}</span>`:''}</div>`;
 function custOverview(u){
   const mine=mySurveys(u), live=liveCount(u), p=planOf(u);
   const resp=ownerResponses(u), today=new Date().toDateString();
@@ -1748,10 +1799,10 @@ function custOverview(u){
     <button class="btn primary" data-act="new">${ic('plus')}${tx('নতুন সার্ভে','New survey')}</button>
   </div>
   <div class="kpis">
-    ${kpi(tx('সক্রিয় সার্ভে','Live surveys'),N(live),`${tx('সীমা','Limit')}: ${N(p.surveys)}`)}
-    ${kpi(tx('মোট সার্ভে','Total surveys'),N(mine.length))}
-    ${kpi(tx('মোট উত্তর','Total responses'),N(resp.length))}
-    ${kpi(tx('আজকের উত্তর','Today'),N(todays))}
+    ${kpi(tx('সক্রিয় সার্ভে','Live surveys'),N(live),`${tx('সীমা','Limit')}: ${N(p.surveys)}`,'/app/surveys')}
+    ${kpi(tx('মোট সার্ভে','Total surveys'),N(mine.length),'','/app/surveys')}
+    ${kpi(tx('মোট উত্তর','Total responses'),N(resp.length),'',recent.length?'/app/responses/'+recent[0].surveyId:'/app/surveys')}
+    ${kpi(tx('আজকের উত্তর','Today'),N(todays),'',recent.length?'/app/responses/'+recent[0].surveyId:'/app/surveys')}
   </div>
   ${S.deleteRequests.length?`<div class="card stack" style="margin-bottom:12px"><h3>${tx('তথ্য মোছার অনুরোধ','Data deletion requests')} (${N(S.deleteRequests.length)})</h3>
     ${S.deleteRequests.slice(0,10).map(r=>{const sv=S.surveys.find(x=>x.id===r.surveyId);return `<div class="row small"><span class="grow"><b>${esc(r.contact||'')}</b> · ${esc(sv?sv.title:'')} ${r.message?'· '+esc(r.message):''} <span class="muted">${fmtTime(r.at)}</span></span><button class="btn sm" data-act="delreqdone" data-id="${r.id}">${tx('সম্পন্ন','Done')}</button></div>`;}).join('')}
@@ -2010,10 +2061,10 @@ function superOverview(){
   shell('overview',tx('ওভারভিউ','Overview'),`
   <div class="page-h"><div><h2>${tx('প্ল্যাটফর্ম ওভারভিউ','Platform overview')}</h2><p class="muted small">${tx('গ্রাহক, অনুমোদন ও ব্যবহার এক নজরে।','Customers, approvals and usage at a glance.')}</p></div></div>
   <div class="kpis">
-    ${kpi(tx('মোট গ্রাহক','Customers'),N(cs.length))}
-    ${kpi(tx('অনুমোদনের অপেক্ষায়','Awaiting approval'),N(pend.length),pend.length?`<a href="/admin/approvals">${tx('দেখুন →','Review →')}</a>`:'')}
-    ${kpi(tx('চালু সার্ভে','Live surveys'),N(live))}
-    ${kpi(tx('আজকের উত্তর','Today\'s responses'),N(todays),`${tx('মোট','Total')}: ${N(S.responses.length)}`)}
+    ${kpi(tx('মোট গ্রাহক','Customers'),N(cs.length),'','/admin/customers')}
+    ${kpi(tx('অনুমোদনের অপেক্ষায়','Awaiting approval'),N(pend.length),pend.length?tx('দেখুন →','Review →'):'','/admin/approvals')}
+    ${kpi(tx('চালু সার্ভে','Live surveys'),N(live),'','/admin/surveys')}
+    ${kpi(tx('আজকের উত্তর','Today\'s responses'),N(todays),`${tx('মোট','Total')}: ${N(S.responses.length)}`,'/admin/surveys')}
   </div>
   <div class="two">
     <div class="card stack">
@@ -2107,8 +2158,8 @@ function customerDetail(id){
       </form>
       ${p.desc?`<p class="muted small" style="margin:0">${esc(p.desc)}</p>`:''}
       <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">
-        ${kpi(tx('লাইভ সার্ভে','Live'),N(live.length)+' / '+N(p.surveys))}
-        ${kpi(tx('মোট উত্তর','Responses'),N(ownerResponses(u).length))}
+        ${kpi(tx('লাইভ সার্ভে','Live'),N(live.length)+' / '+N(p.surveys),'','/admin/surveys')}
+        ${kpi(tx('মোট উত্তর','Responses'),N(ownerResponses(u).length),'','/admin/surveys')}
       </div>
       <div class="bar"><i style="width:${Math.min(100,live.length/p.surveys*100)}%"></i></div>
     </div>
@@ -2662,17 +2713,11 @@ const ACT={
   new(){
     const u=me(); if(u.status!=='active') return toast(tx('অনুমোদনের পর সার্ভে বানাতে পারবেন','You can create surveys after approval'));
     const s=newSurvey(u.id); S.surveys.push(s); audit('survey created',s.id); save(); go('/app/builder/'+s.id);
-    showPopup({icon:'✓',title:tx('আপনার সার্ভেটি যোগ করা হয়েছে','Your survey has been added'),
-      body:tx('এবার প্রশ্ন যোগ করুন, রং বেছে নিন, তারপর প্রকাশ করে লিংক শেয়ার করুন।','Now add questions, pick colours, then publish and share the link.'),
-      btn:tx('সার্ভে সাজান','Set up survey')});
   },
   use(el){
     const u=me(); if(!u||u.status!=='active') return toast(tx('অনুমোদনের পর ব্যবহার করুন','Use after approval'));
     const t=S.templates.find(x=>x.id===el.dataset.id&&x.published); if(!t) return;
     const s=newSurvey(u.id,t); S.surveys.push(s); audit('survey from template: '+t.title,s.id); save(); go('/app/builder/'+s.id);
-    showPopup({icon:'✓',title:tx('টেমপ্লেট থেকে সার্ভে যোগ করা হয়েছে','Survey added from template'),
-      body:tx(`"${t.title}" টেমপ্লেট দিয়ে আপনার সার্ভে তৈরি। নিজের মতো বদলে প্রকাশ করুন।`,`Your survey was created from the "${t.title}" template. Customise it and publish.`),
-      btn:tx('সার্ভে সাজান','Set up survey')});
   },
   dup(el){
     const src=ownSurvey(el.dataset.id); if(!src) return;
@@ -3033,7 +3078,7 @@ document.addEventListener('submit',async e=>{
       const batch=FB.db.batch();
       batch.set(FB.db.collection('users').doc(uid2),cleanDoc(master));
       batch.set(FB.db.collection('settings').doc('site'),
-        cleanDoc({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,setupDone:true,masterUid:uid2}));
+        cleanDoc({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,seedTemplatesV2:true,setupDone:true,masterUid:uid2}));
       seedTemplates().forEach(tpl=>{
         batch.set(FB.db.collection('templates').doc(tpl.id),cleanDoc(tpl));
       });

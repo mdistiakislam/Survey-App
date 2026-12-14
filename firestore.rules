@@ -7,7 +7,11 @@ rules_version = '2';
 //
 // Collections:
 //   users/{uid}            role super or customer, approval status, plan,
-//                          surveysCreated (lifetime survey credit counter)
+//                          surveysCreated (lifetime survey credit counter),
+//                          clientId (YY+MM+serial, e.g. 261201, assigned
+//                          once at registration and never changed)
+//   counters/client-YYMM   last client serial used that year-month;
+//                          registration claims the next one atomically
 //   surveys/{id}           ownerId, slug, status draft/live/closed/archived, counters
 //   responses/{id}         visitor answers, surveyId, ownerId, consentAt
 //   guards/{guardId}       dedupe guard, id is a hash, made with the response
@@ -264,6 +268,9 @@ service cloud.firestore {
           (request.resource.data.get('role', '') == 'customer'
            && request.resource.data.get('status', '') == 'pending'
            && request.resource.data.get('surveysCreated', 0) == 0
+           && (!('clientId' in request.resource.data)
+               || (request.resource.data.clientId is string
+                   && request.resource.data.clientId.matches('^[0-9]{6,}$')))
            && (request.resource.data.get('plan', '') == 'free'
                || (exists(settingsPath())
                    && request.resource.data.get('plan', '')
@@ -286,6 +293,9 @@ service cloud.firestore {
       // go down by their own hand, so deleting surveys earns nothing.
       // Role, status, plan and email cannot be changed by the user
       // themselves, which also blocks self approval and self upgrade.
+      // clientId is not in the allowed list either, so a customer can
+      // never change their own client ID; only the master backfill
+      // writes it, once, for accounts from before client IDs existed.
       allow update: if isMaster()
         || (signedIn()
             && userId == safeUid()
@@ -569,6 +579,41 @@ service cloud.firestore {
       // Approving also updates the users doc (plan + active), which
       // the master update rule on users already allows.
       allow update, delete: if isMaster();
+    }
+
+    // ---------- Client ID counters ----------
+
+    match /counters/{counterId} {
+      // A registering user must read the counter inside the same
+      // transaction that claims the next serial. The doc only holds
+      // a count, nothing private.
+      allow read: if signedIn();
+
+      // Claiming a serial is tied to creating your own users doc in
+      // the same transaction: the users doc must not exist before
+      // and must exist after. That stops a signed in user from
+      // burning serials on their own. The master may also create
+      // or raise counters during the one-time backfill of older
+      // clients (ordered by registration time), so new registrations
+      // continue after the highest serial already in use.
+      allow create: if isMaster()
+        || (signedIn()
+            && counterId.matches('^client-[0-9]{4}$')
+            && request.resource.data.keys().hasOnly(['serial', 'updatedAt'])
+            && request.resource.data.get('serial', 0) == 1
+            && !exists(userPath())
+            && existsAfter(userPath()));
+
+      allow update: if isMaster()
+        || (signedIn()
+            && counterId.matches('^client-[0-9]{4}$')
+            && request.resource.data.keys().hasOnly(['serial', 'updatedAt'])
+            && request.resource.data.get('serial', 0)
+                 == resource.data.get('serial', 0) + 1
+            && !exists(userPath())
+            && existsAfter(userPath()));
+
+      allow delete: if isMaster();
     }
 
     // ---------- Default deny ----------

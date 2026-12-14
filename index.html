@@ -4107,6 +4107,8 @@ function superOverview(){
   const exp7=expiringSoon(7);
   const incomplete=payMethods().filter(m=>m.enabled&&!payMethodComplete(m));
   const testCount=(S.payments||[]).filter(isTestPayment).length+(S.notifications||[]).filter(isTestNotification).length;
+  const trashList=trashedSurveys();
+  const trashBytes=trashList.reduce((a,x)=>a+surveyTrashBytes(x),0);
   const inbox=[
     pend.length?['/admin/approvals','👤',tx('অনুমোদনের অপেক্ষায়','Awaiting approval'),N(pend.length)+' '+tx('জন','people')+' · '+waitLabel(Math.min(...pend.map(x=>x.createdAt||Date.now()))),true]:null,
     pendPay.length?['/admin/payments','💳',tx('পেমেন্ট যাচাই বাকি','Payments to review'),N(pendPay.length)+' '+tx('টি','payments')+' · '+waitLabel(Math.min(...pendPay.map(x=>x.createdAt||Date.now()))),true]:null,
@@ -6820,7 +6822,7 @@ function configNeededView(){
     <p class="muted" style="margin:0">${tx('Firebase সংযোগ এখনো সেট করা হয়নি। firebase-config.js ফাইলে Firebase প্রজেক্টের config বসালেই অ্যাপ চালু হবে। ধাপে ধাপে নির্দেশনা README ফাইলে আছে।','Firebase is not connected yet. Add the Firebase project config in firebase-config.js to start the app. Step by step instructions are in the README file.')}</p>
   </div>`);
 }
-function route(){
+function routeInner(){
   hideToast();
   if(!FB.configOk) return configNeededView();
   const parts=appPath().split('/').filter(Boolean)
@@ -6862,6 +6864,14 @@ function route(){
   if(a==='admin') return isAdminUser(u)?routeSuper(b,c,d):go('/app',true);
   if(a==='app') return isSuper(u)?go('/admin',true):routeCustomer(u,b,c);
   return notFoundView();
+}
+function route(){
+  try{ return routeInner(); }
+  catch(e){
+    console.error('route render failed',e);
+    try{ shell('overview',tx('ওভারভিউ','Overview'),`<div class="card stack"><h3>${tx('পেজটা খুলতে সমস্যা হয়েছে','This page could not open')}</h3><p class="muted" style="margin:0">${tx('আরেকবার চেষ্টা করুন। সমস্যা থাকলে পেজটা বন্ধ করে আবার খুলুন।','Please try again. If it keeps happening, close and reopen the page.')}</p><div class="row"><button class="btn" onclick="location.reload()">${tx('আবার চেষ্টা করুন','Try again')}</button><a class="btn ghost" href="/">${tx('ওয়েবসাইট দেখুন','View website')}</a></div></div>`); }
+    catch(e2){ setRoot(`<div class="auth card stack" style="margin:40px auto"><h2>${tx('পেজটা খুলতে সমস্যা হয়েছে','This page could not open')}</h2><button class="btn" onclick="location.reload()">${tx('আবার চেষ্টা করুন','Try again')}</button></div>`); }
+  }
 }
 /* ---------- boot ---------- */
 (async function init(){

@@ -6,7 +6,8 @@ rules_version = '2';
 // the first run setup, and never leave the database in open test mode.
 //
 // Collections:
-//   users/{uid}            role super or customer, approval status, plan
+//   users/{uid}            role super or customer, approval status, plan,
+//                          surveysCreated (lifetime survey credit counter)
 //   surveys/{id}           ownerId, slug, status draft/live/closed/archived, counters
 //   responses/{id}         visitor answers, surveyId, ownerId, consentAt
 //   guards/{guardId}       dedupe guard, id is a hash, made with the response
@@ -46,9 +47,17 @@ rules_version = '2';
 //    in the same batch for the same reason. Rules limit visitors to
 //    raising starts or responseCount by exactly 1 on a live survey.
 //    Enable App Check later to make scripted abuse much harder.
-// 5. Plan limits (surveys, questions, images per plan) are enforced in
-//    the client and by the master. Rules enforce the per survey
-//    response limit field only.
+// 5. The survey limit is a lifetime creation credit: deleting a
+//    survey never gives it back. Rules enforce it through the
+//    surveysCreated counter (see creditOkForCreate below): a customer
+//    creating a survey must raise their own counter by exactly 1 in
+//    the same batch, and the new total must fit their plan limit
+//    from settings. Only the master can lower or reset the counter.
+//    One honest limit: accounts from before this rule have no
+//    counter, and rules cannot count a user's surveys, so the first
+//    seed value (existing surveys, trash included) is reported by
+//    the client on load; from then on only +1 steps are allowed.
+//    Question and image limits stay client enforced.
 //
 // List query note: owner list screens must query with ownerId equal to
 // the signed in uid, and public template lists with published equal to
@@ -99,6 +108,44 @@ service cloud.firestore {
 
     function canCreateSurveyContent() {
       return isMaster() || isActiveCustomer();
+    }
+
+    // Lifetime survey credit counter on the signed in user's doc.
+    // -1 means the field is absent (account from before this rule,
+    // not seeded yet).
+    function creditBefore() {
+      return get(userPath()).data.get('surveysCreated', -1);
+    }
+
+    function creditAfter() {
+      return getAfter(userPath()).data.get('surveysCreated', -1);
+    }
+
+    // Plan survey limit from settings, falling back to the default
+    // plan the same way the client does. 0 means no limit found in
+    // settings, in which case the client limit still applies.
+    function planSurveyLimit() {
+      let plans = exists(settingsPath())
+        ? get(settingsPath()).data.get('plans', {}) : {};
+      let planId = get(userPath()).data.get('plan', '');
+      let defId = exists(settingsPath())
+        ? get(settingsPath()).data.get('defaultPlanId', '') : '';
+      let plan = plans.get(planId, plans.get(defId, {}));
+      return plan.get('surveys', 0);
+    }
+
+    // A customer may create a survey only by spending one lifetime
+    // credit in the same batch: counter up by exactly 1 (or seeded
+    // and spent together on first load), never past the plan limit.
+    // Deleting a survey touches no counter, so credit never returns.
+    function creditOkForCreate() {
+      return isMaster()
+        || (creditAfter() is int
+            && creditAfter() >= 1
+            && (creditBefore() == -1
+                || creditAfter() == creditBefore() + 1)
+            && (planSurveyLimit() <= 0
+                || creditAfter() <= planSurveyLimit()));
     }
 
     // True only inside the first run setup batch: settings/site does not
@@ -216,6 +263,7 @@ service cloud.firestore {
         && (
           (request.resource.data.get('role', '') == 'customer'
            && request.resource.data.get('status', '') == 'pending'
+           && request.resource.data.get('surveysCreated', 0) == 0
            && (request.resource.data.get('plan', '') == 'free'
                || (exists(settingsPath())
                    && request.resource.data.get('plan', '')
@@ -223,23 +271,35 @@ service cloud.firestore {
           ||
           (request.resource.data.get('role', '') == 'super'
            && request.resource.data.get('status', '') == 'active'
+           && request.resource.data.get('surveysCreated', 0) == 0
            && !exists(settingsPath())
            && existsAfter(settingsPath())
            && getAfter(settingsPath()).data.get('masterUid', '') == safeUid()
            && getAfter(settingsPath()).data.get('setupDone', false) == true)
         );
 
-      // Master can update anything, including role, status and plan.
-      // A user can update only their own profile fields. Role, status,
-      // plan and email cannot be changed by the user themselves, which
-      // also blocks self approval and self upgrade to pro.
+      // Master can update anything, including role, status, plan and
+      // the surveysCreated credit counter (adjust or reset).
+      // A user can update only their own profile fields, plus their
+      // credit counter in one direction only: seed it once if absent,
+      // then raise it by exactly 1 per survey created. It can never
+      // go down by their own hand, so deleting surveys earns nothing.
+      // Role, status, plan and email cannot be changed by the user
+      // themselves, which also blocks self approval and self upgrade.
       allow update: if isMaster()
         || (signedIn()
             && userId == safeUid()
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['name', 'mobile', 'orgType', 'org', 'district',
                            'division', 'purpose', 'prefs', 'photoMediaId',
-                           'lastLoginAt']));
+                           'lastLoginAt', 'surveysCreated'])
+            && (!request.resource.data.diff(resource.data).affectedKeys()
+                   .hasAny(['surveysCreated'])
+                || (request.resource.data.get('surveysCreated', -1) is int
+                    && request.resource.data.get('surveysCreated', -1) >= 0
+                    && (resource.data.get('surveysCreated', -1) == -1
+                        || request.resource.data.get('surveysCreated', -1)
+                             == resource.data.get('surveysCreated', -1) + 1))));
 
       allow delete: if isMaster();
     }
@@ -256,12 +316,16 @@ service cloud.firestore {
             && resource.data.get('deleted', false) != true);
 
       // Active customers and the master create surveys for themselves.
-      // The slug doc must exist after the batch and point back to this
+      // A customer must spend one lifetime credit in the same batch
+      // (creditOkForCreate), so the plan limit holds even if surveys
+      // were deleted first. The slug doc must exist after the batch
+      // and point back to this
       // survey and owner, so a survey can never take a slug that is
       // missing or owned by someone else. This also covers the
       // duplicate flow, which must create its new slug doc in the
       // same batch as the copied survey.
       allow create: if canCreateSurveyContent()
+        && creditOkForCreate()
         && request.resource.data.get('ownerId', '') == safeUid()
         && request.resource.data.get('slug', '') is string
         && request.resource.data.get('slug', '').size() > 0

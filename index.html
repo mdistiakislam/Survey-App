@@ -78,8 +78,11 @@ a.kpi{color:inherit;text-decoration:none;cursor:pointer;transition:border-color 
 a.kpi:hover{border-color:var(--p);transform:translateY(-2px);box-shadow:0 8px 20px -12px rgba(0,0,0,.35)}
 a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .two{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-bottom:12px}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.toolbar input[type=search]{max-width:320px;flex:1}
+.toolbar{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.searchbar{position:relative;width:100%}
+.searchbar .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
+.searchbar input[type=search]{width:100%;max-width:none;min-height:42px;padding-left:38px;border-radius:11px;font-size:14.5px}
+.toolbar-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .tcard{display:flex;flex-direction:column;gap:6px}
 .tcard h3{margin-top:2px}
@@ -536,7 +539,7 @@ function seedFaqs(){
     {id:'faq6',qBn:"রিপোর্ট আর উত্তর কোথায় পাব?",qEn:"Where do I see reports and responses?",aBn:"উত্তর আসা শুরু হলেই ড্যাশবোর্ডে চার্ট, শতাংশ আর সহজ ভাষায় সারাংশ দেখতে পাবেন। চাইলে সব উত্তর Excel বা PDF ফাইলে নামিয়েও নিতে পারবেন, বাংলা ঠিকঠাকই থাকবে।",aEn:"As answers come in, your dashboard shows charts, percentages and a summary in plain words. You can also download everything as an Excel or PDF file, and the Bangla will stay just as it should."},
     {id:'faq7',qBn:"আমার তথ্য কি নিরাপদ?",qEn:"Is my data safe?",aBn:"উত্তর জমা দেওয়ার আগে সম্মতি নেওয়া হয়। আপনার সার্ভের উত্তর শুধু আপনিই দেখতে পারবেন, আর প্রয়োজনে সুপার অ্যাডমিন। যারা উত্তর দিয়েছেন, তাঁরা অন্য কারও উত্তর দেখতে পাবেন না।",aEn:"We ask for consent before an answer is sent. Only you can see the answers to your survey, plus the Super Admin if needed. People who answered cannot see anyone else's answers."},
     {id:'faq8',qBn:"তথ্য মুছলে কী হবে?",qEn:"What happens when I delete data?",aBn:"মুছুন বাটনে ক্লিক করলেই আপনার সার্ভের উত্তর আর তথ্য সঙ্গে সঙ্গে মুছে যাবে। আর কোনো সার্ভে ট্র্যাশে পাঠালে ৩০ দিনের মধ্যে ফিরিয়ে না আনলে, ৩০ দিন পর সেটা নিজে নিজেই একেবারে মুছে যাবে।",aEn:"As soon as you click delete, your survey answers and data are gone. And if a survey sits in the trash for 30 days without being brought back, it is deleted for good on its own."},
-    {id:'faq9',qBn:"দাম কেমন? ফ্রি প্ল্যানে কী কী পাব?",qEn:"What does it cost? What do I get for free?",aBn:"ফ্রি প্ল্যানেই নিবন্ধন করে সার্ভে বানানো, লিংক আর QR পাঠানো, রিপোর্ট দেখা, সব করা যায়। সার্ভে, উত্তর আর প্রশ্নের সংখ্যা প্ল্যান অনুযায়ী আলাদা। আরও বেশি লাগলে বড় প্ল্যান নিলেই হবে, দামের পেজে সব দেওয়া আছে।",aEn:"The free plan already lets you sign up, make surveys, share links and QR codes, and see reports. How many surveys, answers and questions you get depends on your plan. Need more? A bigger plan is there, and the pricing page spells it all out."},
+    {id:'faq9',qBn:"দাম কেমন? ফ্রি প্ল্যানে কী কী পাব?",qEn:"What does it cost? What do I get for free?",aBn:"ফ্রি প্ল্যানেই নিবন্ধন করে সার্ভে বানানো, লিংক আর QR পাঠানো, রিপোর্ট দেখা, সব করা যায়। মোট কয়টা সার্ভে বানাতে পারবেন তা প্ল্যান অনুযায়ী আলাদা, আর সার্ভে মুছে ফেললেও সেই হিসাব কমে না। আরও বেশি লাগলে বড় প্ল্যান নিলেই হবে, দামের পেজে সব দেওয়া আছে।",aEn:"The free plan already lets you sign up, make surveys, share links and QR codes, and see reports. How many surveys you can create in total depends on your plan, and deleting one does not give the credit back. Need more? A bigger plan is there, and the pricing page spells it all out."},
     {id:'faq10',qBn:"প্ল্যান আপগ্রেড করলে আমার সার্ভে আর উত্তর থাকবে তো?",qEn:"If I upgrade my plan, do my surveys and answers stay?",aBn:"হ্যাঁ, সব আগের মতোই থাকবে, কিছুই হারাবে না। দামের পেজ বা ড্যাশবোর্ড থেকে বড় প্ল্যান বেছে পেমেন্ট করে শুধু নাম আর ট্রানজেকশন আইডিটা পাঠিয়ে দিন। আমরা যাচাই করে দিলেই নতুন প্ল্যানটা একই অ্যাকাউন্টে চালু হয়ে যাবে, ড্যাশবোর্ডে \"পেমেন্ট যাচাই হয়েছে\" লেখাটাও দেখতে পাবেন।",aEn:"Yes, everything stays exactly as it is, nothing is lost. Pick a bigger plan from the pricing page or your dashboard, pay, and send just your name and the transaction ID. Once we verify it, the new plan goes live on the same account, and your dashboard will show Payment verified."}];
 }
 function blankState(){
@@ -765,6 +768,15 @@ async function loadRoleData(){
     }
   }catch(e){console.error('role data load',e);toast(authError(e));}
   snapshotSynced();
+  /* Lifetime credit seed: existing accounts get surveysCreated set
+     from every survey still on record, trash included. Runs before
+     the trash purge so purged surveys still count. Super Admin
+     seeds every customer; a customer seeds only themselves. */
+  try{
+    let creditChanged=false;
+    (isSuper(u)?customers():[u]).forEach(x=>{if(ensureSurveyCredit(x)) creditChanged=true;});
+    if(creditChanged) save();
+  }catch(e){console.error('survey credit seed',e);}
   try{purgeOldTrash();}catch(e){console.error('trash purge',e);}
   /* One-time: add the 5 newer seed templates (tpl6-tpl10) to an
      existing live site when Super Admin loads. Flag in settings
@@ -1002,6 +1014,34 @@ const mySurveys=u=>S.surveys.filter(s=>s.ownerId===u.id&&!s.deleted);
 const responsesOf=s=>S.responses.filter(r=>r.surveyId===s.id);
 const ownerResponses=u=>{const ids=mySurveys(u).map(s=>s.id);return S.responses.filter(r=>ids.includes(r.surveyId));};
 const liveCount=u=>mySurveys(u).filter(s=>surveyStatus(s)==='live').length;
+/* Lifetime survey credit: the plan limit counts every survey ever
+   created. Deleting, archiving, closing or trashing a survey never
+   gives the credit back. user.surveysCreated is the counter; for
+   accounts made before this rule it is seeded once from the surveys
+   still on record (trash included), so nobody gets a free reset. */
+const surveysEverCount=u=>S.surveys.filter(x=>x.ownerId===u.id).length;
+const surveysCreatedCount=u=>{
+  const n=u?u.surveysCreated:undefined;
+  return (typeof n==='number'&&Number.isFinite(n)&&n>=0)?Math.floor(n):surveysEverCount(u);
+};
+const surveyCreditLeft=u=>Math.max(0,planOf(u).surveys-surveysCreatedCount(u));
+function ensureSurveyCredit(u){
+  if(!u||isSuper(u)) return false;
+  if(typeof u.surveysCreated==='number'&&Number.isFinite(u.surveysCreated)&&u.surveysCreated>=0) return false;
+  u.surveysCreated=surveysEverCount(u);
+  return true;
+}
+function surveyLimitMsg(u){
+  const pl=planOf(u),c=surveysCreatedCount(u);
+  return tx(`আপনার প্ল্যানে মোট ${bnNum(pl.surveys)}টি সার্ভে বানানো যাবে, ${bnNum(c)}টি বানানো হয়ে গেছে। আরও বানাতে প্ল্যান আপগ্রেড করুন। সার্ভে মুছে ফেললেও এই হিসাব কমবে না।`,
+    `Your plan lets you create ${pl.surveys} surveys in total, and you have already created ${c}. Upgrade your plan to make more. Deleting a survey does not give the credit back.`);
+}
+const canCreateSurvey=u=>isSuper(u)||surveysCreatedCount(u)<planOf(u).surveys;
+function countSurveyCreated(u){
+  if(!u||isSuper(u)) return;
+  ensureSurveyCredit(u);
+  u.surveysCreated=surveysCreatedCount(u)+1;
+}
 const recentResponses=(u,hours)=>{const t=Date.now()-hours*36e5;return ownerResponses(u).filter(r=>r.at>t).length;};
 const lastActivity=u=>{const ts=[u.lastLoginAt||0,...mySurveys(u).map(s=>s.updatedAt||0),...ownerResponses(u).map(r=>r.at)];return Math.max(0,...ts);};
 function audit(what,target){const u=me();S.audit.unshift({id:uid(),at:Date.now(),who:(u||{}).email||'system',whoUid:(u||{}).id||'',what,target:target||''});S.audit=S.audit.slice(0,300);}
@@ -1380,6 +1420,7 @@ moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
 globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/>',
 logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
 plus:'<path d="M12 5v14M5 12h14"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
 check:'<path d="M20 6 9 17l-5-5"/>',
 x:'<path d="M18 6 6 18M6 6l12 12"/>',
 shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
@@ -1782,7 +1823,7 @@ function featureSections(){
     ['bar',tx('চার্ট আর সহজ সারাংশ','Charts and plain summary'),tx('উত্তর আসা শুরু হলেই চার্ট, শতাংশ, গড় নম্বর আর সহজ ভাষায় সারাংশ দেখতে পাবেন।','As answers come in, you see charts, percentages, average scores and a summary in plain words.')],
     ['file',tx('Excel ও PDF-এ নামিয়ে নিন','Download as Excel or PDF'),tx('সব উত্তর ফাইলে নামিয়ে নিন। Excel-এ খুললেও বাংলা ভাঙবে না।','Download every answer as a file. Open it in Excel and the Bangla stays readable.')],
     ['bell',tx('খবর আর সমস্যা জানানো','News and problem reports'),tx('নতুন খবর ড্যাশবোর্ডেই পাবেন। কোথাও আটকে গেলে স্ক্রিনশটসহ সেখান থেকেই জানাতে পারবেন, উত্তরও সেখানেই পাবেন।','News reaches your dashboard. If you get stuck, tell us from there with a screenshot, and the reply comes back there too.')],
-    ['trash',tx('মুছলে সঙ্গে সঙ্গে মুছে যাবে','Delete means gone, right away'),tx('মুছুন ক্লিক করলেই উত্তর আর তথ্য সঙ্গে সঙ্গে মুছে যাবে। ট্র্যাশে রাখা সার্ভে ৩০ দিন পর নিজে নিজেই একেবারে মুছে যাবে।','Click delete and answers and data are gone at once. A survey left in the trash for 30 days is deleted for good on its own.')]]]];
+    ['trash',tx('মুছলে সঙ্গে সঙ্গে মুছে যাবে','Delete means gone, right away'),tx('মুছুন ক্লিক করলেই উত্তর আর তথ্য সঙ্গে সঙ্গে মুছে যাবে। ট্র্যাশে রাখা সার্ভে ৩০ দিন পর নিজে নিজেই একেবারে মুছে যাবে। তবে মোট সার্ভে বানানোর হিসাবটা মুছলেও কমবে না।','Click delete and answers and data are gone at once. A survey left in the trash for 30 days is deleted for good on its own. Your lifetime survey count does not go down, though.')]]]];
 }
 function featuresView(){
   const secs=featureSections();
@@ -1803,7 +1844,7 @@ async function pricingView(){
   try{await loadPublic();}catch(e){}
   const plans=planList(), def=defaultPlanId(), u=me();
   const lim=p=>[
-    tx(`চালু সার্ভে ${bnNum(p.surveys)}টা পর্যন্ত`,`Up to ${p.surveys} live surveys`),
+    tx(`মোট ${bnNum(p.surveys)}টি সার্ভে বানাতে পারবেন`,`Create up to ${p.surveys} surveys in total`),
     tx(`প্রতি সার্ভেতে উত্তর ${bnNum(p.responses)}টা পর্যন্ত`,`Up to ${p.responses} answers per survey`),
     tx(`প্রতি সার্ভেতে প্রশ্ন ${bnNum(p.questions)}টা পর্যন্ত`,`Up to ${p.questions} questions per survey`),
     tx(`ছবি ${bnNum(p.images)}টা পর্যন্ত`,`Up to ${p.images} images`),
@@ -1834,7 +1875,8 @@ async function pricingView(){
         :`<span class="btn" aria-disabled="true" style="opacity:.6;pointer-events:none">${tx('ফ্রি প্ল্যান','Free plan')}</span>`}
     </div>`;}).join('')}
     </div>
-    <p class="muted small" style="text-align:center;margin:18px 0 4px">${pt('pricing.note')}</p>
+    <p class="muted small" style="text-align:center;margin:18px 0 4px">${tx('সার্ভের সংখ্যাটা সারা জীবনের হিসাব। সার্ভে মুছে ফেললেও হিসাব কমবে না, বড় প্ল্যান নিলে সীমা বাড়বে।','The survey count is a lifetime total. Deleting a survey does not reduce it; a bigger plan raises the limit.')}</p>
+    <p class="muted small" style="text-align:center;margin:0 0 4px">${pt('pricing.note')}</p>
     ${S.site.support?`<p class="muted small" style="text-align:center;margin:0">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</p>`:''}
   </div>`);
 }
@@ -1848,7 +1890,7 @@ function legalSections(kind){
   return [
     [tx('কে ব্যবহার করতে পারবেন','Who can use Motamot'),tx('যে কেউ নিবন্ধন করতে পারবেন। অ্যাডমিন অনুমোদন দিলেই ড্যাশবোর্ড খুলবে আর সার্ভে বানানো যাবে। যারা শুধু উত্তর দেবেন, তাঁদের কোনো অ্যাকাউন্ট লাগবে না।','Anyone can register. Once an admin approves you, your dashboard opens and you can make surveys. People who only answer need no account.')],
     [tx('আপনার দায়িত্ব','Your part'),tx('নিজের অ্যাকাউন্টের পাসওয়ার্ড নিজের কাছেই রাখুন। সার্ভেতে এমন প্রশ্ন রাখবেন না যা অন্যের ক্ষতি করে, বিভ্রান্ত করে, কিংবা আইনের বাইরে যায়। উত্তরদাতার তথ্য শুধু যে কাজে নিয়েছেন, সেই কাজেই ব্যবহার করুন।','Keep your password to yourself. Do not put questions in a survey that harm or mislead people, or break the law. Use respondents information only for the purpose you collected it.')],
-    [tx('প্ল্যান আর দাম','Plans and prices'),tx('ফ্রি প্ল্যান দিয়ে শুরু করা যায়। বড় প্ল্যানের দাম আর সীমা দামের পেজে দেওয়া আছে। প্ল্যানের দাম বা সীমা বদলালে তা দামের পেজেই দেখা যাবে।','You can start on the free plan. Bigger plan prices and limits are on the pricing page, and any change shows there.')],
+    [tx('প্ল্যান আর দাম','Plans and prices'),tx('ফ্রি প্ল্যান দিয়ে শুরু করা যায়। বড় প্ল্যানের দাম আর সীমা দামের পেজে দেওয়া আছে। মোট কয়টা সার্ভে বানাতে পারবেন তা প্ল্যান অনুযায়ী ঠিক হয়, সার্ভে মুছে ফেললেও সেই হিসাব কমে না। প্ল্যানের দাম বা সীমা বদলালে তা দামের পেজেই দেখা যাবে।','You can start on the free plan. Bigger plan prices and limits are on the pricing page. How many surveys you can create in total depends on your plan, and deleting one does not reduce that count. Any price or limit change shows on the pricing page.')],
     [tx('সার্ভে বন্ধ বা মুছে ফেলা','Closing or deleting a survey'),tx('আপনার সার্ভে যেকোনো সময় বন্ধ, আর্কাইভ বা আবার চালু করতে পারবেন। মুছুন ক্লিক করলেই উত্তর আর তথ্য সঙ্গে সঙ্গে মুছে যাবে। ট্র্যাশে রাখা সার্ভে ৩০ দিন পর নিজে নিজেই একেবারে মুছে যাবে, তাই দরকার হলে তার আগেই ফিরিয়ে আনুন।','You can close, archive or reopen your survey any time. Clicking delete removes answers and data right away. A survey in the trash is deleted for good after 30 days, so bring it back before then if you need it.')],
     [tx('নিয়ম ভাঙলে','If the rules are broken'),tx('কেউ নিয়ম ভাঙলে বা অন্যের ক্ষতি করলে অ্যাডমিন তাঁর অ্যাকাউন্ট বন্ধ করে দিতে পারবেন।','If someone breaks these rules or harms others, an admin may close their account.')],
     [tx('যোগাযোগ','Contact'),tx('কোনো প্রশ্ন বা সমস্যা হলে আমাদের জানান। ড্যাশবোর্ডের সমস্যা জানানোর জায়গা থেকেও লিখতে পারবেন।','Questions or problems? Tell us. You can also write from the problem report page in your dashboard.')]];
@@ -2442,7 +2484,7 @@ function custOverview(u){
   const resp=ownerResponses(u), today=new Date().toDateString();
   const todays=resp.filter(r=>new Date(r.at).toDateString()===today).length;
   const recent=[...resp].sort((a,b)=>b.at-a.at).slice(0,6);
-  const pct=Math.min(100,live/p.surveys*100);
+  const created=surveysCreatedCount(u), pct=Math.min(100,created/p.surveys*100);
   shell('overview',tx('ড্যাশবোর্ড','Dashboard'),`
   <div class="page-h">
     <div><h2>${tx('স্বাগতম, ','Welcome, ')}${esc(u.name)}</h2><p class="muted small">${tx('আজকের অবস্থা এক নজরে দেখে নিন।','Here is how today looks so far.')}</p></div>
@@ -2450,7 +2492,7 @@ function custOverview(u){
     <button class="btn primary" data-act="new">${ic('plus')}${tx('নতুন সার্ভে','New survey')}</button>
   </div>
   <div class="kpis">
-    ${kpi(tx('সক্রিয় সার্ভে','Live surveys'),N(live),`${tx('সীমা','Limit')}: ${N(p.surveys)}`,'/app/surveys')}
+    ${kpi(tx('সক্রিয় সার্ভে','Live surveys'),N(live),`${tx('মোট বানানো','Created')}: ${N(created)} / ${N(p.surveys)}`,'/app/surveys')}
     ${kpi(tx('মোট সার্ভে','Total surveys'),N(mine.length),'','/app/surveys')}
     ${kpi(tx('মোট উত্তর','Total responses'),N(resp.length),'',recent.length?'/app/responses/'+recent[0].surveyId:'/app/surveys')}
     ${kpi(tx('আজকের উত্তর','Today'),N(todays),'',recent.length?'/app/responses/'+recent[0].surveyId:'/app/surveys')}
@@ -2467,8 +2509,9 @@ function custOverview(u){
     </div>
     <div class="card stack">
       <h3>${tx('ব্যবহারের সীমা','Usage')}</h3>
-      <div class="small">${tx('সক্রিয় সার্ভে','Live surveys')}: <b>${N(live)}</b> / ${N(p.surveys)}</div>
+      <div class="small">${tx('মোট সার্ভে বানানো হয়েছে','Surveys created in total')}: <b>${N(created)}</b> / ${N(p.surveys)}</div>
       <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="small muted">${tx('আর বানাতে পারবেন','You can still create')}: <b>${N(surveyCreditLeft(u))}</b>${tx('টি','')} · ${tx('সার্ভে মুছে ফেললেও এই হিসাব কমবে না','Deleting a survey does not give the credit back')}</div>
       <div class="small muted">${tx('প্ল্যান:','Plan:')} <b>${esc(planName(u))}</b> · ${planPrice(planOf(u))}</div>
       ${latestPayment(u)&&latestPayment(u).status==='approved'?`<div class="small"><span class="pill st-active">✓ ${tx('পেমেন্ট যাচাই হয়েছে','Payment verified')}</span> <span class="muted">${esc(latestPayment(u).planName||'')}</span></div>`:''}
       ${latestPayment(u)&&latestPayment(u).status==='pending'?`<div class="small"><span class="pill st-pending">${tx('পেমেন্ট যাচাই চলছে','Payment being checked')}</span> <span class="muted">${esc(latestPayment(u).planName||'')}</span></div>`:''}
@@ -2576,9 +2619,9 @@ function surveysView(){
   <div class="page-h"><div><h2>${tx('আমার সার্ভে','My surveys')}</h2><p class="muted small">${N(mySurveys(u).length)} ${tx('টি সার্ভে','surveys')}</p></div><div class="grow"></div>
     <button class="btn primary" data-act="new">${ic('plus')}${tx('নতুন সার্ভে','New survey')}</button></div>
   <div class="card stack">
-    <div class="toolbar"><input id="myq" type="search" placeholder="${tx('সার্ভে খুঁজুন…','Search surveys…')}">
-      <div class="chips">${[['all',tx('সব','All')],['live',tx('চালু','Live')],['draft',tx('খসড়া','Draft')],['closed',tx('বন্ধ','Closed')],['archived',tx('আর্কাইভ','Moved to archive')],['ended',tx('শেষ','Ended')]].map(([k,l])=>`<button class="chip ${SF===k?'on':''}" data-act="sf" data-v="${k}">${l}</button>`).join('')}</div>
-      <div class="grow"></div>${viewToggleHTML('mm_survey_view','surveyview')}</div>
+    <div class="toolbar"><div class="searchbar">${ic('search')}<input id="myq" type="search" placeholder="${tx('সার্ভে খুঁজুন…','Search surveys…')}" aria-label="${tx('সার্ভে খুঁজুন','Search surveys')}"></div>
+      <div class="toolbar-row"><div class="chips">${[['all',tx('সব','All')],['live',tx('চালু','Live')],['draft',tx('খসড়া','Draft')],['closed',tx('বন্ধ','Closed')],['archived',tx('আর্কাইভ','Moved to archive')],['ended',tx('শেষ','Ended')]].map(([k,l])=>`<button class="chip ${SF===k?'on':''}" data-act="sf" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="grow"></div>${viewToggleHTML('mm_survey_view','surveyview')}</div></div>
     <div id="slist">${mySurveyListHTML()}</div>
   </div>`);
 }
@@ -2654,7 +2697,7 @@ function responsesView(s,admin){
     <a class="btn sm" href="${admin?base+s.id+'/report':'/app/report/'+s.id}">${tx('রিপোর্ট','Report')}</a>
     <button class="btn sm" data-act="csv" data-id="${s.id}">CSV (Excel)</button>
     <button class="btn sm" data-act="json" data-id="${s.id}">JSON</button></div>
-  <div class="row noprint" style="margin-bottom:10px"><input type="search" id="rsearch" placeholder="${tx('উত্তরে খুঁজুন…','Search responses…')}" aria-label="${tx('খুঁজুন','Search')}" style="max-width:340px"></div>
+  <div class="searchbar noprint" style="margin-bottom:10px">${ic('search')}<input type="search" id="rsearch" placeholder="${tx('উত্তরে খুঁজুন…','Search responses…')}" aria-label="${tx('উত্তরে খুঁজুন','Search responses')}"></div>
   ${rs.length?rs.map((r,i)=>{
     const n=rs.length-i, snap=r.snapshot||s.questions;
     const text=JSON.stringify([r.respondent,r.answers]).toLowerCase();
@@ -2780,7 +2823,7 @@ function superOverview(){
   const todays=S.responses.filter(r=>new Date(r.at).toDateString()===today).length;
   const pend=pendingUsers();
   const active=cs.filter(u=>u.status==='active').sort((a,b)=>lastActivity(b)-lastActivity(a)).slice(0,8);
-  const near=cs.filter(u=>u.status==='active'&&liveCount(u)/planOf(u).surveys>=0.8);
+  const near=cs.filter(u=>u.status==='active'&&surveysCreatedCount(u)/planOf(u).surveys>=0.8);
   shell('overview',tx('ওভারভিউ','Overview'),`
   <div class="page-h"><div><h2>${tx('সবকিছু এক নজরে','Everything at a glance')}</h2><p class="muted small">${tx('গ্রাহক, অনুমোদন আর ব্যবহার, সব এক নজরে।','Customers, approvals and usage, all in one place.')}</p></div></div>
   <div class="kpis">
@@ -2800,7 +2843,7 @@ function superOverview(){
     <div class="stack">
       <div class="card stack">
         <h3>${tx('সীমার কাছাকাছি','Near plan limit')}</h3>
-        ${near.length?near.map(u=>`<div class="small"><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a> · ${N(liveCount(u))}/${N(planOf(u).surveys)}</div>`).join(''):`<p class="muted small" style="margin:0">${tx('কেউই এখনো সীমার কাছাকাছি পৌঁছাননি।','Nobody is close to their limit.')}</p>`}
+        ${near.length?near.map(u=>`<div class="small"><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a> · ${N(surveysCreatedCount(u))}/${N(planOf(u).surveys)}</div>`).join(''):`<p class="muted small" style="margin:0">${tx('কেউই এখনো সীমার কাছাকাছি পৌঁছাননি।','Nobody is close to their limit.')}</p>`}
       </div>
       <div class="card stack">
         <h3>${tx('সাম্প্রতিক নিবন্ধন','Recent registrations')}</h3>
@@ -2842,6 +2885,7 @@ const custCard=u=>{
     <div class="cust-meta small">
       <span>${tx('প্ল্যান','Plan')}: <b>${esc(planName(u))}</b></span>
       <span>${tx('লাইভ সার্ভে','Live surveys')}: <b>${N(liveCount(u))}</b></span>
+      <span>${tx('মোট বানানো','Created in total')}: <b>${N(surveysCreatedCount(u))} / ${N(planOf(u).surveys)}</b></span>
       <span>${tx('মোট উত্তর','Responses')}: <b>${N(ownerResponses(u).length)}</b></span>
       <span>${tx('শেষ কার্যকলাপ','Last activity')}: <b>${lastActivity(u)?fmtDay(lastActivity(u)):'-'}</b></span>
     </div>
@@ -2860,11 +2904,11 @@ function customersView(){
   shell('customers',tx('গ্রাহক তালিকা','Customers'),`
   <div class="page-h"><div><h2>${tx('গ্রাহক তালিকা','Customer list')}</h2><p class="muted small">${tx('যে ব্যক্তি বা প্রতিষ্ঠান এই অ্যাপ ব্যবহার করে।','Individuals and organisations using the app.')}</p></div></div>
   <div class="card stack">
-    <div class="toolbar"><input id="cq" type="search" placeholder="${tx('নাম, ইমেইল, প্রতিষ্ঠান, মোবাইল…','Name, email, organisation, mobile…')}">
-      <select id="cfdiv" aria-label="${tx('বিভাগ','Division')}">${divisionOptionsHTML(CDF_DIV,tx('সব বিভাগ','All divisions'))}</select>
+    <div class="toolbar"><div class="searchbar">${ic('search')}<input id="cq" type="search" placeholder="${tx('গ্রাহক খুঁজুন: নাম, ইমেইল, প্রতিষ্ঠান, মোবাইল…','Search customers: name, email, organisation, mobile…')}" aria-label="${tx('গ্রাহক খুঁজুন','Search customers')}"></div>
+      <div class="toolbar-row"><select id="cfdiv" aria-label="${tx('বিভাগ','Division')}">${divisionOptionsHTML(CDF_DIV,tx('সব বিভাগ','All divisions'))}</select>
       <select id="cfdist" data-search aria-label="${tx('জেলা','District')}">${districtOptionsHTML(CDF_DIST,{placeholder:tx('সব জেলা','All districts'),division:CDF_DIV||undefined})}</select>
       <div class="chips">${[['all',tx('সব','All')],...Object.keys(USTAT).map(k=>[k,tx(USTAT[k].bn,USTAT[k].en)])].map(([k,l])=>`<button class="chip ${CF===k?'on':''}" data-act="cf" data-v="${k}">${l}</button>`).join('')}</div>
-      <div class="grow"></div>${viewToggleHTML('mm_customer_view','customerview')}
+      <div class="grow"></div>${viewToggleHTML('mm_customer_view','customerview')}</div>
     </div>
     <div id="clist">${custListHTML()}</div>
   </div>`);
@@ -2908,10 +2952,16 @@ function customerDetail(id){
       </form>
       ${p.desc?`<p class="muted small" style="margin:0">${esc(p.desc)}</p>`:''}
       <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">
-        ${kpi(tx('লাইভ সার্ভে','Live'),N(live.length)+' / '+N(p.surveys),'','/admin/surveys')}
+        ${kpi(tx('মোট বানানো','Created in total'),N(surveysCreatedCount(u))+' / '+N(p.surveys),tx('বাকি','Left')+': '+N(surveyCreditLeft(u)),'/admin/surveys')}
         ${kpi(tx('মোট উত্তর','Responses'),N(ownerResponses(u).length),'','/admin/surveys')}
       </div>
-      <div class="bar"><i style="width:${Math.min(100,live.length/p.surveys*100)}%"></i></div>
+      <div class="bar"><i style="width:${Math.min(100,surveysCreatedCount(u)/p.surveys*100)}%"></i></div>
+      <p class="muted small" style="margin:0">${tx('মোট বানানো সার্ভের হিসাব। গ্রাহক সার্ভে মুছে ফেললেও এটা কমবে না। দরকার হলে এখান থেকে হিসাবটা বদলে বা শূন্য করে দিতে পারবেন।','Lifetime count of surveys created. It does not go down when the customer deletes a survey. You can adjust it or reset it to zero here if needed.')}</p>
+      <form class="row" data-form="ccredit" data-id="${u.id}">
+        <input type="number" name="surveysCreated" min="0" step="1" value="${surveysCreatedCount(u)}" style="max-width:110px" aria-label="${tx('মোট বানানো সার্ভে','Surveys created in total')}">
+        <button class="btn sm">${tx('হিসাব বসান','Set count')}</button>
+        <button type="button" class="btn sm danger" data-act="creditreset" data-id="${u.id}">${tx('শূন্য করে দিন','Reset to zero')}</button>
+      </form>
     </div>
   </div>
   <div class="card" style="margin-bottom:12px">
@@ -3013,8 +3063,8 @@ function allSurveyListHTML(){
 function allSurveysView(){
   shell('surveys',tx('সব সার্ভে','All surveys'),`
   <div class="page-h"><div><h2>${tx('সব গ্রাহকের সার্ভে','All customers\' surveys')}</h2><p class="muted small">${tx('কার কোন সার্ভে চালু আছে দেখুন। দরকার হলে বন্ধ করুন, আর্কাইভে রাখুন, আবার চালুও করতে পারবেন।','See whose surveys are live. Close, archive or bring one back whenever you need.')}</p></div></div>
-  <div class="card stack"><div class="toolbar"><input id="asq" type="search" placeholder="${tx('সার্ভে খুঁজুন…','Search surveys…')}">
-    <div class="grow"></div>${viewToggleHTML('mm_admin_survey_view','adminsurveyview')}</div>
+  <div class="card stack"><div class="toolbar"><div class="searchbar">${ic('search')}<input id="asq" type="search" placeholder="${tx('সার্ভে খুঁজুন…','Search surveys…')}" aria-label="${tx('সার্ভে খুঁজুন','Search surveys')}"></div>
+    <div class="toolbar-row"><div class="grow"></div>${viewToggleHTML('mm_admin_survey_view','adminsurveyview')}</div></div>
     <div id="alist">${allSurveyListHTML()}</div></div>`);
 }
 function templatesAdmin(){
@@ -3071,7 +3121,7 @@ function templateEditor(id){
   </form>`);
 }
 function planFieldsHTML(pl){
-  const lim=[['surveys',tx('সক্রিয় সার্ভে','Live surveys')],['responses',tx('উত্তর/সার্ভে','Responses/survey')],
+  const lim=[['surveys',tx('মোট সার্ভে বানানো যাবে','Surveys in total')],['responses',tx('উত্তর/সার্ভে','Responses/survey')],
     ['questions',tx('প্রশ্ন/সার্ভে','Questions/survey')],['images',tx('ছবি/সার্ভে','Images/survey')]];
   return `<div class="card stack">
     <div class="row"><b>${esc(pl.name)}</b><span class="muted small">${planPrice(pl)}</span>
@@ -3256,7 +3306,7 @@ function plansView(){
       <label class="field"><span class="lbl">${tx('মাসিক দাম (৳, ০ = ফ্রি)','Monthly price (৳, 0 = free)')}</span><input type="number" min="0" name="price" value="0"></label>
       <label class="field"><span class="lbl">${tx('কী কী পাবেন','Description / features')}</span><textarea name="desc" rows="2"></textarea></label>
       <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px">
-        ${[['surveys',tx('সক্রিয় সার্ভে','Live surveys'),10],['responses',tx('উত্তর/সার্ভে','Responses/survey'),2000],
+        ${[['surveys',tx('মোট সার্ভে বানানো যাবে','Surveys in total'),10],['responses',tx('উত্তর/সার্ভে','Responses/survey'),2000],
            ['questions',tx('প্রশ্ন/সার্ভে','Questions/survey'),50],['images',tx('ছবি/সার্ভে','Images/survey'),30]]
           .map(([k,l,v])=>`<label class="field"><span class="lbl">${l}</span><input type="number" min="1" name="${k}" value="${v}"></label>`).join('')}
       </div>
@@ -3265,8 +3315,8 @@ function plansView(){
     </form>
     <div class="card stack">
       <h3>${tx('ব্যবহার (সক্রিয় গ্রাহক)','Usage (active customers)')}</h3>
-      ${cs.length?`<div class="tbl"><table><thead><tr><th>${tx('গ্রাহক','Customer')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('লাইভ / সীমা','Live / limit')}</th></tr></thead><tbody>
-        ${cs.map(u=>`<tr><td><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a></td><td>${esc(planName(u))}</td><td>${N(liveCount(u))} / ${N(planOf(u).surveys)}</td></tr>`).join('')}
+      ${cs.length?`<div class="tbl"><table><thead><tr><th>${tx('গ্রাহক','Customer')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('বানানো / সীমা','Created / limit')}</th></tr></thead><tbody>
+        ${cs.map(u=>`<tr><td><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a></td><td>${esc(planName(u))}</td><td>${N(surveysCreatedCount(u))} / ${N(planOf(u).surveys)}</td></tr>`).join('')}
         </tbody></table></div>`:`<p class="muted" style="margin:0">${tx('কোনো সক্রিয় গ্রাহক নেই।','No active customers.')}</p>`}
     </div>
   </div>`);
@@ -3592,7 +3642,7 @@ function auditView(){
   shell('audit',tx('কে কী করেছেন','Who did what'),`
   <div class="page-h"><div><h2>${tx('কে কী করেছেন','Who did what')}</h2><p class="muted small">${tx('কে, কখন, কী বদলেছেন, সব এখানে থাকবে।','Every change, with who made it and when.')}</p></div><div class="grow"></div>
     <button class="btn" data-act="backup">${tx('ব্যাকআপ (JSON)','Backup (JSON)')}</button></div>
-  <div class="card stack"><div class="toolbar"><input id="aq" type="search" placeholder="${tx('খুঁজুন…','Search…')}"></div>
+  <div class="card stack"><div class="toolbar"><div class="searchbar">${ic('search')}<input id="aq" type="search" placeholder="${tx('কে কী করেছেন খুঁজুন…','Search activity…')}" aria-label="${tx('খুঁজুন','Search')}"></div></div>
     <div class="tbl"><table><thead><tr><th>${tx('সময়','Time')}</th><th>${tx('কে','Who')}</th><th>${tx('কী','What')}</th></tr></thead><tbody id="arows">${auditRows()}</tbody></table></div></div>`);
 }
 
@@ -3650,21 +3700,33 @@ const ACT={
   },
   new(){
     const u=me(); if(u.status!=='active') return toast(tx('অনুমোদন পেলেই সার্ভে বানাতে পারবেন','You can make surveys once you are approved'));
-    const s=newSurvey(u.id); S.surveys.push(s); audit('survey created',s.id); save(); go('/app/builder/'+s.id);
+    if(!canCreateSurvey(u)) return toast(surveyLimitMsg(u));
+    const s=newSurvey(u.id); S.surveys.push(s); countSurveyCreated(u); audit('survey created',s.id); save(); go('/app/builder/'+s.id);
   },
   use(el){
     const u=me(); if(!u||u.status!=='active') return toast(tx('অনুমোদন পাওয়ার পর এটা ব্যবহার করতে পারবেন','You can use this after approval'));
     const t=S.templates.find(x=>x.id===el.dataset.id&&x.published); if(!t) return;
-    const s=newSurvey(u.id,t); S.surveys.push(s); audit('survey from template: '+t.title,s.id); save(); go('/app/builder/'+s.id);
+    if(!canCreateSurvey(u)) return toast(surveyLimitMsg(u));
+    const s=newSurvey(u.id,t); S.surveys.push(s); countSurveyCreated(u); audit('survey from template: '+t.title,s.id); save(); go('/app/builder/'+s.id);
   },
   dup(el){
     const src=ownSurvey(el.dataset.id); if(!src) return;
+    if(!canCreateSurvey(me())) return toast(surveyLimitMsg(me()));
     const c=JSON.parse(JSON.stringify(src));
     c.id=uid();c.slug=c.id.slice(0,8);c.title=src.title+' ('+tx('কপি','copy')+')';
     c.status='draft';c.starts=0;c.responseCount=0;c.ownerActive=true;c.start='';c.end='';c.deleted=false;delete c.deletedAt;
     c.createdAt=Date.now();c.updatedAt=Date.now();
     c.questions=c.questions.map(q=>({...q,id:uid(),options:[...q.options]}));
-    S.surveys.push(c);audit('survey duplicated',c.id);save();toast(tx('কপি তৈরি হয়ে গেছে','Copy made'));route();
+    S.surveys.push(c);countSurveyCreated(me());audit('survey duplicated',c.id);save();toast(tx('কপি তৈরি হয়ে গেছে','Copy made'));route();
+  },
+  async creditreset(el){
+    if(!isSuper(me())) return;
+    const x=S.users.find(y=>y.id===el.dataset.id&&y.role!=='super'); if(!x) return;
+    if(!await confirmDialog({icon:'↺',danger:true,title:tx('সার্ভের হিসাব শূন্য করবেন?','Reset the survey count?'),
+      body:tx(`${x.name} এখন পর্যন্ত ${bnNum(surveysCreatedCount(x))}টি সার্ভে বানিয়েছেন। শূন্য করে দিলে তিনি আবার পুরো সীমা পর্যন্ত সার্ভে বানাতে পারবেন।`,`${x.name} has created ${surveysCreatedCount(x)} surveys so far. Resetting lets them create up to the full limit again.`),
+      ok:tx('শূন্য করে দিন','Reset to zero')})) return;
+    x.surveysCreated=0;audit('survey credit reset',x.id);save();
+    toast(tx('সার্ভের হিসাব শূন্য করে দেওয়া হয়েছে','Survey count reset'));route();
   },
   async del(el){
     const s=ownSurvey(el.dataset.id); if(!s) return;
@@ -3687,9 +3749,6 @@ const ACT={
   pub(el){
     const s=ownSurvey(el.dataset.id||CUR); if(!s) return;
     if(!s.questions.length) return toast(tx('প্রকাশের আগে অন্তত একটা প্রশ্ন যোগ করুন','Add at least one question before publishing'));
-    const u=me();
-    const others=liveCount(u)-(surveyStatus(s)==='live'?1:0);
-    if(others>=plan().surveys) return toast(tx('আপনার প্ল্যানে চালু সার্ভের সীমা শেষ হয়ে গেছে','You have reached the live survey limit on your plan'));
     s.status='live';audit('survey published',s.id);save();route();
     showPopup({icon:'🎉',title:tx('সার্ভেটা প্রকাশ হয়ে গেছে','Your survey is live'),
       body:tx(`"${s.title}" এখন চালু আছে। শেয়ার পেজ থেকে লিংক বা QR পাঠিয়ে উত্তর নিন।`,`"${s.title}" is now live. Share its link or QR to collect responses.`)});
@@ -3699,8 +3758,6 @@ const ACT={
   svreactivate(el){
     const s=ownSurvey(el.dataset.id||CUR); if(!s) return;
     if(!s.questions.length) return toast(tx('চালু করার আগে অন্তত একটা প্রশ্ন যোগ করুন','Add at least one question before turning it on'));
-    const others=liveCount(me())-(surveyStatus(s)==='live'?1:0);
-    if(others>=plan().surveys) return toast(tx('আপনার প্ল্যানে চালু সার্ভের সীমা শেষ হয়ে গেছে','You have reached the live survey limit on your plan'));
     s.status='live';audit('survey reactivated',s.id);save();toast(tx('সার্ভেটা আবার চালু হয়েছে','Survey is live again'));route();
   },
   shareopen(el){
@@ -4153,7 +4210,7 @@ document.addEventListener('submit',async e=>{
         else throw ex;
       }
       const uid2=cred.user.uid;
-      const master={id:uid2,name:d.name.trim(),email:d.email.trim(),role:'super',status:'active',plan:(S.plans.pro?'pro':defaultPlanId()),
+      const master={id:uid2,name:d.name.trim(),email:d.email.trim(),role:'super',status:'active',surveysCreated:0,plan:(S.plans.pro?'pro':defaultPlanId()),
         prefs:{pal:0,lang:'bn'},createdAt:Date.now(),lastLoginAt:Date.now()};
       const batch=FB.db.batch();
       batch.set(FB.db.collection('users').doc(uid2),cleanDoc(master));
@@ -4192,7 +4249,7 @@ document.addEventListener('submit',async e=>{
       }
       const x={id:authUser.uid,role:'customer',name:d.name.trim(),email:(authUser.email||d.email).trim(),
         mobile:d.mobile.trim(),orgType:d.orgType||'individual',org:(d.org||'').trim(),district:d.district,division:d.division||divisionOfDistrict(d.district),
-        purpose:d.purpose.trim(),status:'pending',plan:(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId(),prefs:{pal:0,lang:'bn'},
+        purpose:d.purpose.trim(),status:'pending',surveysCreated:0,plan:(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId(),prefs:{pal:0,lang:'bn'},
         createdAt:Date.now(),lastLoginAt:Date.now()};
       await FB.db.collection('users').doc(x.id).set(cleanDoc(x));
       S.users=[x];S.session=x.id;
@@ -4232,6 +4289,14 @@ document.addEventListener('submit',async e=>{
     const x=flipUser(f.dataset.id);if(!x) return;
     x.plan=(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId();
     audit('plan set to '+planName(x),x.id);save();toast(tx('প্ল্যান বদলে দেওয়া হয়েছে','Plan updated'));route();
+  }
+  else if(kind==='ccredit'){
+    if(!isSuper(u)) return;
+    const x=flipUser(f.dataset.id);if(!x) return;
+    const n=Math.floor(+d.surveysCreated);
+    if(!Number.isFinite(n)||n<0) return formError(f,tx('সঠিক সংখ্যা দিন','Enter a valid number'));
+    x.surveysCreated=n;
+    audit('survey credit set to '+n,x.id);save();toast(tx('সার্ভের হিসাব বসানো হয়েছে','Survey count updated'));route();
   }
   else if(kind==='manualpw'){
     if(!isSuper(u)) return;

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
-<script src="firebase-config.js"></script>
+<script>window.__BASE__=location.hostname.endsWith('.github.io')?'/'+(location.pathname.split('/')[1]||''):'';document.write('<script src="'+window.__BASE__+'/firebase-config.js"><\/script>');</script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -103,7 +103,7 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--mu
 .top{position:sticky;top:0;z-index:20;height:50px;display:flex;align-items:center;gap:6px;padding:0 16px;background:var(--card);border-bottom:1px solid var(--line)}
 .top h1{font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .content{padding:16px;max-width:1200px;width:100%}
-.avatar{width:30px;height:30px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--p),var(--a));color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}
+.avatar{width:34px;height:34px;aspect-ratio:1/1;flex:0 0 auto;padding:0;overflow:hidden;display:grid;place-items:center;border-radius:50%;border:0;background:linear-gradient(135deg,var(--p),var(--a));color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit;line-height:1}
 .dd-wrap{position:relative}
 .dd{position:absolute;right:0;top:38px;width:240px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -14px rgba(0,0,0,.35);padding:6px;z-index:40}
 .dd-h{display:flex;flex-direction:column;gap:2px;padding:6px 8px 4px}
@@ -217,7 +217,7 @@ body.printing-poster .poster svg{width:70%;max-width:520px;height:auto}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .logo img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
-.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.avatar img{width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;border-radius:50%;display:block}
 .cover-img{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:12px;display:block}
 .qimg{width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0 10px;display:block}
 .up-prev{width:96px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
@@ -544,8 +544,14 @@ const BN='০১২৩৪৫৬৭৮৯';
 const bnNum=n=>String(n).replace(/\d/g,d=>BN[d]);
 const tx=(b,e)=>UL==='bn'?b:e;
 const N=n=>tx(bnNum(n),String(n));
-const go=p=>{location.hash=p;};
-const setRoot=h=>{$('#root').innerHTML=h;if(FB.ready) requestAnimationFrame(()=>hydrateMedia());};
+const BASE=window.__BASE__||'';
+const urlFor=p=>BASE+(String(p).startsWith('/')?p:'/'+p);
+const appPath=()=>{let p=location.pathname;if(BASE&&p.startsWith(BASE))p=p.slice(BASE.length);return p||'/';};
+const go=(p,replace)=>{const u=urlFor(p);if(location.pathname!==u)history[replace?'replaceState':'pushState']({},'',u);route();};
+const withTimeout=(pr,ms)=>Promise.race([Promise.resolve(pr),new Promise(r=>setTimeout(()=>r(null),ms))]);
+const setRoot=h=>{$('#root').innerHTML=h;
+  if(BASE)$$('a[href^="/"]').forEach(a=>{const v=a.getAttribute('href');if(v&&!v.startsWith('//')&&!v.startsWith(BASE+'/')&&v!==BASE)a.setAttribute('href',BASE+v);});
+  if(FB.ready) requestAnimationFrame(()=>hydrateMedia());};
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;};
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(36);};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -676,20 +682,20 @@ building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
 const NAV_CUSTOMER=[
-  {k:'overview',l:['ড্যাশবোর্ড','Dashboard'],ic:'home',h:'#/app'},
-  {k:'surveys',l:['আমার সার্ভে','My surveys'],ic:'list',h:'#/app/surveys'},
-  {k:'templates',l:['টেমপ্লেট','Templates'],ic:'layers',h:'#/app/templates'},
-  {k:'settings',l:['সেটিংস','Settings'],ic:'settings',h:'#/app/settings'}];
+  {k:'overview',l:['ড্যাশবোর্ড','Dashboard'],ic:'home',h:'/app'},
+  {k:'surveys',l:['আমার সার্ভে','My surveys'],ic:'list',h:'/app/surveys'},
+  {k:'templates',l:['টেমপ্লেট','Templates'],ic:'layers',h:'/app/templates'},
+  {k:'settings',l:['সেটিংস','Settings'],ic:'settings',h:'/app/settings'}];
 const NAV_SUPER=[
-  {k:'overview',l:['ওভারভিউ','Overview'],ic:'home',h:'#/admin'},
-  {k:'customers',l:['গ্রাহক','Customers'],ic:'users',h:'#/admin/customers'},
-  {k:'approvals',l:['অনুমোদন','Approvals'],ic:'check',h:'#/admin/approvals'},
-  {k:'surveys',l:['সব সার্ভে','All surveys'],ic:'file',h:'#/admin/surveys'},
-  {k:'templates',l:['টেমপ্লেট','Templates'],ic:'layers',h:'#/admin/templates'},
-  {k:'plans',l:['প্ল্যান ও সীমা','Plans & limits'],ic:'bar',h:'#/admin/plans'},
-  {k:'site',l:['সাইট ও পেজ','Site & pages'],ic:'globe',h:'#/admin/site'},
-  {k:'audit',l:['অডিট লগ','Audit log'],ic:'shield',h:'#/admin/audit'},
-  {k:'settings',l:['সেটিংস','Settings'],ic:'settings',h:'#/admin/settings'}];
+  {k:'overview',l:['ওভারভিউ','Overview'],ic:'home',h:'/admin'},
+  {k:'customers',l:['গ্রাহক','Customers'],ic:'users',h:'/admin/customers'},
+  {k:'approvals',l:['অনুমোদন','Approvals'],ic:'check',h:'/admin/approvals'},
+  {k:'surveys',l:['সব সার্ভে','All surveys'],ic:'file',h:'/admin/surveys'},
+  {k:'templates',l:['টেমপ্লেট','Templates'],ic:'layers',h:'/admin/templates'},
+  {k:'plans',l:['প্ল্যান ও সীমা','Plans & limits'],ic:'bar',h:'/admin/plans'},
+  {k:'site',l:['সাইট ও পেজ','Site & pages'],ic:'globe',h:'/admin/site'},
+  {k:'audit',l:['অডিট লগ','Audit log'],ic:'shield',h:'/admin/audit'},
+  {k:'settings',l:['সেটিংস','Settings'],ic:'settings',h:'/admin/settings'}];
 
 /* ---------- shells ---------- */
 const navItems=(list,active,pendN)=>list.map(n=>({...n,badge:(n.k==='approvals'&&pendN)?pendN:0,on:n.k===active}));
@@ -698,12 +704,12 @@ function ddHTML(u,sup,pendN){
     <div class="dd-h"><b>${esc(u.name)}</b><span class="muted small">${esc(u.email)}</span>
       <span class="pill" style="align-self:flex-start;margin-top:3px">${sup?tx('সুপার অ্যাডমিন','Super admin'):esc(orgLabel(u))}</span></div>
     <hr>
-    <a href="#/${sup?'admin':'app'}/settings">${ic('user')}<span>${tx('প্রোফাইল ও সেটিংস','Profile & settings')}</span></a>
-    ${sup?`<a href="#/admin/approvals">${ic('check')}<span>${tx('অনুমোদন','Approvals')}${pendN?` (${N(pendN)})`:''}</span></a>
-           <a href="#/admin/customers">${ic('users')}<span>${tx('গ্রাহক তালিকা','Customers')}</span></a>`
+    <a href="/${sup?'admin':'app'}/settings">${ic('user')}<span>${tx('প্রোফাইল ও সেটিংস','Profile & settings')}</span></a>
+    ${sup?`<a href="/admin/approvals">${ic('check')}<span>${tx('অনুমোদন','Approvals')}${pendN?` (${N(pendN)})`:''}</span></a>
+           <a href="/admin/customers">${ic('users')}<span>${tx('গ্রাহক তালিকা','Customers')}</span></a>`
          :`<button data-act="new">${ic('plus')}<span>${tx('নতুন সার্ভে','New survey')}</span></button>
-           <a href="#/app/templates">${ic('layers')}<span>${tx('টেমপ্লেট','Templates')}</span></a>
-           <a href="#/app/surveys">${ic('list')}<span>${tx('আমার সার্ভে','My surveys')}</span></a>`}
+           <a href="/app/templates">${ic('layers')}<span>${tx('টেমপ্লেট','Templates')}</span></a>
+           <a href="/app/surveys">${ic('list')}<span>${tx('আমার সার্ভে','My surveys')}</span></a>`}
     <hr>
     <button data-act="theme">${ic(isDark()?'sun':'moon')}<span>${tx('থিম বদলান','Toggle theme')}</span></button>
     <button data-act="lang">${ic('globe')}<span>${UL==='bn'?'English':'বাংলা'}</span></button>
@@ -722,7 +728,7 @@ function shell(active,title,body,actions){
   const sheetLinks=items.map(n=>`<a href="${n.h}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span></a>`).join('');
   setRoot(`<div class="shell">
     <aside class="side">
-      <a class="brand" href="${sup?'#/admin':'#/app'}"><span class="logo">${logoHTML()}</span><span>${esc(S.site.name)}</span></a>
+      <a class="brand" href="${sup?'/admin':'/app'}"><span class="logo">${logoHTML()}</span><span>${esc(S.site.name)}</span></a>
       <nav class="nav">${nav}</nav>
       <div class="grow"></div>
       <div class="side-note">${sup?tx('সুপার অ্যাডমিন কনসোল','Super admin console'):tx('আপনার ওয়ার্কস্পেস','Your workspace')}</div>
@@ -752,18 +758,18 @@ function shell(active,title,body,actions){
 function pubShell(body){
   const u=me();
   setRoot(`<header class="pub-top"><div class="wrap">
-      <a class="brand" href="#/"><span class="logo">${logoHTML()}</span><span>${esc(S.site.name)}</span></a>
-      <nav class="pub-nav"><a href="#/templates">${tx('টেমপ্লেট','Templates')}</a><a href="#/privacy">${tx('গোপনীয়তা','Privacy')}</a></nav>
+      <a class="brand" href="/"><span class="logo">${logoHTML()}</span><span>${esc(S.site.name)}</span></a>
+      <nav class="pub-nav"><a href="/templates">${tx('টেমপ্লেট','Templates')}</a><a href="/privacy">${tx('গোপনীয়তা','Privacy')}</a></nav>
       <div class="grow"></div>
       <button class="ghost" data-act="lang" aria-label="language">${UL==='bn'?'EN':'বাং'}</button>
       <button class="ghost" data-act="theme" aria-label="${tx('থিম','Theme')}">${ic(isDark()?'sun':'moon')}</button>
-      ${u?`<a class="btn sm primary" href="#/${isSuper(u)?'admin':'app'}">${tx('ড্যাশবোর্ড','Dashboard')}</a>`
-          :`<a class="btn sm" href="#/login">${tx('লগইন','Log in')}</a><a class="btn sm primary" href="#/register">${tx('নিবন্ধন','Register')}</a>`}
+      ${u?`<a class="btn sm primary" href="/${isSuper(u)?'admin':'app'}">${tx('ড্যাশবোর্ড','Dashboard')}</a>`
+          :`<a class="btn sm" href="/login">${tx('লগইন','Log in')}</a><a class="btn sm primary" href="/register">${tx('নিবন্ধন','Register')}</a>`}
     </div></header>
     <main class="pub-main">${body}</main>
     <footer class="pub-foot"><div class="wrap row"><span>© ${new Date().getFullYear()} ${esc(S.site.name)}</span><div class="grow"></div>
       ${S.site.support?`<span>${esc(S.site.support)}</span>`:''}
-      <a href="#/privacy">${tx('গোপনীয়তা নীতি','Privacy')}</a><a href="#/terms">${tx('শর্তাবলী','Terms')}</a></div></footer>`);
+      <a href="/privacy">${tx('গোপনীয়তা নীতি','Privacy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a></div></footer>`);
 }
 function statusScreen(u){
   const pend=u.status==='pending';
@@ -815,7 +821,7 @@ function homeView(){
       <span class="chip-s">${tx('বাংলা-প্রথম · ফ্রি শুরু','Bangla-first · Free to start')}</span>
       <h1 class="hero-h">${esc(site.heroTitle)}</h1>
       <p class="muted lead">${esc(site.heroSub)}</p>
-      <div class="row" style="margin-top:14px"><a class="btn primary lg" href="#/register">${tx('বিনামূল্যে নিবন্ধন','Register free')}</a>
+      <div class="row" style="margin-top:14px"><a class="btn primary lg" href="/register">${tx('বিনামূল্যে নিবন্ধন','Register free')}</a>
         <button class="btn lg" data-act="scroll" data-id="templates">${tx('টেমপ্লেট দেখুন','Browse templates')}</button></div>
       <p class="muted small" style="margin-top:10px">${tx('নিবন্ধনের পর অ্যাডমিন অনুমোদন দিলে সার্ভে বানাতে পারবেন।','An admin approves your account before you can create surveys.')}</p>
     </div>
@@ -831,14 +837,14 @@ function homeView(){
   </div></section>
   <section class="sec-s" style="padding-top:0" id="templates"><div class="wrap">
     <h2>${tx('রেডি টেমপ্লেট','Ready-made templates')}</h2>
-    <div class="grid-cards">${S.templates.filter(t=>t.published).slice(0,6).map(t=>tplCard(t,`<a class="btn sm" href="#/register">${tx('ব্যবহার করুন','Use')}</a>`)).join('')}</div>
+    <div class="grid-cards">${S.templates.filter(t=>t.published).slice(0,6).map(t=>tplCard(t,`<a class="btn sm" href="/register">${tx('ব্যবহার করুন','Use')}</a>`)).join('')}</div>
   </div></section>
   <section class="sec-s" style="padding-top:0"><div class="wrap faq">
     <h2>${tx('প্রশ্নোত্তর','FAQ')}</h2>
     ${faq.map(f=>`<details><summary>${f[0]}</summary><p class="muted" style="margin:8px 0 0">${f[1]}</p></details>`).join('')}
   </div></section>
   <section class="wrap"><div class="card cta"><div class="grow"><h2>${tx('আজই শুরু করুন','Get started today')}</h2><p class="muted" style="margin:4px 0 0">${tx('নিবন্ধন বিনামূল্যে। অনুমোদনের পর প্রথম সার্ভে বানাতে পারবেন।','Registration is free. Create your first survey after approval.')}</p></div>
-    <a class="btn primary lg" href="#/register">${tx('নিবন্ধন করুন','Register')}</a></div></section>`);
+    <a class="btn primary lg" href="/register">${tx('নিবন্ধন করুন','Register')}</a></div></section>`);
 }
 function tplCard(t,btn){
   return `<div class="card tcard" data-cat="${t.category}">
@@ -849,7 +855,7 @@ function tplCard(t,btn){
 function publicTemplates(){
   const u=me();
   const cta=u?(u.status==='active'?`<button class="btn sm primary" data-act="use" data-id="__ID__">${tx('ব্যবহার করুন','Use')}</button>`:'')
-             :`<a class="btn sm primary" href="#/register">${tx('নিবন্ধন করে ব্যবহার','Register to use')}</a>`;
+             :`<a class="btn sm primary" href="/register">${tx('নিবন্ধন করে ব্যবহার','Register to use')}</a>`;
   pubShell(`<div class="wrap" style="padding-top:22px">
     <h2 style="margin-bottom:10px">${tx('টেমপ্লেট গ্যালারি','Template gallery')}</h2>
     <div class="chips" style="margin-bottom:12px">${catChips('tcat')}</div>
@@ -873,9 +879,9 @@ function loginView(){
       <p class="err" data-err></p>
       <button class="btn primary" style="width:100%">${tx('লগইন করুন','Log in')}</button>
       <button type="button" class="btn google-btn" data-act="google">Google ${tx('দিয়ে লগইন','sign-in')}</button>
-      <p class="muted small" style="margin:0;text-align:center"><a href="#/forgot">${tx('পাসওয়ার্ড ভুলে গেছেন?','Forgot password?')}</a></p>
+      <p class="muted small" style="margin:0;text-align:center"><a href="/forgot">${tx('পাসওয়ার্ড ভুলে গেছেন?','Forgot password?')}</a></p>
     </form>
-    <p class="muted small" style="margin:0">${tx('অ্যাকাউন্ট নেই?','No account?')} <a href="#/register">${tx('নিবন্ধন করুন','Register')}</a></p>
+    <p class="muted small" style="margin:0">${tx('অ্যাকাউন্ট নেই?','No account?')} <a href="/register">${tx('নিবন্ধন করুন','Register')}</a></p>
   </div>`);
 }
 function forgotView(){
@@ -887,7 +893,7 @@ function forgotView(){
       <p class="err" data-err></p>
       <button class="btn primary" style="width:100%">${tx('রিসেট লিংক পাঠান','Send reset link')}</button>
     </form>
-    <p class="muted small" style="margin:0"><a href="#/login">${tx('লগইনে ফিরুন','Back to log in')}</a></p>
+    <p class="muted small" style="margin:0"><a href="/login">${tx('লগইনে ফিরুন','Back to log in')}</a></p>
   </div>`);
 }
 function setupView(){
@@ -928,7 +934,7 @@ function registerView(){
       <button class="btn primary" style="width:100%">${tx('নিবন্ধন জমা দিন','Submit registration')}</button>
       ${gu?'':`<button type="button" class="btn google-btn" data-act="google">Google ${tx('দিয়ে নিবন্ধন','sign-up')}</button>`}
     </form>
-    <p class="muted small" style="margin:0">${tx('আগে থেকে অ্যাকাউন্ট আছে?','Already registered?')} <a href="#/login">${tx('লগইন','Log in')}</a></p>
+    <p class="muted small" style="margin:0">${tx('আগে থেকে অ্যাকাউন্ট আছে?','Already registered?')} <a href="/login">${tx('লগইন','Log in')}</a></p>
   </div>`);
 }
 
@@ -1100,7 +1106,7 @@ async function publicSurvey(slug){
   }
   if(!s){
     pubShell(`<div class="auth card stack center"><h2>${tx('সার্ভে পাওয়া যায়নি','Survey not found')}</h2>
-      <p class="muted">${tx('লিংকটি ভুল, অথবা সার্ভেটি মুছে ফেলা হয়েছে।','The link may be wrong or the survey was removed.')}</p><a class="btn" href="#/">${tx('হোমপেজ','Home')}</a></div>`);
+      <p class="muted">${tx('লিংকটি ভুল, অথবা সার্ভেটি মুছে ফেলা হয়েছে।','The link may be wrong or the survey was removed.')}</p><a class="btn" href="/">${tx('হোমপেজ','Home')}</a></div>`);
     return;
   }
   const ok=surveyOpen(s);
@@ -1127,7 +1133,7 @@ async function thanksView(slug){
   pubShell(`<div class="sv" style="${s?themeVars(s):''};text-align:center;margin-top:40px">
     <div style="font-size:52px">🙏</div><h2>${tx('ধন্যবাদ!','Thank you!')}</h2>
     <p style="white-space:pre-line">${esc(s?s.thanks:tx('ধন্যবাদ!','Thank you!'))}</p>
-    <a class="btn" href="#/">${tx('হোমপেজে ফিরুন','Back to home')}</a>
+    <a class="btn" href="/">${tx('হোমপেজে ফিরুন','Back to home')}</a>
     ${s?`<details style="margin-top:22px;text-align:left"><summary class="muted small">${tx('আমার তথ্য মুছতে চাই','I want my data deleted')}</summary>
       <form data-form="delreq" data-id="${s.id}" class="stack" style="margin-top:10px" novalidate>
         <div class="field"><label class="lbl">${tx('আপনার নাম বা মোবাইল','Your name or mobile')}</label><input name="contact" required></div>
@@ -1224,7 +1230,7 @@ function renderEditor(s){
     <span class="grow">${tx('অবস্থা:','Status:')} <span class="pill st-${st}">${STATUS_LABEL[st]()}</span></span>
     ${st!=='live'?`<button class="btn primary" data-act="pub" data-id="${s.id}">${tx('প্রকাশ করুন','Publish')}</button>`
                  :`<button class="btn" data-act="unpub" data-id="${s.id}">${tx('বন্ধ করুন','Close')}</button>`}
-    <a class="btn" href="#/s/${encodeURIComponent(s.slug)}" target="_blank" rel="noopener">${tx('লাইভ দেখুন','Open')}</a>
+    <a class="btn" href="/s/${encodeURIComponent(s.slug)}" target="_blank" rel="noopener">${tx('লাইভ দেখুন','Open')}</a>
   </div>`;
 }
 function renderPreview(s){
@@ -1302,7 +1308,7 @@ function custOverview(u){
   </div>`:''}
   <div class="two">
     <div class="card stack">
-      <div class="row"><h3>${tx('সাম্প্রতিক উত্তর','Recent responses')}</h3><div class="grow"></div><a class="small" href="#/app/surveys">${tx('সব সার্ভে','All surveys')} →</a></div>
+      <div class="row"><h3>${tx('সাম্প্রতিক উত্তর','Recent responses')}</h3><div class="grow"></div><a class="small" href="/app/surveys">${tx('সব সার্ভে','All surveys')} →</a></div>
       ${recent.length?`<div class="tbl"><table><thead><tr><th>${tx('সার্ভে','Survey')}</th><th>${tx('উত্তরদাতা','Respondent')}</th><th>${tx('সময়','Time')}</th></tr></thead><tbody>
         ${recent.map(r=>{const s=S.surveys.find(x=>x.id===r.surveyId);return `<tr><td>${esc(s?s.title:'-')}</td><td>${esc(r.respondent.name||'-')}</td><td class="muted small">${fmtTime(r.at)}</td></tr>`;}).join('')}
       </tbody></table></div>`:`<p class="muted" style="margin:0">${tx('এখনো কোনো উত্তর নেই।','No responses yet.')}</p>`}
@@ -1316,20 +1322,20 @@ function custOverview(u){
       <h3>${tx('দ্রুত কাজ','Quick actions')}</h3>
       <div class="stack" style="gap:6px">
         <button class="btn" data-act="new">${ic('plus')}${tx('নতুন সার্ভে বানান','Create a survey')}</button>
-        <a class="btn" href="#/app/templates">${ic('layers')}${tx('টেমপ্লেট থেকে শুরু','Start from a template')}</a>
-        <a class="btn" href="#/app/settings">${ic('settings')}${tx('প্রোফাইল ও সেটিংস','Profile & settings')}</a>
+        <a class="btn" href="/app/templates">${ic('layers')}${tx('টেমপ্লেট থেকে শুরু','Start from a template')}</a>
+        <a class="btn" href="/app/settings">${ic('settings')}${tx('প্রোফাইল ও সেটিংস','Profile & settings')}</a>
       </div>
     </div>
   </div>`);
 }
 const surveyRow=s=>{
   const st=surveyStatus(s), n=responsesOf(s).length;
-  return `<tr><td><a class="link-t" href="#/app/builder/${s.id}">${esc(s.title)}</a><div class="muted small">/${esc(s.slug)}</div></td>
+  return `<tr><td><a class="link-t" href="/app/builder/${s.id}">${esc(s.title)}</a><div class="muted small">/${esc(s.slug)}</div></td>
     <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(n)}</td><td class="muted small">${fmtDay(s.updatedAt)}</td>
     <td class="acts">
-      <a class="ghost sm" href="#/app/responses/${s.id}" title="${tx('উত্তর','Responses')}">${ic('eye')}</a>
-      <a class="ghost sm" href="#/app/share/${s.id}" title="${tx('শেয়ার','Share')}">${ic('copy')}</a>
-      <a class="ghost sm" href="#/app/report/${s.id}" title="${tx('রিপোর্ট','Report')}">${ic('bar')}</a>
+      <a class="ghost sm" href="/app/responses/${s.id}" title="${tx('উত্তর','Responses')}">${ic('eye')}</a>
+      <a class="ghost sm" href="/app/share/${s.id}" title="${tx('শেয়ার','Share')}">${ic('copy')}</a>
+      <a class="ghost sm" href="/app/report/${s.id}" title="${tx('রিপোর্ট','Report')}">${ic('bar')}</a>
       <button class="ghost sm" data-act="dup" data-id="${s.id}" title="${tx('ডুপ্লিকেট','Duplicate')}">${ic('layers')}</button>
       <button class="ghost sm danger" data-act="del" data-id="${s.id}" title="${tx('ট্র্যাশ','Trash')}">${ic('trash')}</button>
     </td></tr>`;
@@ -1361,13 +1367,13 @@ function builder(s){
   CUR=s.id;
   shell('surveys',s.title,`<div class="bld"><div id="ed"></div><div class="prev" id="pv" aria-label="${tx('লাইভ প্রিভিউ','Live preview')}"></div></div>`,
     `<span id="saveState" class="muted small">${tx('সংরক্ষিত','Saved')}</span>
-     <a class="btn sm" href="#/app/share/${s.id}">${tx('শেয়ার','Share')}</a>
-     <a class="btn sm" href="#/app/responses/${s.id}">${tx('উত্তর','Responses')}</a>`);
+     <a class="btn sm" href="/app/share/${s.id}">${tx('শেয়ার','Share')}</a>
+     <a class="btn sm" href="/app/responses/${s.id}">${tx('উত্তর','Responses')}</a>`);
   renderEditor(s);
   renderPreview(s);
 }
 function shareView(s){
-  const link=location.href.split('#')[0]+'#/s/'+encodeURIComponent(s.slug), st=surveyStatus(s);
+  const link=location.origin+urlFor('/s/'+encodeURIComponent(s.slug)), st=surveyStatus(s);
   shell('surveys',tx('শেয়ার','Share'),`
   <div class="two" style="grid-template-columns:1fr 1fr">
     <div class="card stack">
@@ -1382,7 +1388,7 @@ function shareView(s){
       </div>
       <div class="row">${st!=='live'?`<button class="btn primary" data-act="pub" data-id="${s.id}">${tx('প্রকাশ করুন','Publish')}</button>`
         :`<button class="btn" data-act="unpub" data-id="${s.id}">${tx('বন্ধ করুন','Close')}</button>`}
-        <a class="btn" href="#/app/builder/${s.id}">${tx('এডিটরে ফিরুন','Back to editor')}</a></div>
+        <a class="btn" href="/app/builder/${s.id}">${tx('এডিটরে ফিরুন','Back to editor')}</a></div>
     </div>
     <div class="card stack">
       <h3>QR</h3>
@@ -1418,7 +1424,7 @@ function responsesView(s){
   const rs=responsesOf(s).sort((a,b)=>b.at-a.at);
   shell('surveys',tx('উত্তর','Responses'),`
   <div class="page-h"><div><h2>${esc(s.title)}</h2><p class="muted small">${N(rs.length)} ${tx('টি উত্তর','responses')}</p></div><div class="grow"></div>
-    <a class="btn sm" href="#/app/report/${s.id}">${tx('রিপোর্ট','Report')}</a>
+    <a class="btn sm" href="/app/report/${s.id}">${tx('রিপোর্ট','Report')}</a>
     <button class="btn sm" data-act="csv" data-id="${s.id}">CSV (Excel)</button>
     <button class="btn sm" data-act="json" data-id="${s.id}">JSON</button></div>
   <div class="row noprint" style="margin-bottom:10px"><input type="search" id="rsearch" placeholder="${tx('উত্তরে খুঁজুন…','Search responses…')}" aria-label="${tx('খুঁজুন','Search')}" style="max-width:340px"></div>
@@ -1478,7 +1484,7 @@ function reportView(s){
     </div>`;
   });
   shell('surveys',tx('রিপোর্ট','Report'),`
-  <div class="page-h"><a class="btn sm" href="#/app/responses/${s.id}">← ${tx('উত্তর','Responses')}</a><div class="grow"></div>
+  <div class="page-h"><a class="btn sm" href="/app/responses/${s.id}">← ${tx('উত্তর','Responses')}</a><div class="grow"></div>
     <button class="btn sm" data-act="print">${tx('PDF হিসেবে সেভ (প্রিন্ট)','Save as PDF (print)')}</button>
     <button class="btn sm" data-act="csv" data-id="${s.id}">CSV</button></div>
   <h2 style="margin-bottom:12px">${esc(s.title)}</h2>
@@ -1547,40 +1553,40 @@ function superOverview(){
   <div class="page-h"><div><h2>${tx('প্ল্যাটফর্ম ওভারভিউ','Platform overview')}</h2><p class="muted small">${tx('গ্রাহক, অনুমোদন ও ব্যবহার এক নজরে।','Customers, approvals and usage at a glance.')}</p></div></div>
   <div class="kpis">
     ${kpi(tx('মোট গ্রাহক','Customers'),N(cs.length))}
-    ${kpi(tx('অনুমোদনের অপেক্ষায়','Awaiting approval'),N(pend.length),pend.length?`<a href="#/admin/approvals">${tx('দেখুন →','Review →')}</a>`:'')}
+    ${kpi(tx('অনুমোদনের অপেক্ষায়','Awaiting approval'),N(pend.length),pend.length?`<a href="/admin/approvals">${tx('দেখুন →','Review →')}</a>`:'')}
     ${kpi(tx('চালু সার্ভে','Live surveys'),N(live))}
     ${kpi(tx('আজকের উত্তর','Today\'s responses'),N(todays),`${tx('মোট','Total')}: ${N(S.responses.length)}`)}
   </div>
   <div class="two">
     <div class="card stack">
-      <div class="row"><h3>${tx('সবচেয়ে সক্রিয় গ্রাহক','Most recently active')}</h3><div class="grow"></div><a class="small" href="#/admin/customers">${tx('সব গ্রাহক','All customers')} →</a></div>
+      <div class="row"><h3>${tx('সবচেয়ে সক্রিয় গ্রাহক','Most recently active')}</h3><div class="grow"></div><a class="small" href="/admin/customers">${tx('সব গ্রাহক','All customers')} →</a></div>
       ${active.length?`<div class="tbl"><table><thead><tr><th>${tx('গ্রাহক','Customer')}</th><th>${tx('লাইভ','Live')}</th><th>${tx('শেষ কার্যকলাপ','Last activity')}</th></tr></thead><tbody>
-        ${active.map(u=>`<tr><td><a class="link-t" href="#/admin/customer/${u.id}">${esc(u.name)}</a><div class="muted small">${esc(orgLabel(u))}${u.org?' · '+esc(u.org):''}</div></td>
+        ${active.map(u=>`<tr><td><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a><div class="muted small">${esc(orgLabel(u))}${u.org?' · '+esc(u.org):''}</div></td>
           <td>${N(liveCount(u))}</td><td class="muted small">${lastActivity(u)?fmtTime(lastActivity(u)):'-'}</td></tr>`).join('')}</tbody></table></div>`
         :`<p class="muted" style="margin:0">${tx('এখনো সক্রিয় গ্রাহক নেই।','No active customers yet.')}</p>`}
     </div>
     <div class="stack">
       <div class="card stack">
         <h3>${tx('সীমার কাছাকাছি','Near plan limit')}</h3>
-        ${near.length?near.map(u=>`<div class="small"><a class="link-t" href="#/admin/customer/${u.id}">${esc(u.name)}</a> · ${N(liveCount(u))}/${N(planOf(u).surveys)}</div>`).join(''):`<p class="muted small" style="margin:0">${tx('কেউ সীমার কাছাকাছি নেই।','No one is near the limit.')}</p>`}
+        ${near.length?near.map(u=>`<div class="small"><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a> · ${N(liveCount(u))}/${N(planOf(u).surveys)}</div>`).join(''):`<p class="muted small" style="margin:0">${tx('কেউ সীমার কাছাকাছি নেই।','No one is near the limit.')}</p>`}
       </div>
       <div class="card stack">
         <h3>${tx('সাম্প্রতিক নিবন্ধন','Recent registrations')}</h3>
-        ${cs.slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,5).map(u=>`<div class="row small"><a class="link-t" href="#/admin/customer/${u.id}">${esc(u.name)}</a><div class="grow"></div><span class="pill ${USTAT[u.status].c}">${tx(USTAT[u.status].bn,USTAT[u.status].en)}</span></div>`).join('')||`<p class="muted small" style="margin:0">${tx('এখনো নিবন্ধন নেই।','No registrations yet.')}</p>`}
+        ${cs.slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,5).map(u=>`<div class="row small"><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a><div class="grow"></div><span class="pill ${USTAT[u.status].c}">${tx(USTAT[u.status].bn,USTAT[u.status].en)}</span></div>`).join('')||`<p class="muted small" style="margin:0">${tx('এখনো নিবন্ধন নেই।','No registrations yet.')}</p>`}
       </div>
     </div>
   </div>`);
 }
 const custRow=u=>{
   const us=USTAT[u.status];
-  return `<tr><td><a class="link-t" href="#/admin/customer/${u.id}">${esc(u.name)}</a><div class="muted small">${esc(u.email)}</div></td>
+  return `<tr><td><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a><div class="muted small">${esc(u.email)}</div></td>
     <td>${esc(orgLabel(u))}${u.org?`<div class="muted small">${esc(u.org)}</div>`:''}</td>
     <td class="small">${esc(u.district||'-')}<div class="muted small">${esc(u.mobile||'')}</div></td>
     <td>${esc((u.plan||'free')==='pro'?'Pro':'Free')}</td>
     <td>${N(liveCount(u))}</td><td>${N(ownerResponses(u).length)}</td>
     <td class="muted small">${lastActivity(u)?fmtDay(lastActivity(u)):'-'}</td>
     <td><span class="pill ${us.c}">${tx(us.bn,us.en)}</span></td>
-    <td class="acts"><a class="btn sm" href="#/admin/customer/${u.id}">${tx('খুলুন','Open')}</a></td></tr>`;
+    <td class="acts"><a class="btn sm" href="/admin/customer/${u.id}">${tx('খুলুন','Open')}</a></td></tr>`;
 };
 function custRows(){
   const q=($('#cq')?.value||'').trim().toLowerCase();
@@ -1611,7 +1617,7 @@ function customerDetail(id){
     rejected:btn('approve',tx('অনুমোদন','Approve'),'primary')})[u.status]||'';
   const us=USTAT[u.status];
   shell('customers',u.name,`
-  <div class="page-h"><a class="btn sm" href="#/admin/customers">← ${tx('তালিকা','List')}</a><span class="pill ${us.c}">${tx(us.bn,us.en)}</span><div class="grow"></div>${actions}
+  <div class="page-h"><a class="btn sm" href="/admin/customers">← ${tx('তালিকা','List')}</a><span class="pill ${us.c}">${tx(us.bn,us.en)}</span><div class="grow"></div>${actions}
     ${btn('resetpw',tx('পাসওয়ার্ড রিসেট','Reset password'))}</div>
   <div class="two">
     <div class="card stack">
@@ -1666,7 +1672,7 @@ function approvalsView(){
         <span class="small muted">${tx('জমা:','Submitted:')} ${fmtTime(u.createdAt)}</span>
       </div>
       <div class="row">
-        <a class="btn sm" href="#/admin/customer/${u.id}">${tx('বিস্তারিত','Details')}</a>
+        <a class="btn sm" href="/admin/customer/${u.id}">${tx('বিস্তারিত','Details')}</a>
         <button class="btn sm danger" data-act="reject" data-id="${u.id}">${tx('বাতিল','Reject')}</button>
         <button class="btn sm primary" data-act="approve" data-id="${u.id}">${ic('check')}${tx('অনুমোদন','Approve')}</button>
       </div></div>`).join('')}</div>`
@@ -1676,7 +1682,7 @@ const allSurveyRow=s=>{
   const owner=S.users.find(u=>u.id===s.ownerId)||{};
   const st=surveyStatus(s);
   return `<tr><td>${esc(s.title)}<div class="muted small">/${esc(s.slug)}</div></td>
-    <td><a class="link-t" href="#/admin/customer/${owner.id||''}">${esc(owner.name||'-')}</a><div class="muted small">${esc(owner.email||'')}</div></td>
+    <td><a class="link-t" href="/admin/customer/${owner.id||''}">${esc(owner.name||'-')}</a><div class="muted small">${esc(owner.email||'')}</div></td>
     <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(responsesOf(s).length)}</td>
     <td class="muted small">${fmtDay(s.updatedAt)}</td>
     <td class="acts">${st==='live'?`<button class="btn sm danger" data-act="adminClose" data-id="${s.id}">${tx('বন্ধ করুন','Close')}</button>`:''}</td></tr>`;
@@ -1696,7 +1702,7 @@ function allSurveysView(){
 function templatesAdmin(){
   shell('templates',tx('টেমপ্লেট ব্যবস্থাপনা','Template management'),`
   <div class="page-h"><div><h2>${tx('টেমপ্লেট','Templates')}</h2><p class="muted small">${tx('গ্রাহকরা এই টেমপ্লেটগুলো দেখে ব্যবহার করতে পারবেন। প্রকাশ না থাকলে গ্রাহকের কাছে দেখাবে না।','Customers see and use published templates only.')}</p></div><div class="grow"></div>
-    <a class="btn primary" href="#/admin/templates/new">${ic('plus')}${tx('নতুন টেমপ্লেট','New template')}</a></div>
+    <a class="btn primary" href="/admin/templates/new">${ic('plus')}${tx('নতুন টেমপ্লেট','New template')}</a></div>
   <div class="chips" style="margin-bottom:12px">${catChips('tcat')}</div>
   ${S.templates.length?'':`<div class="card center muted" style="padding:26px;margin-bottom:12px"><p>${tx('কোনো টেমপ্লেট নেই।','No templates yet.')}</p><button class="btn primary" data-act="seedtpl">${tx('রেডি টেমপ্লেট যোগ করুন','Add ready-made templates')}</button></div>`}
   <div class="grid-cards">${S.templates.map(t=>`<div class="card tcard" data-cat="${t.category}">
@@ -1704,7 +1710,7 @@ function templatesAdmin(){
       <h3>${esc(t.title)}</h3><p class="muted small" style="margin:0">${esc(t.desc)}</p>
       <div class="small muted">${catL(t.category)} · ${N(t.questions.length)} ${tx('প্রশ্ন','questions')}</div>
       <div class="row" style="margin-top:auto">
-        <a class="btn sm" href="#/admin/templates/${t.id}">${ic('edit')}${tx('এডিট','Edit')}</a>
+        <a class="btn sm" href="/admin/templates/${t.id}">${ic('edit')}${tx('এডিট','Edit')}</a>
         <button class="btn sm" data-act="tpub" data-id="${t.id}">${t.published?tx('লুকান','Hide'):tx('প্রকাশ','Publish')}</button>
         <button class="btn sm danger" data-act="tdel" data-id="${t.id}">${ic('trash')}</button>
       </div></div>`).join('')}</div>`);
@@ -1743,7 +1749,7 @@ function templateEditor(id){
       <div class="row"><button type="button" class="btn" data-act="tqadd">${ic('plus')}${tx('প্রশ্ন যোগ করুন','Add question')}</button></div>
     </div>
     <p class="err" data-err></p>
-    <div class="row"><a class="btn" href="#/admin/templates">${tx('বাতিল','Cancel')}</a><div class="grow"></div><button class="btn primary">${tx('সংরক্ষণ','Save template')}</button></div>
+    <div class="row"><a class="btn" href="/admin/templates">${tx('বাতিল','Cancel')}</a><div class="grow"></div><button class="btn primary">${tx('সংরক্ষণ','Save template')}</button></div>
   </form>`);
 }
 function plansView(){
@@ -1763,7 +1769,7 @@ function plansView(){
     <div class="card stack">
       <h3>${tx('ব্যবহার (সক্রিয় গ্রাহক)','Usage (active customers)')}</h3>
       ${cs.length?`<div class="tbl"><table><thead><tr><th>${tx('গ্রাহক','Customer')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('লাইভ / সীমা','Live / limit')}</th></tr></thead><tbody>
-        ${cs.map(u=>`<tr><td><a class="link-t" href="#/admin/customer/${u.id}">${esc(u.name)}</a></td><td>${u.plan==='pro'?'Pro':'Free'}</td><td>${N(liveCount(u))} / ${N(planOf(u).surveys)}</td></tr>`).join('')}
+        ${cs.map(u=>`<tr><td><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a></td><td>${u.plan==='pro'?'Pro':'Free'}</td><td>${N(liveCount(u))} / ${N(planOf(u).surveys)}</td></tr>`).join('')}
         </tbody></table></div>`:`<p class="muted" style="margin:0">${tx('কোনো সক্রিয় গ্রাহক নেই।','No active customers.')}</p>`}
     </div>
   </div>`);
@@ -2201,7 +2207,7 @@ function routeSuper(b,c){
   if(b==='plans') return plansView();
   if(b==='site') return siteView();
   if(b==='audit') return auditView();
-  if(b==='settings') return settingsView();
+  if(b==='settings'||b==='setting') return settingsView();
   go('/admin');
 }
 function routeCustomer(u,b,c){
@@ -2209,7 +2215,7 @@ function routeCustomer(u,b,c){
   if(!b) return custOverview(u);
   if(b==='surveys') return surveysView();
   if(b==='templates') return customerTemplates();
-  if(b==='settings') return settingsView();
+  if(b==='settings'||b==='setting') return settingsView();
   const s=c?ownSurvey(c):null;
   if(['builder','share','responses','report'].includes(b)){
     if(!s) return go('/app/surveys');
@@ -2233,9 +2239,11 @@ function route(){
   if(!FB.configOk) return configNeededView();
   if(!FB.booted) return loadingView();
   window.scrollTo(0,0);
-  const parts=(location.hash.replace(/^#\/?/,'')||'').split('/').filter(Boolean)
+  const parts=appPath().split('/').filter(Boolean)
     .map(p=>{try{return decodeURIComponent(p);}catch(e){return p;}});
   const [a,b,c]=parts;
+  if((a==='admin'||a==='app')&&b==='setting')
+    history.replaceState({},'',urlFor('/'+a+'/settings'+(c?'/'+encodeURIComponent(c):'')));
   if(a==='s') return publicSurvey(b);
   if(a==='thanks') return thanksView(b);
   if(a==='privacy'||a==='terms') return legalView(a);
@@ -2243,31 +2251,58 @@ function route(){
   if(!FB.setupDone) return setupView();
   const u=me();
   if(a==='login'||a==='forgot'){
-    if(u) return go(isSuper(u)?'/admin':'/app');
+    if(u) return go(isSuper(u)?'/admin':'/app',true);
     return a==='login'?loginView():forgotView();
   }
   if(a==='register'){
-    if(u) return go(isSuper(u)?'/admin':'/app');
+    if(u) return go(isSuper(u)?'/admin':'/app',true);
     return registerView();
   }
+  if(!a) return homeView();
   if(!u){
-    if(a==='app'||a==='admin') return go('/login');
+    if(FB.user&&FB.noProfile) return go('/register',true);
+    if(a==='app'||a==='admin') return go('/login',true);
     return homeView();
   }
-  if(!a) return go(isSuper(u)?'/admin':'/app');
-  if(a==='admin') return isSuper(u)?routeSuper(b,c):go('/app');
-  if(a==='app') return isSuper(u)?go('/admin'):routeCustomer(u,b,c);
-  go(isSuper(u)?'/admin':'/app');
+  if(a==='admin') return isSuper(u)?routeSuper(b,c):go('/app',true);
+  if(a==='app') return isSuper(u)?go('/admin',true):routeCustomer(u,b,c);
+  return homeView();
 }
 /* ---------- boot ---------- */
 (async function init(){
   const theme=localStorage.getItem('mm_theme');
   if(theme) document.documentElement.dataset.theme=theme;
-  window.addEventListener('hashchange',route);
+  /* Restore clean path from GitHub Pages 404 fallback (/?/admin/settings)
+     and convert legacy hash links (#/admin/settings) to clean URLs. */
+  if(location.search.startsWith('?/')){
+    const restored=location.search.slice(2).split('&')
+      .map(x=>x.replace(/~and~/g,'&')).join('?');
+    history.replaceState({},'',BASE+'/'+restored+location.hash);
+  }
+  if(location.hash.startsWith('#/')){
+    history.replaceState({},'',urlFor(location.hash.slice(1)||'/'));
+  }
+  window.addEventListener('popstate',route);
+  window.addEventListener('hashchange',()=>{
+    if(location.hash.startsWith('#/')){
+      history.replaceState({},'',urlFor(location.hash.slice(1)||'/'));
+      route();
+    }
+  });
+  document.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+    const a=e.target.closest&&e.target.closest('a[href]');
+    if(!a||a.target==='_blank'||a.hasAttribute('download')) return;
+    const href=a.getAttribute('href');
+    if(!href||!href.startsWith('/')||href.startsWith('//')) return;
+    e.preventDefault();
+    let p=href;
+    if(BASE&&p.startsWith(BASE+'/')) p=p.slice(BASE.length);
+    go(p);
+  });
   window.addEventListener('afterprint',()=>document.body.classList.remove('printing-poster'));
-  if(!location.hash) location.hash='#/';
   FB.configOk=configReady()&&typeof firebase!=='undefined';
-  if(!FB.configOk){route();return;}
+  if(!FB.configOk){FB.booted=true;route();return;}
   try{
     firebase.initializeApp(window.FIREBASE_CONFIG);
     FB.auth=firebase.auth();
@@ -2283,56 +2318,90 @@ function route(){
       document.head.appendChild(sc);
     }
     route();
-    await loadPublic();
-    let firstAuth=true,profileUnsub=null;
+    /* Public data loads in the background; it must never block boot. */
+    const publicRaw=loadPublic().catch(e=>console.error('public load',e));
+    const publicP=withTimeout(publicRaw,8000);
+    publicRaw.then(()=>{
+      const a=appPath().split('/').filter(Boolean)[0]||'';
+      if(FB.booted&&!['login','register','forgot'].includes(a)) route();
+    });
+    /* Safety net: never stay on Loading forever. */
+    setTimeout(()=>{
+      if(!FB.booted){FB.booted=true;route();}
+    },12000);
+    let firstAuth=true,profileUnsub=null,authGen=0;
     FB.auth.onAuthStateChanged(async user=>{
+      const gen=++authGen;
       FB.user=user;
       if(profileUnsub){profileUnsub();profileUnsub=null;}
-      if(user){
-        try{
-          const doc=await FB.db.collection('users').doc(user.uid).get();
-          if(doc.exists){
-            const profile=Object.assign({id:doc.id},doc.data());
+      try{
+        /* setupDone decides setup vs normal pages; wait briefly, bounded. */
+        await withTimeout(publicP,8000);
+        if(gen!==authGen) return;
+        if(user){
+          const doc=await withTimeout(FB.db.collection('users').doc(user.uid).get(),8000);
+          if(gen!==authGen) return;
+          if(doc&&doc.exists){
+            FB.noProfile=false;const profile=Object.assign({id:doc.id},doc.data());
             S.users=[profile];S.session=user.uid;
             profile.lastLoginAt=Date.now();
-            await loadRoleData();
-            save();
-            purgeOldTrash();
             profileUnsub=FB.db.collection('users').doc(user.uid).onSnapshot(async snap=>{
               if(!snap.exists) return;
               const fresh=Object.assign({id:snap.id},snap.data());
               const cur=me();
               if(cur&&fresh.status!==cur.status){
                 S.users=[fresh];
-                await loadRoleData();
+                await withTimeout(loadRoleData(),12000).catch(e=>console.error('role data',e));
                 route();
               }
             },e=>console.error('profile watch',e));
+            /* Role data in background; page renders first, refreshes after. */
+            withTimeout(loadRoleData(),12000)
+              .then(()=>{try{save();purgeOldTrash();}catch(e){console.error(e);}
+                if(gen===authGen&&FB.booted) route();})
+              .catch(e=>console.error('role data',e));
+          }else if(doc){
+            FB.noProfile=true;S.users=[];S.session=user.uid;S.surveys=[];S.responses=[];
+            snapshotSynced();
           }else{
-            S.users=[];S.session=user.uid;S.surveys=[];S.responses=[];
+            /* Profile read timed out: keep session, retry data in background. */
+            S.session=user.uid;
+            FB.db.collection('users').doc(user.uid).get().then(async d2=>{
+              if(gen!==authGen||!d2.exists) return;
+              FB.noProfile=false;
+              S.users=[Object.assign({id:d2.id},d2.data())];
+              await withTimeout(loadRoleData(),12000).catch(e=>console.error('role data',e));
+              if(gen===authGen) route();
+            }).catch(e=>console.error('profile retry',e));
+          }
+        }else{
+          S.session=null;
+          if(!firstAuth){
+            const site=S.site,plans=S.plans,templates=S.templates;
+            S=blankState();S.site=site;S.plans=plans;S.templates=templates;
             snapshotSynced();
           }
-        }catch(e){console.error('profile load',e);}
-      }else{
-        S.session=null;
-        if(!firstAuth){
-          const site=S.site,plans=S.plans,templates=S.templates;
-          S=blankState();S.site=site;S.plans=plans;S.templates=templates;
-          snapshotSynced();
+        }
+      }catch(e){
+        console.error('auth boot',e);
+      }finally{
+        if(gen===authGen){
+          firstAuth=false;
+          FB.booted=true;
+          const a=appPath().split('/').filter(Boolean)[0]||'';
+          if(user&&me()&&['login','forgot','register'].includes(a))
+            go(isSuper(me())?'/admin':'/app',true);
+          else if(user&&!me()&&FB.noProfile&&FB.setupDone&&a!=='register'&&
+                  !['s','thanks','privacy','terms','templates',''].includes(a))
+            go('/register',true);
+          else route();
         }
       }
-      firstAuth=false;
-      FB.booted=true;
-      const hash=location.hash.replace(/^#\/?/,'');
-      if(user&&me()&&['login','forgot','register',''].includes(hash))
-        go(isSuper(me())?'/admin':'/app');
-      else if(user&&!me()&&FB.setupDone&&hash!=='register')
-        go('/register');
-      route();
     });
   }catch(e){
     console.error('firebase init',e);
     FB.configOk=false;
+    FB.booted=true;
     route();
   }
 })();

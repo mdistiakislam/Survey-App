@@ -1231,8 +1231,8 @@ function homeView(){
   <section class="hero">
     <div>
       <span class="chip-s">${tx('বাংলা-প্রথম · ফ্রি শুরু','Bangla-first · Free to start')}</span>
-      <h1 class="hero-h">${esc(UL==='en'?(site.heroTitleEn||site.heroTitle):site.heroTitle)}</h1>
-      <p class="muted lead">${esc(UL==='en'?(site.heroSubEn||site.heroSub):site.heroSub)}</p>
+      <h1 class="hero-h">${esc(UL==='en'?(site.heroTitleEn||'Share a link, collect opinions in Bangla, get automatic reports.'):site.heroTitle)}</h1>
+      <p class="muted lead">${esc(UL==='en'?(site.heroSubEn||'Create a beautiful survey in minutes. Respondents can join by link, QR, WhatsApp or Facebook without an account.'):site.heroSub)}</p>
       <div class="row" style="margin-top:14px"><a class="btn primary lg" href="/register">${tx('বিনামূল্যে নিবন্ধন','Register free')}</a>
         <button class="btn lg" data-act="scroll" data-id="templates">${tx('টেমপ্লেট দেখুন','Browse templates')}</button></div>
       <p class="muted small" style="margin-top:10px">${tx('নিবন্ধনের পর অ্যাডমিন অনুমোদন দিলে সার্ভে বানাতে পারবেন।','An admin approves your account before you can create surveys.')}</p>

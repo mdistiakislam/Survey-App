@@ -9,6 +9,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
 :root{--p:#6D4AFF;--a:#FF7A59;--bg:#F4F5FA;--card:#fff;--tx:#161A2E;--mut:#6A7089;--line:#E6E8F2;--side:#111427;--side2:#1B2038;--stx:#C9CEE6;--sh:0 1px 2px rgba(16,20,40,.06),0 6px 18px -10px rgba(16,20,40,.18);--r:14px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0B0D17;--card:#131628;--tx:#E8EAF5;--mut:#9097B5;--line:#232740;--side:#0A0C16;--side2:#151A2E;--sh:none}}
@@ -212,6 +216,15 @@ body.printing-poster .poster svg{width:70%;max-width:520px;height:auto}
   .dd{width:220px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.logo img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.cover-img{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:12px;display:block}
+.qimg{width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin:6px 0 10px;display:block}
+.up-prev{width:96px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.up-prev.round{width:64px;height:64px;border-radius:50%}
+.google-btn{width:100%;gap:8px}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--p);animation:sp 0.8s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
 @media print{#topbar,.noprint,#toast,.side,.bottom,.top{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none}}
 </style>
 </head>
@@ -223,11 +236,12 @@ body.printing-poster .poster svg{width:70%;max-width:520px;height:auto}
 <script>
 'use strict';
 /* =====================================================================
-   মতামত (Motamot) · single-file build, v2
-   Roles: super (platform owner) · customer (individual/organisation)
-   Storage: localStorage. Replace save()/load() with Firebase before launch.
+   মতামত (Motamot) · Firebase build
+   Roles: super (Master Admin, one person) · customer (creator,
+   dashboard access after Master Admin approval) · visitor (no account)
+   Backend: Firebase Authentication + Cloud Firestore (Spark free tier).
+   Config lives in firebase-config.js. No paid plan, no server code.
    ===================================================================== */
-const KEY='motamot.v2';
 const PLAN_DEFAULT={free:{surveys:5,responses:500,questions:20,images:10},pro:{surveys:50,responses:10000,questions:100,images:100}};
 const DISTRICTS=['ঢাকা','গাজীপুর','নারায়ণগঞ্জ','নরসিংদী','মানিকগঞ্জ','মুন্সিগঞ্জ','টাঙ্গাইল','ফরিদপুর','গোপালগঞ্জ','মাদারীপুর','শরীয়তপুর','রাজবাড়ী','কিশোরগঞ্জ','ময়মনসিংহ','জামালপুর','শেরপুর','নেত্রকোণা','সিলেট','হবিগঞ্জ','সুনামগঞ্জ','মৌলভীবাজার','চট্টগ্রাম','কক্সবাজার','বান্দরবান','রাঙ্গামাটি','খাগড়াছড়ি','ফেনী','নোয়াখালী','লক্ষ্মীপুর','কুমিল্লা','ব্রাহ্মণবাড়িয়া','চাঁদপুর','বরিশাল','ভোলা','পটুয়াখালী','বরগুনা','পিরোজপুর','ঝালকাঠি','খুলনা','বাগেরহাট','সাতক্ষীরা','যশোর','ঝিনাইদহ','মাগুরা','নড়াইল','চুয়াডাঙ্গা','কুষ্টিয়া','মেহেরপুর','রাজশাহী','নাটোর','চাঁপাইনবাবগঞ্জ','নওগাঁ','পাবনা','সিরাজগঞ্জ','বগুড়া','জয়পুরহাট','রংপুর','গাইবান্ধা','কুড়িগ্রাম','লালমনিরহাট','নীলফামারী','দিনাজপুর','পঞ্চগড়','ঠাকুরগাঁও'];
 const ORG_TYPES=[['individual','ব্যক্তিগত','Individual'],['school','স্কুল / কলেজ','School / College'],['coaching','কোচিং সেন্টার','Coaching centre'],['shop','ছোট ব্যবসা / অনলাইন শপ','Small business / shop'],['page','Facebook Page','Facebook Page'],['ngo','NGO / গবেষণা','NGO / Research'],['office','অফিস / সংগঠন','Office / Organisation'],['other','অন্যান্য','Other']];
@@ -272,8 +286,8 @@ function seedTemplates(){
   ];
 }
 function blankState(){
-  return {users:[],surveys:[],responses:[],guards:[],audit:[],session:null,templates:seedTemplates(),
-    site:{name:'মতামত',tagline:'',primary:'#6D4AFF',accent:'#FF7A59',
+  return {users:[],surveys:[],responses:[],guards:[],audit:[],deleteRequests:[],session:null,templates:seedTemplates(),
+    site:{name:'মতামত',tagline:'',logoMediaId:'',primary:'#6D4AFF',accent:'#FF7A59',
       heroTitle:'লিংক শেয়ার করুন, বাংলায় মতামত নিন, অটোমেটিক রিপোর্ট পান।',
       heroSub:'কয়েক মিনিটে সুন্দর সার্ভে বানান। উত্তরদাতারা অ্যাকাউন্ট ছাড়াই লিংক, QR বা WhatsApp/Facebook থেকে অংশ নিতে পারবেন।',
       support:'',
@@ -281,15 +295,243 @@ function blankState(){
       terms:'এই প্ল্যাটফর্ম ব্যবহারের শর্তাবলী। সুপার অ্যাডমিন সাইট সেটিংস থেকে এটি সম্পাদনা করতে পারবেন।'},
     plans:JSON.parse(JSON.stringify(PLAN_DEFAULT))};
 }
-function load(){
-  try{const d=JSON.parse(localStorage.getItem(KEY)); if(d&&Array.isArray(d.users)) return Object.assign(blankState(),d);}catch(e){}
-  return blankState();
+let S=blankState();
+/* ---------- Firebase data layer ----------
+   The UI keeps working on the in-memory state S. save() diffs S
+   against the last synced snapshot and writes only changed
+   documents to Firestore, debounced. Visitor response submission
+   and first-run setup use explicit atomic batches instead. */
+const FB={ready:false,configOk:false,auth:null,db:null,user:null,setupDone:false,masterUid:'',booted:false};
+let SYNCED={users:{},surveys:{},responses:{},templates:{},settings:'',auditIds:new Set()};
+const MEDIA={};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const cleanDoc=o=>{const c=clone(o);Object.keys(c).forEach(k=>{if(c[k]===undefined) delete c[k];});return c;};
+function configReady(){
+  const c=window.FIREBASE_CONFIG||{};
+  return !!(c.apiKey&&c.authDomain&&c.projectId&&c.appId);
 }
-let S=load();
+function authError(e){
+  const code=(e&&e.code)||'';
+  const m={
+    'auth/invalid-email':tx('সঠিক ইমেইল দিন','Enter a valid email'),
+    'auth/user-not-found':tx('ইমেইল বা পাসওয়ার্ড ভুল','Wrong email or password'),
+    'auth/wrong-password':tx('ইমেইল বা পাসওয়ার্ড ভুল','Wrong email or password'),
+    'auth/invalid-credential':tx('ইমেইল বা পাসওয়ার্ড ভুল','Wrong email or password'),
+    'auth/email-already-in-use':tx('এই ইমেইল দিয়ে অ্যাকাউন্ট আছে। লগইন করুন।','Email already registered. Please log in.'),
+    'auth/weak-password':tx('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে','Password must be at least 8 characters'),
+    'auth/too-many-requests':tx('অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।','Too many attempts. Try again later.'),
+    'auth/popup-closed-by-user':tx('Google লগইন বন্ধ করা হয়েছে','Google sign-in was closed'),
+    'auth/unauthorized-domain':tx('এই ডোমেইনটি Firebase-এ অনুমোদিত নয়','This domain is not authorized in Firebase'),
+    'auth/network-request-failed':tx('ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না','No internet connection'),
+    'permission-denied':tx('অনুমতি নেই। আবার লগইন করে চেষ্টা করুন।','Permission denied. Please log in again.')
+  };
+  return m[code]||tx('কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।','Something went wrong. Please try again.');
+}
+function settingsJSON(){
+  return JSON.stringify({site:S.site,plans:S.plans,setupDone:FB.setupDone,masterUid:FB.masterUid});
+}
+function snapshotSynced(){
+  const map=a=>{const o={};a.forEach(x=>{o[x.id]=JSON.stringify(cleanDoc(x));});return o;};
+  SYNCED={users:map(S.users),surveys:map(S.surveys),responses:map(S.responses),
+    templates:map(S.templates),settings:settingsJSON(),
+    auditIds:new Set(S.audit.map(a=>a.id).filter(Boolean))};
+}
+let syncTimer=null,syncing=false,syncAgain=false;
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(S));return true;}
-  catch(e){toast(tx('সংরক্ষণ ব্যর্থ। স্টোরেজ পূর্ণ হতে পারে।','Save failed. Storage may be full.'));return false;}
+  if(!FB.ready||!FB.user) return false;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(runSync,500);
+  return true;
 }
+async function runSync(){
+  if(syncing){syncAgain=true;return;}
+  if(!FB.ready||!FB.user) return;
+  syncing=true;
+  try{
+    const db=FB.db, ops=[];
+    const diff=(coll,list,synced)=>{
+      const seen=new Set();
+      list.forEach(x=>{
+        seen.add(x.id);
+        const j=JSON.stringify(cleanDoc(x));
+        if(synced[x.id]!==j) ops.push({type:'set',ref:db.collection(coll).doc(x.id),data:cleanDoc(x),coll,id:x.id,json:j});
+      });
+      Object.keys(synced).forEach(id=>{
+        if(!seen.has(id)) ops.push({type:'delete',ref:db.collection(coll).doc(id),coll,id});
+      });
+    };
+    diff('users',S.users,SYNCED.users);
+    diff('surveys',S.surveys,SYNCED.surveys);
+    diff('responses',S.responses,SYNCED.responses);
+    if(isSuper(me())) diff('templates',S.templates,SYNCED.templates);
+    // slug index docs follow survey create / rename / delete
+    S.surveys.forEach(s=>{
+      const prev=SYNCED.surveys[s.id]?JSON.parse(SYNCED.surveys[s.id]):null;
+      if(!prev||prev.slug!==s.slug){
+        if(prev&&prev.slug) ops.push({type:'delete',ref:db.collection('slugs').doc(prev.slug),coll:'slugs',id:prev.slug});
+        ops.push({type:'set',ref:db.collection('slugs').doc(s.slug),data:{surveyId:s.id,ownerId:s.ownerId},coll:'slugs',id:s.slug,json:'1'});
+      }
+    });
+    Object.keys(SYNCED.surveys).forEach(id=>{
+      if(!S.surveys.some(s=>s.id===id)){
+        const prev=JSON.parse(SYNCED.surveys[id]);
+        if(prev.slug) ops.push({type:'delete',ref:db.collection('slugs').doc(prev.slug),coll:'slugs',id:prev.slug});
+      }
+    });
+    if(isSuper(me())&&SYNCED.settings!==settingsJSON()){
+      ops.push({type:'set',ref:db.collection('settings').doc('site'),
+        data:cleanDoc({site:S.site,plans:S.plans,setupDone:FB.setupDone,masterUid:FB.masterUid}),
+        coll:'settings',id:'site',json:settingsJSON()});
+    }
+    S.audit.forEach(a=>{
+      if(!a.id) a.id=uid();
+      if(!SYNCED.auditIds.has(a.id))
+        ops.push({type:'set',ref:db.collection('auditLogs').doc(a.id),data:cleanDoc(a),coll:'auditLogs',id:a.id,json:'1'});
+    });
+    for(let i=0;i<ops.length;i+=400){
+      const batch=db.batch();
+      ops.slice(i,i+400).forEach(op=>{
+        if(op.type==='set') batch.set(op.ref,op.data); else batch.delete(op.ref);
+      });
+      await batch.commit();
+      ops.slice(i,i+400).forEach(op=>{
+        if(op.coll==='settings') SYNCED.settings=op.json;
+        else if(op.coll==='auditLogs') SYNCED.auditIds.add(op.id);
+        else if(op.coll==='slugs'){}
+        else if(op.type==='set') SYNCED[op.coll][op.id]=op.json;
+        else delete SYNCED[op.coll][op.id];
+      });
+    }
+    const el=document.querySelector('#saveState');
+    if(el) el.textContent=tx('সংরক্ষিত','Saved');
+  }catch(e){
+    console.error('sync failed',e);
+    const el=document.querySelector('#saveState');
+    if(el) el.textContent=tx('সংরক্ষণ হয়নি','Not saved');
+    toast(authError(e));
+  }finally{
+    syncing=false;
+    if(syncAgain){syncAgain=false;queueMicrotask(runSync);}
+  }
+}
+async function loadPublic(){
+  const db=FB.db;
+  try{
+    const st=await db.collection('settings').doc('site').get();
+    if(st.exists){
+      const d=st.data();
+      if(d.site) S.site=Object.assign(S.site,d.site);
+      if(d.plans) S.plans=d.plans;
+      FB.setupDone=!!d.setupDone;
+      FB.masterUid=d.masterUid||'';
+    }
+  }catch(e){console.error('settings load',e);}
+  try{
+    const snap=await db.collection('templates').where('published','==',true).get();
+    if(!snap.empty) S.templates=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+  }catch(e){console.error('templates load',e);}
+  applySite();
+}
+async function loadRoleData(){
+  const db=FB.db,u=me();
+  S.surveys=[];S.responses=[];S.deleteRequests=[];
+  if(!u){snapshotSynced();return;}
+  try{
+    if(isSuper(u)){
+      const [users,surveys,responses,templates,audit,delReq]=await Promise.all([
+        db.collection('users').get(),
+        db.collection('surveys').get(),
+        db.collection('responses').limit(2000).get(),
+        db.collection('templates').get(),
+        db.collection('auditLogs').orderBy('at','desc').limit(300).get(),
+        db.collection('deleteRequests').limit(200).get()
+      ]);
+      S.users=users.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.surveys=surveys.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.responses=responses.docs.map(d=>Object.assign({id:d.id},d.data()));
+      if(!templates.empty) S.templates=templates.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.audit=audit.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.deleteRequests=delReq.docs.map(d=>Object.assign({id:d.id},d.data()));
+    }else if(u.status==='active'){
+      const [surveys,responses,delReq]=await Promise.all([
+        db.collection('surveys').where('ownerId','==',u.id).get(),
+        db.collection('responses').where('ownerId','==',u.id).limit(2000).get(),
+        db.collection('deleteRequests').where('ownerId','==',u.id).limit(200).get()
+      ]);
+      S.surveys=surveys.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.responses=responses.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.deleteRequests=delReq.docs.map(d=>Object.assign({id:d.id},d.data()));
+    }
+  }catch(e){console.error('role data load',e);toast(authError(e));}
+  snapshotSynced();
+}
+async function fetchSurveyBySlug(slug){
+  let s=S.surveys.find(x=>x.slug===slug&&!x.deleted);
+  if(s) return s;
+  try{
+    const snap=await FB.db.collection('surveys')
+      .where('slug','==',slug).where('status','in',['live','closed']).where('deleted','==',false).limit(1).get();
+    if(snap.empty) return null;
+    s=Object.assign({id:snap.docs[0].id},snap.docs[0].data());
+    if(s.deleted) return null;
+    S.surveys.push(s);
+    SYNCED.surveys[s.id]=JSON.stringify(cleanDoc(s));
+    return s;
+  }catch(e){console.error('survey fetch',e);return null;}
+}
+/* ---------- images ---------- */
+async function optimizeImage(file,maxDim){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{
+      const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;
+    });
+    let w=img.naturalWidth,h=img.naturalHeight;
+    const scale=Math.min(1,maxDim/Math.max(w,h));
+    w=Math.max(1,Math.round(w*scale));h=Math.max(1,Math.round(h*scale));
+    const canvas=document.createElement('canvas');
+    for(let attempt=0;attempt<14;attempt++){
+      canvas.width=w;canvas.height=h;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);
+      ctx.drawImage(img,0,0,w,h);
+      const quality=Math.max(0.3,0.85-attempt*0.05);
+      let dataUrl=canvas.toDataURL('image/webp',quality);
+      if(!dataUrl.startsWith('data:image/webp')) dataUrl=canvas.toDataURL('image/jpeg',quality);
+      if(Math.round(dataUrl.length*3/4)<=95*1024) return {dataUrl,w,h};
+      w=Math.max(1,Math.round(w*0.8));h=Math.max(1,Math.round(h*0.8));
+    }
+    throw new Error('image too large');
+  }finally{URL.revokeObjectURL(url);}
+}
+async function uploadMedia(file,kind,isPublic){
+  if(!FB.user) throw new Error('not signed in');
+  const maxDim={logo:512,profile:512,cover:1280,question:1024}[kind]||1024;
+  const opt=await optimizeImage(file,maxDim);
+  const ref=FB.db.collection('media').doc();
+  await ref.set({ownerId:FB.user.uid,kind:kind,public:!!isPublic,
+    dataUrl:opt.dataUrl,w:opt.w,h:opt.h,createdAt:Date.now()});
+  MEDIA[ref.id]=opt.dataUrl;
+  return ref.id;
+}
+const mediaImg=(id,cls)=>id?`<img class="${cls}" data-media="${esc(id)}" alt="" loading="lazy">`:'';
+async function hydrateMedia(){
+  const imgs=[...document.querySelectorAll('img[data-media]:not([src])')];
+  await Promise.all(imgs.map(async img=>{
+    const id=img.dataset.media;
+    try{
+      if(!MEDIA[id]){
+        const d=await FB.db.collection('media').doc(id).get();
+        if(d.exists) MEDIA[id]=d.data().dataUrl;
+      }
+      if(MEDIA[id]) img.src=MEDIA[id]; else img.remove();
+    }catch(e){img.remove();}
+  }));
+}
+function logoHTML(){
+  return S.site.logoMediaId?mediaImg(S.site.logoMediaId,''):'ম';
+}
+
 
 /* ---------- helpers ---------- */
 let UL=localStorage.getItem('mm_ul')||'bn';
@@ -303,12 +545,12 @@ const bnNum=n=>String(n).replace(/\d/g,d=>BN[d]);
 const tx=(b,e)=>UL==='bn'?b:e;
 const N=n=>tx(bnNum(n),String(n));
 const go=p=>{location.hash=p;};
-const setRoot=h=>{$('#root').innerHTML=h;};
+const setRoot=h=>{$('#root').innerHTML=h;if(FB.ready) requestAnimationFrame(()=>hydrateMedia());};
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;};
 const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(36);};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const slugify=v=>(String(v).trim().toLowerCase().replace(/[^a-z0-9ঀ-৿-]+/g,'-').replace(/^-+|-+$/g,'')||'survey');
-const fmtDay=t=>t?new Date(t).toLocaleDateString(UL==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
+const fmtDay=t=>t?new Date(t).toLocaleDateString(UL==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'short',year:'numeric'}):'-';
 const fmtTime=t=>new Date(t).toLocaleString(UL==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const me=()=>S.users.find(u=>u.id===S.session)||null;
 const isSuper=u=>!!u&&u.role==='super';
@@ -325,7 +567,7 @@ const ownerResponses=u=>{const ids=mySurveys(u).map(s=>s.id);return S.responses.
 const liveCount=u=>mySurveys(u).filter(s=>surveyStatus(s)==='live').length;
 const recentResponses=(u,hours)=>{const t=Date.now()-hours*36e5;return ownerResponses(u).filter(r=>r.at>t).length;};
 const lastActivity=u=>{const ts=[u.lastLoginAt||0,...mySurveys(u).map(s=>s.updatedAt||0),...ownerResponses(u).map(r=>r.at)];return Math.max(0,...ts);};
-function audit(what,target){S.audit.unshift({at:Date.now(),who:(me()||{}).email||'system',what,target:target||''});S.audit=S.audit.slice(0,300);}
+function audit(what,target){const u=me();S.audit.unshift({id:uid(),at:Date.now(),who:(u||{}).email||'system',whoUid:(u||{}).id||'',what,target:target||''});S.audit=S.audit.slice(0,300);}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2400);}
 function applySite(){document.documentElement.style.setProperty('--p',S.site.primary);document.documentElement.style.setProperty('--a',S.site.accent);}
 function download(name,content,type){
@@ -355,7 +597,7 @@ function newSurvey(ownerId,tpl){
     lang:pref.lang||'bn',bnDigits:false,layout:'card',p:pal[0],a:pal[1],shape:'round',
     fields:{name:'required',mobile:'off',email:'off',age:'off',gender:'off',district:'off',upazila:'off',profession:'off',org:'off',country:'off'},
     dedupe:'off',limit:0,start:'',end:'',thanks:tx('আপনার মতামতের জন্য ধন্যবাদ!','Thank you for your response!'),
-    questions:[],starts:0,deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
+    questions:[],starts:0,responseCount:0,ownerActive:true,coverMediaId:'',deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
   if(tpl){
     s.title=tpl.title;s.desc=tpl.desc;
     s.questions=tpl.questions.map(q=>({id:uid(),type:q.type,text:q.text,required:!!q.required,options:[...(q.options||[])]}));
@@ -368,12 +610,12 @@ function surveyStatus(s){
 }
 function surveyOpen(s){
   const owner=S.users.find(u=>u.id===s.ownerId);
-  if(!owner||owner.status!=='active') return {ok:false,why:'closed'};
+  if(owner?owner.status!=='active':s.ownerActive===false) return {ok:false,why:'closed'};
   const t=ymd(new Date());
   if(s.deleted||s.status!=='live') return {ok:false,why:'closed'};
   if(s.start&&t<s.start) return {ok:false,why:'notyet'};
   if(s.end&&t>s.end) return {ok:false,why:'ended'};
-  if(s.limit&&responsesOf(s).length>=s.limit) return {ok:false,why:'full'};
+  if(s.limit&&Math.max(responsesOf(s).length,s.responseCount||0)>=s.limit) return {ok:false,why:'full'};
   return {ok:true};
 }
 function ownSurvey(id){
@@ -480,7 +722,7 @@ function shell(active,title,body,actions){
   const sheetLinks=items.map(n=>`<a href="${n.h}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span></a>`).join('');
   setRoot(`<div class="shell">
     <aside class="side">
-      <a class="brand" href="${sup?'#/admin':'#/app'}"><span class="logo">ম</span><span>${esc(S.site.name)}</span></a>
+      <a class="brand" href="${sup?'#/admin':'#/app'}"><span class="logo">${logoHTML()}</span><span>${esc(S.site.name)}</span></a>
       <nav class="nav">${nav}</nav>
       <div class="grow"></div>
       <div class="side-note">${sup?tx('সুপার অ্যাডমিন কনসোল','Super admin console'):tx('আপনার ওয়ার্কস্পেস','Your workspace')}</div>
@@ -492,7 +734,7 @@ function shell(active,title,body,actions){
         <button class="ghost" data-act="bell" aria-label="${tx('নোটিফিকেশন','Notifications')}">${ic('bell')}${bellN?`<b class="dot">${N(bellN)}</b>`:''}</button>
         <button class="ghost" data-act="lang" aria-label="language">${UL==='bn'?'EN':'বাং'}</button>
         <button class="ghost hide-m" data-act="theme" aria-label="${tx('থিম','Theme')}">${ic(isDark()?'sun':'moon')}</button>
-        <div class="dd-wrap"><button class="avatar" data-act="dd" aria-label="${tx('প্রোফাইল','Profile')}">${esc(initials(u.name))}</button>${ddHTML(u,sup,pendN)}</div>
+        <div class="dd-wrap"><button class="avatar" data-act="dd" aria-label="${tx('প্রোফাইল','Profile')}">${u.photoMediaId?mediaImg(u.photoMediaId,''):esc(initials(u.name))}</button>${ddHTML(u,sup,pendN)}</div>
       </header>
       <main class="content">${body}</main>
     </div>
@@ -510,7 +752,7 @@ function shell(active,title,body,actions){
 function pubShell(body){
   const u=me();
   setRoot(`<header class="pub-top"><div class="wrap">
-      <a class="brand" href="#/"><span class="logo">ম</span><span>${esc(S.site.name)}</span></a>
+      <a class="brand" href="#/"><span class="logo">${logoHTML()}</span><span>${esc(S.site.name)}</span></a>
       <nav class="pub-nav"><a href="#/templates">${tx('টেমপ্লেট','Templates')}</a><a href="#/privacy">${tx('গোপনীয়তা','Privacy')}</a></nav>
       <div class="grow"></div>
       <button class="ghost" data-act="lang" aria-label="language">${UL==='bn'?'EN':'বাং'}</button>
@@ -533,6 +775,7 @@ function statusScreen(u){
       :(u.status==='rejected'?tx('আপনার নিবন্ধন অনুমোদন পায়নি।','Your registration was not approved.'):tx('আপনার অ্যাকাউন্টটি আপাতত স্থগিত আছে। আরও তথ্যের জন্য যোগাযোগ করুন।','Your account is currently suspended. Please contact support.'))}</p>
     ${u.status==='rejected'&&u.rejectReason?`<p class="small"><b>${tx('কারণ:','Reason:')}</b> ${esc(u.rejectReason)}</p>`:''}
     ${S.site.support?`<p class="small muted">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</p>`:''}
+    ${FB.user&&!FB.user.emailVerified?`<div class="row" style="justify-content:center"><button class="btn" data-act="verify">${tx('ইমেইল যাচাইয়ের লিংক আবার পাঠান','Resend email verification')}</button></div>`:''}
     <div class="row" style="justify-content:center"><button class="btn" data-act="logout">${ic('logout')}${tx('লগ আউট','Log out')}</button></div>
   </div>`);
 }
@@ -629,8 +872,22 @@ function loginView(){
       <div class="field"><label class="lbl" for="lp">${tx('পাসওয়ার্ড','Password')}</label><input id="lp" name="pass" type="password" autocomplete="current-password" required></div>
       <p class="err" data-err></p>
       <button class="btn primary" style="width:100%">${tx('লগইন করুন','Log in')}</button>
+      <button type="button" class="btn google-btn" data-act="google">Google ${tx('দিয়ে লগইন','sign-in')}</button>
+      <p class="muted small" style="margin:0;text-align:center"><a href="#/forgot">${tx('পাসওয়ার্ড ভুলে গেছেন?','Forgot password?')}</a></p>
     </form>
     <p class="muted small" style="margin:0">${tx('অ্যাকাউন্ট নেই?','No account?')} <a href="#/register">${tx('নিবন্ধন করুন','Register')}</a></p>
+  </div>`);
+}
+function forgotView(){
+  pubShell(`<div class="auth card stack">
+    <h2>${tx('পাসওয়ার্ড রিসেট','Reset password')}</h2>
+    <p class="muted small" style="margin:0">${tx('আপনার ইমেইলে পাসওয়ার্ড বদলানোর লিংক পাঠানো হবে।','A password reset link will be sent to your email.')}</p>
+    <form data-form="forgot" class="stack" novalidate>
+      <div class="field"><label class="lbl" for="fe">${tx('ইমেইল','Email')}</label><input id="fe" name="email" type="email" autocomplete="email" required></div>
+      <p class="err" data-err></p>
+      <button class="btn primary" style="width:100%">${tx('রিসেট লিংক পাঠান','Send reset link')}</button>
+    </form>
+    <p class="muted small" style="margin:0"><a href="#/login">${tx('লগইনে ফিরুন','Back to log in')}</a></p>
   </div>`);
 }
 function setupView(){
@@ -646,28 +903,30 @@ function setupView(){
     </form></div>`);
 }
 function registerView(){
+  const gu=(FB.user&&!me())?FB.user:null;
   const orgOpts=ORG_TYPES.map(o=>`<option value="${o[0]}">${tx(o[1],o[2])}</option>`).join('');
   const distOpts=`<option value="">${tx('বেছে নিন','Select')}</option>`+DISTRICTS.map(d=>`<option value="${d}">${d}</option>`).join('');
   pubShell(`<div class="auth card stack" style="max-width:520px">
-    <h2>${tx('নতুন নিবন্ধন','Register')}</h2>
+    <h2>${gu?tx('নিবন্ধন সম্পন্ন করুন','Complete registration'):tx('নতুন নিবন্ধন','Register')}</h2>
     <p class="muted small" style="margin:0">${tx('তথ্য জমার পর অ্যাডমিন যাচাই করবেন। অনুমোদনের পর আপনি সার্ভে বানাতে পারবেন।','After submission an admin verifies your details. You can create surveys after approval.')}</p>
     <form data-form="register" class="stack" novalidate>
       <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
-        <div class="field"><label class="lbl" for="rn">${tx('আপনার নাম *','Your name *')}</label><input id="rn" name="name" required autocomplete="name"></div>
+        <div class="field"><label class="lbl" for="rn">${tx('আপনার নাম *','Your name *')}</label><input id="rn" name="name" required autocomplete="name" value="${esc(gu?(gu.displayName||''):'')}"></div>
         <div class="field"><label class="lbl" for="rt">${tx('ধরন *','Type *')}</label><select id="rt" name="orgType" style="width:100%">${orgOpts}</select></div>
         <div class="field"><label class="lbl" for="ro">${tx('প্রতিষ্ঠানের নাম','Organisation name')}</label><input id="ro" name="org"></div>
         <div class="field"><label class="lbl" for="rm">${tx('মোবাইল *','Mobile *')}</label><input id="rm" name="mobile" type="tel" inputmode="tel" required></div>
-        <div class="field"><label class="lbl" for="re">${tx('ইমেইল *','Email *')}</label><input id="re" name="email" type="email" required autocomplete="email"></div>
+        <div class="field"><label class="lbl" for="re">${tx('ইমেইল *','Email *')}</label><input id="re" name="email" type="email" required autocomplete="email" value="${esc(gu?(gu.email||''):'')}" ${gu?'readonly':''}></div>
         <div class="field"><label class="lbl" for="rd">${tx('জেলা *','District *')}</label><select id="rd" name="district" style="width:100%" required>${distOpts}</select></div>
       </div>
       <div class="field"><label class="lbl" for="rpu">${tx('কেন ব্যবহার করতে চান? *','Why do you want to use it? *')}</label><textarea id="rpu" name="purpose" required placeholder="${tx('যেমন: স্কুলের অভিভাবক মতামত নিতে চাই','e.g. Collect parent feedback for our school')}"></textarea></div>
-      <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
+      ${gu?'':`<div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
         <div class="field"><label class="lbl" for="rp">${tx('পাসওয়ার্ড (৮+ অক্ষর) *','Password (8+) *')}</label><input id="rp" name="pass" type="password" minlength="8" required autocomplete="new-password"></div>
         <div class="field"><label class="lbl" for="rp2">${tx('পাসওয়ার্ড নিশ্চিত করুন *','Confirm password *')}</label><input id="rp2" name="pass2" type="password" minlength="8" required autocomplete="new-password"></div>
-      </div>
+      </div>`}
       <label class="chk"><input type="checkbox" name="agree" required> <span>${tx('আমি শর্তাবলী ও গোপনীয়তা নীতিতে সম্মত।','I agree to the Terms and Privacy Policy.')}</span></label>
       <p class="err" data-err></p>
       <button class="btn primary" style="width:100%">${tx('নিবন্ধন জমা দিন','Submit registration')}</button>
+      ${gu?'':`<button type="button" class="btn google-btn" data-act="google">Google ${tx('দিয়ে নিবন্ধন','sign-up')}</button>`}
     </form>
     <p class="muted small" style="margin:0">${tx('আগে থেকে অ্যাকাউন্ট আছে?','Already registered?')} <a href="#/login">${tx('লগইন','Log in')}</a></p>
   </div>`);
@@ -681,7 +940,7 @@ function infoStep(s,L){
     ${on.map(f=>{
       const req=s.fields[f.k]==='required';
       const attrs=`name="f_${f.k}"${req?' data-req':''}`;
-      const inner=f.opts?`<select ${attrs}><option value="">—</option>${f.opts.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`
+      const inner=f.opts?`<select ${attrs}><option value="">-</option>${f.opts.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`
         :`<input ${attrs} type="${f.type||'text'}"${f.type==='tel'?' inputmode="tel"':''}>`;
       return `<div class="field"><label class="lbl">${esc(L.en?f.en:f.bn)}${req?' <span class="req">*</span>':''}</label>${inner}</div>`;
     }).join('')}</fieldset>`;
@@ -704,12 +963,13 @@ function qHTML(q,i,s,L){
   }
   else if(q.type==='number') body=`<input name="${nm}" type="number" inputmode="decimal"${rq}>`;
   else if(q.type==='date') body=`<input name="${nm}" type="date"${rq}>`;
-  else if(q.type==='dropdown') body=`<select name="${nm}"${rq}><option value="">—</option>${q.options.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`;
-  return `<fieldset class="qc" data-step><legend>${num}. ${esc(q.text)}${star}</legend>${body}</fieldset>`;
+  else if(q.type==='dropdown') body=`<select name="${nm}"${rq}><option value="">-</option>${q.options.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`;
+  return `<fieldset class="qc" data-step><legend>${num}. ${esc(q.text)}${star}</legend>${q.imageMediaId?mediaImg(q.imageMediaId,'qimg'):''}${body}</fieldset>`;
 }
 function surveyPage(s){
   const L=sl(s);
   return `<div class="sv layout-${s.layout}" style="${themeVars(s)}">
+    ${s.coverMediaId?mediaImg(s.coverMediaId,'cover-img'):''}
     <h2>${esc(s.title)}</h2>${s.desc?`<p class="svd">${esc(s.desc)}</p>`:''}
     <div class="prog" aria-hidden="true"><i style="width:0%"></i></div>
     <form data-sv novalidate autocomplete="off">
@@ -785,7 +1045,7 @@ function bindSurvey(root,s,o){
     form.addEventListener('submit',e=>{e.preventDefault();toast(tx('প্রিভিউ: উত্তর সংরক্ষণ হবে না','Preview only. Nothing is saved.'));});
     return;
   }
-  form.addEventListener('submit',e=>{
+  form.addEventListener('submit',async e=>{
     e.preventDefault();
     const fd=new FormData(form);
     if(fd.get('website')) return go('/thanks/'+encodeURIComponent(s.slug));
@@ -803,24 +1063,41 @@ function bindSurvey(root,s,o){
     let dev=localStorage.getItem('mm_dev');
     if(!dev){dev=uid();try{localStorage.setItem('mm_dev',dev);}catch(e){}}
     let guard=null;
-    if(sv.dedupe==='device') guard='d:'+sv.id+':'+hash(dev);
-    if(sv.dedupe==='mobile'&&mobRaw) guard='m:'+sv.id+':'+hash(sv.id+mobRaw);
-    if(guard&&S.guards.includes(guard)){err.textContent=L.dup;return;}
+    if(sv.dedupe==='device') guard='g_'+hash(sv.id+':d:'+dev);
+    if(sv.dedupe==='mobile'&&mobRaw) guard='g_'+hash(sv.id+':m:'+mobRaw);
     const respondent={};
     FIELDS.forEach(f=>{if(sv.fields[f.k]!=='off') respondent[f.k]=String(fd.get('f_'+f.k)||'').trim();});
     const answers={};
     sv.questions.forEach(q=>{const vals=fd.getAll('q_'+q.id).filter(v=>v!=='');answers[q.id]=q.type==='multi'?vals:(vals[0]??'');});
-    const rec={id:uid(),surveyId:sv.id,at:Date.now(),startedAt:started,consentAt:Date.now(),respondent,answers,
+    const rec={id:uid(),surveyId:sv.id,ownerId:sv.ownerId,at:Date.now(),startedAt:started,consentAt:Date.now(),respondent,answers,
       snapshot:sv.questions.map(q=>({id:q.id,text:q.text,type:q.type,options:[...q.options]}))};
-    S.responses.push(rec);
-    if(guard) S.guards.push(guard);
-    if(!save()){S.responses.pop();if(guard) S.guards.pop();err.textContent=tx('জমা দেওয়া যায়নি। আবার চেষ্টা করুন।','Could not submit. Please try again.');return;}
+    const btn=$('.go',root); if(btn) btn.disabled=true;
+    try{
+      const batch=FB.db.batch();
+      batch.set(FB.db.collection('responses').doc(rec.id),cleanDoc(rec));
+      if(guard) batch.set(FB.db.collection('guards').doc(guard),{surveyId:sv.id,ownerId:sv.ownerId,at:Date.now()});
+      batch.update(FB.db.collection('surveys').doc(sv.id),
+        {responseCount:firebase.firestore.FieldValue.increment(1)});
+      await batch.commit();
+    }catch(ex){
+      if(btn) btn.disabled=false;
+      console.error('response submit',ex);
+      err.textContent=(guard&&ex&&ex.code==='permission-denied')?L.dup
+        :tx('জমা দেওয়া যায়নি। আবার চেষ্টা করুন।','Could not submit. Please try again.');
+      return;
+    }
+    sv.responseCount=(sv.responseCount||0)+1;
+    SYNCED.surveys[sv.id]=JSON.stringify(cleanDoc(sv));
     try{localStorage.removeItem(draftKey);}catch(e){}
     go('/thanks/'+encodeURIComponent(sv.slug));
   });
 }
-function publicSurvey(slug){
-  const s=S.surveys.find(x=>x.slug===slug&&!x.deleted);
+async function publicSurvey(slug){
+  let s=S.surveys.find(x=>x.slug===slug&&!x.deleted);
+  if(!s){
+    pubShell(`<div class="auth card stack center"><div class="spin"></div><p class="muted">${tx('লোড হচ্ছে...','Loading...')}</p></div>`);
+    s=await fetchSurveyBySlug(slug);
+  }
   if(!s){
     pubShell(`<div class="auth card stack center"><h2>${tx('সার্ভে পাওয়া যায়নি','Survey not found')}</h2>
       <p class="muted">${tx('লিংকটি ভুল, অথবা সার্ভেটি মুছে ফেলা হয়েছে।','The link may be wrong or the survey was removed.')}</p><a class="btn" href="#/">${tx('হোমপেজ','Home')}</a></div>`);
@@ -830,21 +1107,36 @@ function publicSurvey(slug){
   if(!ok.ok){
     const L=sl(s);
     const msg={closed:L.closed,ended:tx('সার্ভেটির সময় শেষ হয়েছে।','This survey has ended.'),notyet:tx('সার্ভেটি এখনো শুরু হয়নি।','This survey has not started yet.'),full:L.full}[ok.why];
-    pubShell(`<div class="sv" style="${themeVars(s)};text-align:center"><h2>${esc(s.title)}</h2><p>${esc(msg)}</p></div>`);
+    pubShell(`<div class="sv" style="${themeVars(s)};text-align:center">${s.coverMediaId?mediaImg(s.coverMediaId,'cover-img'):''}<h2>${esc(s.title)}</h2><p>${esc(msg)}</p></div>`);
     return;
   }
   pubShell(surveyPage(s));
   bindSurvey($('#root'),s,{});
-  s.starts=(s.starts||0)+1; save();
+  if(!sessionStorage.getItem('mm_started_'+s.id)){
+    try{sessionStorage.setItem('mm_started_'+s.id,'1');}catch(e){}
+    s.starts=(s.starts||0)+1;
+    SYNCED.surveys[s.id]=JSON.stringify(cleanDoc(s));
+    FB.db.collection('surveys').doc(s.id)
+      .update({starts:firebase.firestore.FieldValue.increment(1)})
+      .catch(e=>console.error('starts counter',e));
+  }
 }
-function thanksView(slug){
-  const s=S.surveys.find(x=>x.slug===slug);
+async function thanksView(slug){
+  let s=S.surveys.find(x=>x.slug===slug);
+  if(!s&&slug) s=await fetchSurveyBySlug(slug);
   pubShell(`<div class="sv" style="${s?themeVars(s):''};text-align:center;margin-top:40px">
     <div style="font-size:52px">🙏</div><h2>${tx('ধন্যবাদ!','Thank you!')}</h2>
     <p style="white-space:pre-line">${esc(s?s.thanks:tx('ধন্যবাদ!','Thank you!'))}</p>
-    <a class="btn" href="#/">${tx('হোমপেজে ফিরুন','Back to home')}</a></div>`);
+    <a class="btn" href="#/">${tx('হোমপেজে ফিরুন','Back to home')}</a>
+    ${s?`<details style="margin-top:22px;text-align:left"><summary class="muted small">${tx('আমার তথ্য মুছতে চাই','I want my data deleted')}</summary>
+      <form data-form="delreq" data-id="${s.id}" class="stack" style="margin-top:10px" novalidate>
+        <div class="field"><label class="lbl">${tx('আপনার নাম বা মোবাইল','Your name or mobile')}</label><input name="contact" required></div>
+        <div class="field"><label class="lbl">${tx('বার্তা','Message')}</label><textarea name="message"></textarea></div>
+        <p class="err" data-err></p>
+        <button class="btn">${tx('অনুরোধ পাঠান','Send request')}</button>
+      </form></details>`:''}
+  </div>`);
 }
-
 /* ---------- builder ---------- */
 function renderEditor(s){
   const locked=responsesOf(s).length>0, p=plan(), mobReq=s.fields.mobile==='required', st=surveyStatus(s);
@@ -859,6 +1151,11 @@ function renderEditor(s){
       <div class="field"><label class="lbl" for="f_slug">${tx('লিংক (Slug)','Link (slug)')}</label><input id="f_slug" data-f="slug" value="${esc(s.slug)}"></div>
     </div>
     <label class="chk"><input type="checkbox" data-f="bnDigits" ${s.bnDigits?'checked':''}> ${tx('বাংলা সংখ্যা (১, ২, ৩) দেখান','Show Bengali numerals')}</label>
+    <div class="field"><span class="lbl">${tx('কভার ছবি','Cover image')}</span>
+      <div class="row">${s.coverMediaId?mediaImg(s.coverMediaId,'up-prev'):''}
+        <label class="btn sm">${tx('ছবি আপলোড করুন','Upload image')}<input type="file" accept="image/*" hidden data-upload="cover"></label>
+        ${s.coverMediaId?`<button type="button" class="btn sm danger" data-act="imgdel" data-kind="cover">${tx('ছবি মুছুন','Remove image')}</button>`:''}
+      </div></div>
   </div>
   <div class="card sec">
     <h3>${tx('২. লুক ও রং','2. Look & colour')}</h3>
@@ -903,6 +1200,9 @@ function renderEditor(s){
         ${CHOICE.includes(q.type)?`<textarea data-f="qopts" data-id="${q.id}" placeholder="${tx('প্রতি লাইনে একটি অপশন','One option per line')}" aria-label="${tx('অপশন','Options')}">${esc(q.options.join('\n'))}</textarea>`:''}
         <div class="row">
           <label class="chk"><input type="checkbox" data-f="qreq" data-id="${q.id}" ${q.required?'checked':''}> ${tx('বাধ্যতামূলক','Required')}</label>
+          ${q.imageMediaId?mediaImg(q.imageMediaId,'up-prev'):''}
+          <label class="btn sm">${tx('ছবি আপলোড করুন','Upload image')}<input type="file" accept="image/*" hidden data-upload="question" data-id="${q.id}"></label>
+          ${q.imageMediaId?`<button type="button" class="btn sm danger" data-act="imgdel" data-kind="question" data-id="${q.id}">${tx('ছবি মুছুন','Remove image')}</button>`:''}
           <div class="grow"></div>
           <button class="ghost sm" data-act="qup" data-id="${q.id}" aria-label="${tx('উপরে','Move up')}" ${i===0?'disabled':''}>${ic('up')}</button>
           <button class="ghost sm" data-act="qdown" data-id="${q.id}" aria-label="${tx('নিচে','Move down')}" ${i===s.questions.length-1?'disabled':''}>${ic('down')}</button>
@@ -977,12 +1277,6 @@ function editField(el){
   }
   touch(s,structural);
 }
-function bindFieldEvents(){
-  const h=e=>{const t=e.target;if(t.dataset&&t.dataset.f&&t.closest('#ed')) editField(t);};
-  document.addEventListener('input',h);
-  document.addEventListener('change',h);
-}
-
 /* ---------- customer workspace ---------- */
 const kpi=(l,v,sub)=>`<div class="card kpi"><span class="muted small">${l}</span><b>${v}</b>${sub?`<span class="muted small">${sub}</span>`:''}</div>`;
 function custOverview(u){
@@ -1003,11 +1297,14 @@ function custOverview(u){
     ${kpi(tx('মোট উত্তর','Total responses'),N(resp.length))}
     ${kpi(tx('আজকের উত্তর','Today'),N(todays))}
   </div>
+  ${S.deleteRequests.length?`<div class="card stack" style="margin-bottom:12px"><h3>${tx('তথ্য মোছার অনুরোধ','Data deletion requests')} (${N(S.deleteRequests.length)})</h3>
+    ${S.deleteRequests.slice(0,10).map(r=>{const sv=S.surveys.find(x=>x.id===r.surveyId);return `<div class="row small"><span class="grow"><b>${esc(r.contact||'')}</b> · ${esc(sv?sv.title:'')} ${r.message?'· '+esc(r.message):''} <span class="muted">${fmtTime(r.at)}</span></span><button class="btn sm" data-act="delreqdone" data-id="${r.id}">${tx('সম্পন্ন','Done')}</button></div>`;}).join('')}
+  </div>`:''}
   <div class="two">
     <div class="card stack">
       <div class="row"><h3>${tx('সাম্প্রতিক উত্তর','Recent responses')}</h3><div class="grow"></div><a class="small" href="#/app/surveys">${tx('সব সার্ভে','All surveys')} →</a></div>
       ${recent.length?`<div class="tbl"><table><thead><tr><th>${tx('সার্ভে','Survey')}</th><th>${tx('উত্তরদাতা','Respondent')}</th><th>${tx('সময়','Time')}</th></tr></thead><tbody>
-        ${recent.map(r=>{const s=S.surveys.find(x=>x.id===r.surveyId);return `<tr><td>${esc(s?s.title:'—')}</td><td>${esc(r.respondent.name||'—')}</td><td class="muted small">${fmtTime(r.at)}</td></tr>`;}).join('')}
+        ${recent.map(r=>{const s=S.surveys.find(x=>x.id===r.surveyId);return `<tr><td>${esc(s?s.title:'-')}</td><td>${esc(r.respondent.name||'-')}</td><td class="muted small">${fmtTime(r.at)}</td></tr>`;}).join('')}
       </tbody></table></div>`:`<p class="muted" style="margin:0">${tx('এখনো কোনো উত্তর নেই।','No responses yet.')}</p>`}
     </div>
     <div class="card stack">
@@ -1129,11 +1426,11 @@ function responsesView(s){
     const n=rs.length-i, snap=r.snapshot||s.questions;
     const text=JSON.stringify([r.respondent,r.answers]).toLowerCase();
     return `<details data-search="${esc(text)}" class="card" style="margin-bottom:8px;padding:10px 12px">
-      <summary>#${N(n)} · ${esc(r.respondent.name||'—')} · <span class="muted small">${fmtTime(r.at)}</span>
+      <summary>#${N(n)} · ${esc(r.respondent.name||'-')} · <span class="muted small">${fmtTime(r.at)}</span>
         <button class="ghost sm danger noprint" style="float:right" data-act="delresp" data-id="${r.id}" data-sid="${s.id}">${ic('trash')}</button></summary>
       <ul class="ans" style="margin-top:8px">
         ${Object.entries(r.respondent).filter(([k,v])=>v).map(([k,v])=>`<li><b>${esc((FIELDS.find(f=>f.k===k)||{bn:k}).bn)}:</b> ${esc(v)}</li>`).join('')}
-        ${snap.map(qq=>{const v=r.answers[qq.id];return `<li><b>${esc(qq.text)}:</b> ${esc(Array.isArray(v)?v.join(', '):(v||'—'))}</li>`;}).join('')}
+        ${snap.map(qq=>{const v=r.answers[qq.id];return `<li><b>${esc(qq.text)}:</b> ${esc(Array.isArray(v)?v.join(', '):(v||'-'))}</li>`;}).join('')}
       </ul></details>`;
   }).join(''):`<div class="card muted">${tx('এখনো কোনো উত্তর নেই।','No responses yet.')}</div>`}`);
   const si=$('#rsearch');
@@ -1169,7 +1466,7 @@ function reportView(s){
     }
     if(['short','long','date'].includes(q.type)){
       return `<div class="card stack"><h3>${esc(q.text)}</h3><p class="muted small" style="margin:0">${N(vals.length)} ${tx('টি উত্তর','responses')}</p>
-        <ul class="ans">${vals.slice(0,8).map(v=>`<li>${esc(v)}</li>`).join('')||'<li class="muted">—</li>'}</ul></div>`;
+        <ul class="ans">${vals.slice(0,8).map(v=>`<li>${esc(v)}</li>`).join('')||'<li class="muted">-</li>'}</ul></div>`;
     }
     const counts={}; q.options.forEach(o=>counts[o]=0);
     vals.forEach(v=>(Array.isArray(v)?v:[v]).forEach(x=>{counts[x]=(counts[x]||0)+1;}));
@@ -1177,7 +1474,7 @@ function reportView(s){
     const top=[...entries].sort((a,b)=>b[1]-a[1])[0];
     if(top&&top[1]>0) sums.push(`${label}: ${tx('সবচেয়ে বেশি','Most common')} "${top[0]}" (${Math.round(top[1]/total*100)}%)`);
     return `<div class="card stack"><h3>${esc(q.text)}</h3>
-      ${entries.map(([o,c])=>{const pct=Math.round(c/total*100);return `<div><div class="row" style="justify-content:space-between"><span>${esc(o)}</span><span class="muted small">${c} · ${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;}).join('')||'<span class="muted">—</span>'}
+      ${entries.map(([o,c])=>{const pct=Math.round(c/total*100);return `<div><div class="row" style="justify-content:space-between"><span>${esc(o)}</span><span class="muted small">${c} · ${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;}).join('')||'<span class="muted">-</span>'}
     </div>`;
   });
   shell('surveys',tx('রিপোর্ট','Report'),`
@@ -1205,8 +1502,13 @@ function settingsView(){
   <div class="two">
     <form class="card stack" data-form="profile" novalidate>
       <h3>${tx('প্রোফাইল','Profile')}</h3>
+      <div class="field"><span class="lbl">${tx('প্রোফাইল ছবি','Profile photo')}</span>
+        <div class="row">${u.photoMediaId?mediaImg(u.photoMediaId,'up-prev round'):''}
+          <label class="btn sm">${tx('ছবি আপলোড করুন','Upload image')}<input type="file" accept="image/*" hidden data-upload="profile"></label>
+          ${u.photoMediaId?`<button type="button" class="btn sm danger" data-act="imgdel" data-kind="profile">${tx('ছবি মুছুন','Remove image')}</button>`:''}
+        </div></div>
       <div class="field"><label class="lbl" for="pn">${tx('নাম','Name')}</label><input id="pn" name="name" value="${esc(u.name)}" required></div>
-      <div class="field"><label class="lbl" for="pe">${tx('ইমেইল (লগইন আইডি)','Email (login ID)')}</label><input id="pe" name="email" type="email" value="${esc(u.email)}" required></div>
+      <div class="field"><label class="lbl" for="pe">${tx('ইমেইল (লগইন আইডি)','Email (login ID)')}</label><input id="pe" name="email" type="email" value="${esc(u.email)}" readonly></div>
       ${sup?'':`<div class="field"><label class="lbl" for="pt">${tx('ধরন','Type')}</label><select id="pt" name="orgType" style="width:100%">${orgOpts}</select></div>
         <div class="field"><label class="lbl" for="po">${tx('প্রতিষ্ঠানের নাম','Organisation')}</label><input id="po" name="org" value="${esc(u.org||'')}"></div>
         <div class="field"><label class="lbl" for="pm">${tx('মোবাইল','Mobile')}</label><input id="pm" name="mobile" value="${esc(u.mobile||'')}"></div>
@@ -1254,7 +1556,7 @@ function superOverview(){
       <div class="row"><h3>${tx('সবচেয়ে সক্রিয় গ্রাহক','Most recently active')}</h3><div class="grow"></div><a class="small" href="#/admin/customers">${tx('সব গ্রাহক','All customers')} →</a></div>
       ${active.length?`<div class="tbl"><table><thead><tr><th>${tx('গ্রাহক','Customer')}</th><th>${tx('লাইভ','Live')}</th><th>${tx('শেষ কার্যকলাপ','Last activity')}</th></tr></thead><tbody>
         ${active.map(u=>`<tr><td><a class="link-t" href="#/admin/customer/${u.id}">${esc(u.name)}</a><div class="muted small">${esc(orgLabel(u))}${u.org?' · '+esc(u.org):''}</div></td>
-          <td>${N(liveCount(u))}</td><td class="muted small">${lastActivity(u)?fmtTime(lastActivity(u)):'—'}</td></tr>`).join('')}</tbody></table></div>`
+          <td>${N(liveCount(u))}</td><td class="muted small">${lastActivity(u)?fmtTime(lastActivity(u)):'-'}</td></tr>`).join('')}</tbody></table></div>`
         :`<p class="muted" style="margin:0">${tx('এখনো সক্রিয় গ্রাহক নেই।','No active customers yet.')}</p>`}
     </div>
     <div class="stack">
@@ -1273,10 +1575,10 @@ const custRow=u=>{
   const us=USTAT[u.status];
   return `<tr><td><a class="link-t" href="#/admin/customer/${u.id}">${esc(u.name)}</a><div class="muted small">${esc(u.email)}</div></td>
     <td>${esc(orgLabel(u))}${u.org?`<div class="muted small">${esc(u.org)}</div>`:''}</td>
-    <td class="small">${esc(u.district||'—')}<div class="muted small">${esc(u.mobile||'')}</div></td>
+    <td class="small">${esc(u.district||'-')}<div class="muted small">${esc(u.mobile||'')}</div></td>
     <td>${esc((u.plan||'free')==='pro'?'Pro':'Free')}</td>
     <td>${N(liveCount(u))}</td><td>${N(ownerResponses(u).length)}</td>
-    <td class="muted small">${lastActivity(u)?fmtDay(lastActivity(u)):'—'}</td>
+    <td class="muted small">${lastActivity(u)?fmtDay(lastActivity(u)):'-'}</td>
     <td><span class="pill ${us.c}">${tx(us.bn,us.en)}</span></td>
     <td class="acts"><a class="btn sm" href="#/admin/customer/${u.id}">${tx('খুলুন','Open')}</a></td></tr>`;
 };
@@ -1317,11 +1619,11 @@ function customerDetail(id){
       <dl class="dl">
         <dt>${tx('নাম','Name')}</dt><dd>${esc(u.name)}</dd>
         <dt>${tx('ইমেইল','Email')}</dt><dd>${esc(u.email)}</dd>
-        <dt>${tx('মোবাইল','Mobile')}</dt><dd>${esc(u.mobile||'—')}</dd>
+        <dt>${tx('মোবাইল','Mobile')}</dt><dd>${esc(u.mobile||'-')}</dd>
         <dt>${tx('ধরন','Type')}</dt><dd>${esc(orgLabel(u))}</dd>
-        <dt>${tx('প্রতিষ্ঠান','Organisation')}</dt><dd>${esc(u.org||'—')}</dd>
-        <dt>${tx('জেলা','District')}</dt><dd>${esc(u.district||'—')}</dd>
-        <dt>${tx('উদ্দেশ্য','Purpose')}</dt><dd>${esc(u.purpose||'—')}</dd>
+        <dt>${tx('প্রতিষ্ঠান','Organisation')}</dt><dd>${esc(u.org||'-')}</dd>
+        <dt>${tx('জেলা','District')}</dt><dd>${esc(u.district||'-')}</dd>
+        <dt>${tx('উদ্দেশ্য','Purpose')}</dt><dd>${esc(u.purpose||'-')}</dd>
         <dt>${tx('নিবন্ধন','Registered')}</dt><dd>${fmtDay(u.createdAt)}</dd>
         <dt>${tx('অনুমোদন','Approved')}</dt><dd>${fmtDay(u.approvedAt)}</dd>
         <dt>${tx('শেষ লগইন','Last login')}</dt><dd>${fmtDay(u.lastLoginAt)}</dd>
@@ -1359,8 +1661,8 @@ function approvalsView(){
   ${list.length?`<div class="stack">${list.map(u=>`<div class="card reg">
       <div class="stack" style="gap:4px;flex:1;min-width:220px">
         <b>${esc(u.name)} <span class="muted small">· ${esc(orgLabel(u))}${u.org?' · '+esc(u.org):''}</span></b>
-        <span class="small">${esc(u.email)} · ${esc(u.mobile||'—')} · ${esc(u.district||'—')}</span>
-        <span class="small muted">${tx('উদ্দেশ্য:','Purpose:')} ${esc(u.purpose||'—')}</span>
+        <span class="small">${esc(u.email)} · ${esc(u.mobile||'-')} · ${esc(u.district||'-')}</span>
+        <span class="small muted">${tx('উদ্দেশ্য:','Purpose:')} ${esc(u.purpose||'-')}</span>
         <span class="small muted">${tx('জমা:','Submitted:')} ${fmtTime(u.createdAt)}</span>
       </div>
       <div class="row">
@@ -1374,7 +1676,7 @@ const allSurveyRow=s=>{
   const owner=S.users.find(u=>u.id===s.ownerId)||{};
   const st=surveyStatus(s);
   return `<tr><td>${esc(s.title)}<div class="muted small">/${esc(s.slug)}</div></td>
-    <td><a class="link-t" href="#/admin/customer/${owner.id||''}">${esc(owner.name||'—')}</a><div class="muted small">${esc(owner.email||'')}</div></td>
+    <td><a class="link-t" href="#/admin/customer/${owner.id||''}">${esc(owner.name||'-')}</a><div class="muted small">${esc(owner.email||'')}</div></td>
     <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(responsesOf(s).length)}</td>
     <td class="muted small">${fmtDay(s.updatedAt)}</td>
     <td class="acts">${st==='live'?`<button class="btn sm danger" data-act="adminClose" data-id="${s.id}">${tx('বন্ধ করুন','Close')}</button>`:''}</td></tr>`;
@@ -1396,6 +1698,7 @@ function templatesAdmin(){
   <div class="page-h"><div><h2>${tx('টেমপ্লেট','Templates')}</h2><p class="muted small">${tx('গ্রাহকরা এই টেমপ্লেটগুলো দেখে ব্যবহার করতে পারবেন। প্রকাশ না থাকলে গ্রাহকের কাছে দেখাবে না।','Customers see and use published templates only.')}</p></div><div class="grow"></div>
     <a class="btn primary" href="#/admin/templates/new">${ic('plus')}${tx('নতুন টেমপ্লেট','New template')}</a></div>
   <div class="chips" style="margin-bottom:12px">${catChips('tcat')}</div>
+  ${S.templates.length?'':`<div class="card center muted" style="padding:26px;margin-bottom:12px"><p>${tx('কোনো টেমপ্লেট নেই।','No templates yet.')}</p><button class="btn primary" data-act="seedtpl">${tx('রেডি টেমপ্লেট যোগ করুন','Add ready-made templates')}</button></div>`}
   <div class="grid-cards">${S.templates.map(t=>`<div class="card tcard" data-cat="${t.category}">
       <div class="row"><div class="ico">${esc(t.icon)}</div><div class="grow"></div><span class="pill ${t.published?'st-live':'st-closed'}">${t.published?tx('প্রকাশিত','Published'):tx('লুকানো','Hidden')}</span></div>
       <h3>${esc(t.title)}</h3><p class="muted small" style="margin:0">${esc(t.desc)}</p>
@@ -1475,6 +1778,11 @@ function siteView(){
         <h3>${tx('ব্র্যান্ড','Branding')}</h3>
         <div class="field"><label class="lbl" for="s1">${tx('সাইটের নাম','Site name')}</label><input id="s1" name="name" value="${esc(st.name)}" required></div>
         <div class="field"><label class="lbl" for="s2">${tx('সাপোর্ট ইমেইল / ফোন','Support email / phone')}</label><input id="s2" name="support" value="${esc(st.support||'')}"></div>
+        <div class="field"><span class="lbl">${tx('লোগো','Logo')}</span>
+          <div class="row">${st.logoMediaId?mediaImg(st.logoMediaId,'up-prev'):''}
+            <label class="btn sm">${tx('ছবি আপলোড করুন','Upload image')}<input type="file" accept="image/*" hidden data-upload="siteLogo"></label>
+            ${st.logoMediaId?`<button type="button" class="btn sm danger" data-act="imgdel" data-kind="siteLogo">${tx('ছবি মুছুন','Remove image')}</button>`:''}
+          </div></div>
         <div class="row"><label class="chk">${tx('প্রাইমারি রং','Primary')} <input type="color" name="primary" value="${st.primary}"></label>
           <label class="chk">${tx('অ্যাকসেন্ট','Accent')} <input type="color" name="accent" value="${st.accent}"></label></div>
       </div>
@@ -1515,7 +1823,32 @@ const ACT={
   dd(){const d=$('#dd');if(d) d.hidden=!d.hidden;},
   sheet(){const s=$('#sheet');if(s) s.hidden=!s.hidden;},
   bell(){go(isSuper(me())?'/admin/approvals':'/app');},
-  logout(){S.session=null;save();go('/');route();},
+  async logout(){
+    try{await FB.auth.signOut();}catch(e){}
+    const site=S.site,plans=S.plans,templates=S.templates;
+    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.session=null;
+    snapshotSynced();go('/');route();
+  },
+  async google(){
+    try{
+      const provider=new firebase.auth.GoogleAuthProvider();
+      await FB.auth.signInWithPopup(provider);
+      // onAuthStateChanged loads the profile or routes to registration
+    }catch(e){toast(authError(e));}
+  },
+  async verify(){
+    try{
+      await FB.user.sendEmailVerification();
+      toast(tx('যাচাইয়ের লিংক পাঠানো হয়েছে','Verification link sent'));
+    }catch(e){toast(authError(e));}
+  },
+  imgdel(el){
+    const kind=el.dataset.kind;
+    if(kind==='cover'){const s=ownSurvey(CUR);if(!s) return;s.coverMediaId='';touch(s,true);}
+    else if(kind==='question'){const s=ownSurvey(CUR);if(!s) return;const q=qOf(s,el.dataset.id);if(q) q.imageMediaId='';touch(s,true);}
+    else if(kind==='profile'){const u=me();if(!u) return;u.photoMediaId='';save();route();}
+    else if(kind==='siteLogo'){S.site.logoMediaId='';audit('site logo removed');save();route();}
+  },
   scroll(el){const t=document.getElementById(el.dataset.id);if(t) t.scrollIntoView({behavior:'smooth'});},
   print(){window.print();},
   poster(){document.body.classList.add('printing-poster');window.print();},
@@ -1538,7 +1871,7 @@ const ACT={
     const src=ownSurvey(el.dataset.id); if(!src) return;
     const c=JSON.parse(JSON.stringify(src));
     c.id=uid();c.slug=c.id.slice(0,8);c.title=src.title+' ('+tx('কপি','copy')+')';
-    c.status='draft';c.starts=0;c.start='';c.end='';c.deleted=false;delete c.deletedAt;
+    c.status='draft';c.starts=0;c.responseCount=0;c.ownerActive=true;c.start='';c.end='';c.deleted=false;delete c.deletedAt;
     c.createdAt=Date.now();c.updatedAt=Date.now();
     c.questions=c.questions.map(q=>({...q,id:uid(),options:[...q.options]}));
     S.surveys.push(c);audit('survey duplicated',c.id);save();toast(tx('ডুপ্লিকেট তৈরি হয়েছে','Duplicated'));route();
@@ -1553,6 +1886,9 @@ const ACT={
     const s=ownSurvey(el.dataset.id);if(!s) return;
     if(!confirm(tx('স্থায়ীভাবে মুছবেন? এটি ফেরত আনা যাবে না।','Delete forever? This cannot be undone.'))) return;
     S.surveys=S.surveys.filter(x=>x.id!==s.id);S.responses=S.responses.filter(r=>r.surveyId!==s.id);
+    FB.db.collection('guards').where('surveyId','==',s.id).get()
+      .then(snap=>{const b=FB.db.batch();snap.docs.forEach(d=>b.delete(d.ref));return b.commit();})
+      .catch(e=>console.error('guard purge',e));
     audit('survey purged',s.id);save();route();
   },
   pub(el){
@@ -1586,7 +1922,7 @@ const ACT={
   delresp(el){
     const s=ownSurvey(el.dataset.sid);if(!s) return;
     if(!confirm(tx('এই উত্তরটি মুছবেন?','Delete this response?'))) return;
-    S.responses=S.responses.filter(r=>r.id!==el.dataset.id);audit('response deleted',s.id);save();responsesView(s);
+    S.responses=S.responses.filter(r=>r.id!==el.dataset.id);s.responseCount=Math.max(0,(s.responseCount||1)-1);audit('response deleted',s.id);save();responsesView(s);
   },
   sf(el){SF=el.dataset.v;$$('.chip[data-act="sf"]').forEach(b=>b.classList.toggle('on',b.dataset.v===SF));$('#srow').innerHTML=mySurveyRows();},
   cf(el){CF=el.dataset.v;$$('.chip[data-act="cf"]').forEach(b=>b.classList.toggle('on',b.dataset.v===CF));$('#crow').innerHTML=custRows();},
@@ -1597,7 +1933,7 @@ const ACT={
   },
   approve(el){
     const u=flipUser(el.dataset.id);if(!u) return;
-    u.status='active';u.approvedAt=Date.now();u.rejectReason='';
+    u.status='active';u.approvedAt=Date.now();u.rejectReason='';S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=true;});
     audit('approved',u.id);save();toast(tx('অনুমোদন দেওয়া হয়েছে','Approved'));route();
   },
   reject(el){
@@ -1609,15 +1945,17 @@ const ACT={
   suspend(el){
     const u=flipUser(el.dataset.id);if(!u) return;
     if(!confirm(tx('এই গ্রাহককে স্থগিত করবেন? তাঁর সব সার্ভের লিংক বন্ধ হয়ে যাবে।','Suspend? All their survey links will stop working.'))) return;
-    u.status='suspended';audit('suspended',u.id);save();route();
+    u.status='suspended';S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=false;});audit('suspended',u.id);save();route();
   },
-  reactivate(el){const u=flipUser(el.dataset.id);if(!u) return;u.status='active';audit('reactivated',u.id);save();route();},
-  resetpw(el){
+  reactivate(el){const u=flipUser(el.dataset.id);if(!u) return;u.status='active';S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=true;});audit('reactivated',u.id);save();route();},
+  async resetpw(el){
     const u=flipUser(el.dataset.id);if(!u) return;
-    const p=prompt(tx('নতুন অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর):','New temporary password (min 8 chars):'));
-    if(!p) return;
-    if(p.length<8) return toast(tx('কমপক্ষে ৮ অক্ষর দিন','Use at least 8 characters'));
-    u.pass=p;audit('password reset',u.id);save();toast(tx('পাসওয়ার্ড বদলানো হয়েছে','Password reset'));
+    if(!confirm(tx('এই গ্রাহকের ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠাবেন?','Send a password reset link to this customer?'))) return;
+    try{
+      await FB.auth.sendPasswordResetEmail(u.email);
+      audit('password reset link sent',u.id);save();
+      toast(tx('রিসেট লিংক পাঠানো হয়েছে','Reset link sent'));
+    }catch(e){toast(authError(e));}
   },
   adminClose(el){
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
@@ -1635,7 +1973,16 @@ const ACT={
   trup(el){const r=el.closest('.trow');const p=r.previousElementSibling;if(p) r.parentNode.insertBefore(r,p);},
   trdn(el){const r=el.closest('.trow');const n=r.nextElementSibling;if(n) r.parentNode.insertBefore(n,r);},
   trdel(el){el.closest('.trow').remove();},
-  backup(){download(`motamot-backup-${ymd(new Date())}.json`,JSON.stringify(S,null,2),'application/json');}
+  delreqdone(el){
+    S.deleteRequests=S.deleteRequests.filter(r=>r.id!==el.dataset.id);
+    FB.db.collection('deleteRequests').doc(el.dataset.id).delete().catch(e=>console.error(e));
+    toast(tx('সম্পন্ন হিসেবে চিহ্নিত','Marked done'));route();
+  },
+  seedtpl(){
+    seedTemplates().forEach(tpl=>{if(!S.templates.some(x=>x.id===tpl.id)) S.templates.push(tpl);});
+    audit('templates seeded');save();toast(tx('টেমপ্লেট যোগ হয়েছে','Templates added'));route();
+  },
+  backup(){const data=clone(S);delete data.session;download(`motamot-backup-${ymd(new Date())}.json`,JSON.stringify(data,null,2),'application/json');}
 };
 document.addEventListener('click',e=>{
   const dd=$('#dd');
@@ -1655,8 +2002,37 @@ document.addEventListener('input',e=>{
   if(t.dataset&&t.dataset.f&&t.closest('#ed')) editField(t);
   if(t.name==='pal'||t.name==='lang') return;
 });
-document.addEventListener('change',e=>{
+document.addEventListener('change',async e=>{
   const t=e.target;
+  if(t.dataset&&t.dataset.upload&&t.files&&t.files[0]){
+    const kind=t.dataset.upload,file=t.files[0];
+    t.value='';
+    try{
+      toast(tx('ছবি আপলোড হচ্ছে...','Uploading image...'));
+      if(kind==='cover'||kind==='question'){
+        const s=ownSurvey(CUR);if(!s) return;
+        const count=(s.coverMediaId?1:0)+s.questions.filter(q=>q.imageMediaId).length;
+        const replacing=kind==='cover'?!!s.coverMediaId:!!(qOf(s,t.dataset.id)||{}).imageMediaId;
+        if(!replacing&&count>=plan().images) return toast(tx('আপনার প্ল্যানের ছবি-সীমা পূর্ণ','Image limit reached for your plan'));
+        const id=await uploadMedia(file,kind,true);
+        if(kind==='cover') s.coverMediaId=id;
+        else{const q=qOf(s,t.dataset.id);if(q) q.imageMediaId=id;}
+        touch(s,true);
+      }else if(kind==='profile'){
+        const u=me();if(!u) return;
+        u.photoMediaId=await uploadMedia(file,'profile',false);
+        save();route();
+      }else if(kind==='siteLogo'){
+        S.site.logoMediaId=await uploadMedia(file,'logo',true);
+        audit('site logo updated');save();route();
+      }
+      toast(tx('ছবি আপলোড হয়েছে','Image uploaded'));
+    }catch(ex){
+      console.error('image upload',ex);
+      toast(tx('ছবিটি আপলোড করা যায়নি, আবার চেষ্টা করুন','The image could not be uploaded. Please try again.'));
+    }
+    return;
+  }
   if(t.dataset&&t.dataset.f&&t.closest('#ed')) editField(t);
   if(t.dataset&&t.dataset.adm) return;
 });
@@ -1665,60 +2041,121 @@ document.addEventListener('change',e=>{
 function formError(f,msg){const el=$('[data-err]',f)||$('.err',f);if(el) el.textContent=msg;}
 const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||'').trim());
 const mobOk=v=>/^(01\d{9}|8801\d{9})$/.test(String(v||'').replace(/\D/g,''));
-document.addEventListener('submit',e=>{
+document.addEventListener('submit',async e=>{
   const f=e.target.closest('form[data-form]');if(!f) return;
   e.preventDefault();
   const kind=f.dataset.form, d=Object.fromEntries(new FormData(f));
   formError(f,'');
   const u=me();
   if(kind==='login'){
-    const x=S.users.find(y=>y.email.toLowerCase()===String(d.email||'').trim().toLowerCase());
-    if(!x||x.pass!==d.pass) return formError(f,tx('ইমেইল বা পাসওয়ার্ড ভুল','Wrong email or password'));
-    if(x.status==='suspended'&&x.role!=='super') {/* allowed in, status screen shows it */}
-    x.lastLoginAt=Date.now(); S.session=x.id; save(); toast(tx('স্বাগতম!','Welcome!'));
-    return go(x.role==='super'?'/admin':'/app');
+    if(!emailOk(d.email)) return formError(f,tx('সঠিক ইমেইল দিন','Enter a valid email'));
+    try{
+      await FB.auth.signInWithEmailAndPassword(d.email.trim(),d.pass);
+      toast(tx('স্বাগতম!','Welcome!'));
+      // onAuthStateChanged loads data and routes
+    }catch(ex){return formError(f,authError(ex));}
+    return;
+  }
+  if(kind==='forgot'){
+    if(!emailOk(d.email)) return formError(f,tx('সঠিক ইমেইল দিন','Enter a valid email'));
+    try{
+      await FB.auth.sendPasswordResetEmail(d.email.trim());
+      toast(tx('রিসেট লিংক পাঠানো হয়েছে। ইমেইল দেখুন।','Reset link sent. Check your email.'));
+      return go('/login');
+    }catch(ex){return formError(f,authError(ex));}
+  }
+  if(kind==='delreq'){
+    const s=S.surveys.find(x=>x.id===f.dataset.id);
+    if(!s) return;
+    if(!String(d.contact||'').trim()) return formError(f,tx('আপনার নাম বা মোবাইল লিখুন','Enter your name or mobile'));
+    try{
+      await FB.db.collection('deleteRequests').add({surveyId:s.id,ownerId:s.ownerId,
+        contact:String(d.contact).trim(),message:String(d.message||'').trim(),at:Date.now(),status:'open'});
+      toast(tx('অনুরোধ পাঠানো হয়েছে','Request sent'));
+      f.reset();
+    }catch(ex){return formError(f,authError(ex));}
+    return;
   }
   if(kind==='setup'){
-    if(S.users.some(x=>x.role==='super')) return formError(f,tx('সুপার অ্যাডমিন আগে থেকেই আছে','Super admin already exists'));
+    if(FB.setupDone) return formError(f,tx('সেটআপ আগেই সম্পন্ন হয়েছে','Setup is already complete'));
     if(!String(d.name||'').trim()||!emailOk(d.email)) return formError(f,tx('নাম ও সঠিক ইমেইল দিন','Enter a name and a valid email'));
     if(String(d.pass||'').length<8) return formError(f,tx('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে','Password must be at least 8 characters'));
-    const s={id:uid(),name:d.name.trim(),email:d.email.trim(),pass:d.pass,role:'super',status:'active',plan:'pro',createdAt:Date.now(),lastLoginAt:Date.now()};
-    S.users.push(s);S.session=s.id;audit('super admin created',s.id);save();
-    return go('/admin');
+    try{
+      let cred;
+      try{cred=await FB.auth.createUserWithEmailAndPassword(d.email.trim(),d.pass);}
+      catch(ex){
+        if(ex.code==='auth/email-already-in-use')
+          cred=await FB.auth.signInWithEmailAndPassword(d.email.trim(),d.pass);
+        else throw ex;
+      }
+      const uid2=cred.user.uid;
+      const master={id:uid2,name:d.name.trim(),email:d.email.trim(),role:'super',status:'active',plan:'pro',
+        prefs:{pal:0,lang:'bn'},createdAt:Date.now(),lastLoginAt:Date.now()};
+      const batch=FB.db.batch();
+      batch.set(FB.db.collection('users').doc(uid2),cleanDoc(master));
+      batch.set(FB.db.collection('settings').doc('site'),
+        cleanDoc({site:S.site,plans:S.plans,setupDone:true,masterUid:uid2}));
+      seedTemplates().forEach(tpl=>{
+        batch.set(FB.db.collection('templates').doc(tpl.id),cleanDoc(tpl));
+      });
+      await batch.commit();
+      FB.setupDone=true;FB.masterUid=uid2;
+      S.users=[master];S.session=uid2;
+      await loadRoleData();
+      audit('super admin created',uid2);save();
+      toast(tx('সেটআপ সম্পন্ন হয়েছে','Setup complete'));
+      return go('/admin');
+    }catch(ex){console.error('setup',ex);return formError(f,authError(ex));}
   }
   if(kind==='register'){
+    const gu=(FB.user&&!me())?FB.user:null;
     if(!String(d.name||'').trim()) return formError(f,tx('আপনার নাম লিখুন','Enter your name'));
     if(!emailOk(d.email)) return formError(f,tx('সঠিক ইমেইল দিন','Enter a valid email'));
     if(!mobOk(d.mobile)) return formError(f,tx('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)','Enter a valid mobile (01XXXXXXXXX)'));
     if(!d.district) return formError(f,tx('জেলা বেছে নিন','Select a district'));
     if(String(d.purpose||'').trim().length<10) return formError(f,tx('উদ্দেশ্য কমপক্ষে ১০ অক্ষরে লিখুন','Describe your purpose in at least 10 characters'));
-    if(String(d.pass||'').length<8) return formError(f,tx('পাসওয়ার্ড কমপক্ষে ৮ অক্ষর','Password must be at least 8 characters'));
-    if(d.pass!==d.pass2) return formError(f,tx('দুই পাসওয়ার্ড মিলছে না','Passwords do not match'));
+    if(!gu){
+      if(String(d.pass||'').length<8) return formError(f,tx('পাসওয়ার্ড কমপক্ষে ৮ অক্ষর','Password must be at least 8 characters'));
+      if(d.pass!==d.pass2) return formError(f,tx('দুই পাসওয়ার্ড মিলছে না','Passwords do not match'));
+    }
     if(!f.agree.checked) return formError(f,tx('শর্তাবলীতে সম্মতি দিন','Please accept the terms'));
-    if(S.users.some(x=>x.email.toLowerCase()===d.email.trim().toLowerCase())) return formError(f,tx('এই ইমেইল দিয়ে অ্যাকাউন্ট আছে','Email already registered'));
-    const x={id:uid(),role:'customer',name:d.name.trim(),email:d.email.trim(),pass:d.pass,mobile:d.mobile.trim(),
-      orgType:d.orgType||'individual',org:(d.org||'').trim(),district:d.district,purpose:d.purpose.trim(),
-      status:'pending',plan:'free',prefs:{pal:0,lang:'bn'},createdAt:Date.now(),lastLoginAt:Date.now()};
-    S.users.push(x);S.session=x.id;audit('registered: '+x.email,x.id);save();
-    toast(tx('নিবন্ধন জমা হয়েছে','Registration submitted'));
-    return go('/app');
+    try{
+      let authUser=gu;
+      if(!authUser){
+        const cred=await FB.auth.createUserWithEmailAndPassword(d.email.trim(),d.pass);
+        authUser=cred.user;
+        try{await authUser.sendEmailVerification();}catch(e){}
+      }
+      const x={id:authUser.uid,role:'customer',name:d.name.trim(),email:(authUser.email||d.email).trim(),
+        mobile:d.mobile.trim(),orgType:d.orgType||'individual',org:(d.org||'').trim(),district:d.district,
+        purpose:d.purpose.trim(),status:'pending',plan:'free',prefs:{pal:0,lang:'bn'},
+        createdAt:Date.now(),lastLoginAt:Date.now()};
+      await FB.db.collection('users').doc(x.id).set(cleanDoc(x));
+      S.users=[x];S.session=x.id;
+      snapshotSynced();
+      audit('registered: '+x.email,x.id);save();
+      toast(tx('নিবন্ধন জমা হয়েছে','Registration submitted'));
+      return go('/app');
+    }catch(ex){console.error('register',ex);return formError(f,authError(ex));}
   }
   if(!u) return;
   if(kind==='profile'){
-    const name=String(d.name||'').trim(), email=String(d.email||'').trim();
+    const name=String(d.name||'').trim();
     if(!name) return formError(f,tx('নাম লিখুন','Enter a name'));
-    if(!emailOk(email)) return formError(f,tx('সঠিক ইমেইল দিন','Enter a valid email'));
-    if(S.users.some(x=>x.id!==u.id&&x.email.toLowerCase()===email.toLowerCase())) return formError(f,tx('এই ইমেইল ব্যবহৃত','Email already in use'));
     if(!isSuper(u)&&d.mobile&&!mobOk(d.mobile)) return formError(f,tx('সঠিক মোবাইল নম্বর দিন','Enter a valid mobile'));
-    u.name=name;u.email=email;
+    u.name=name;
     if(!isSuper(u)){u.orgType=d.orgType||u.orgType;u.org=(d.org||'').trim();u.mobile=(d.mobile||'').trim();u.district=d.district||u.district;}
     audit('profile updated',u.id);save();toast(tx('প্রোফাইল সংরক্ষিত','Profile saved'));route();
   }
   else if(kind==='pw'){
-    if(d.cur!==u.pass) return formError(f,tx('বর্তমান পাসওয়ার্ড ভুল','Current password is wrong'));
     if(String(d.pass||'').length<8) return formError(f,tx('নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষর','New password must be at least 8 characters'));
     if(d.pass!==d.pass2) return formError(f,tx('দুই পাসওয়ার্ড মিলছে না','Passwords do not match'));
-    u.pass=d.pass;audit('password changed',u.id);save();toast(tx('পাসওয়ার্ড বদলানো হয়েছে','Password updated'));route();
+    try{
+      const cred=firebase.auth.EmailAuthProvider.credential(u.email,d.cur);
+      await FB.user.reauthenticateWithCredential(cred);
+      await FB.user.updatePassword(d.pass);
+      audit('password changed',u.id);save();toast(tx('পাসওয়ার্ড বদলানো হয়েছে','Password updated'));route();
+    }catch(ex){return formError(f,authError(ex));}
   }
   else if(kind==='prefs'){
     u.prefs={pal:+d.pal||0,lang:d.lang==='en'?'en':'bn'};save();toast(tx('ডিফল্ট সংরক্ষিত','Defaults saved'));
@@ -1783,20 +2220,36 @@ function routeCustomer(u,b,c){
   }
   go('/app');
 }
+function loadingView(){
+  pubShell(`<div class="auth card stack center"><div class="spin"></div><p class="muted">${tx('লোড হচ্ছে...','Loading...')}</p></div>`);
+}
+function configNeededView(){
+  setRoot(`<div class="auth card stack" style="margin:40px auto">
+    <h2>${tx('সেটআপ বাকি আছে','Setup needed')}</h2>
+    <p class="muted" style="margin:0">${tx('Firebase সংযোগ এখনো সেট করা হয়নি। firebase-config.js ফাইলে Firebase প্রজেক্টের config বসালেই অ্যাপ চালু হবে। ধাপে ধাপে নির্দেশনা README ফাইলে আছে।','Firebase is not connected yet. Add the Firebase project config in firebase-config.js to start the app. Step by step instructions are in the README file.')}</p>
+  </div>`);
+}
 function route(){
-  purgeOldTrash();
+  if(!FB.configOk) return configNeededView();
+  if(!FB.booted) return loadingView();
   window.scrollTo(0,0);
   const parts=(location.hash.replace(/^#\/?/,'')||'').split('/').filter(Boolean)
     .map(p=>{try{return decodeURIComponent(p);}catch(e){return p;}});
   const [a,b,c]=parts;
   if(a==='s') return publicSurvey(b);
   if(a==='thanks') return thanksView(b);
-  if(!S.users.some(x=>x.role==='super')) return setupView();
   if(a==='privacy'||a==='terms') return legalView(a);
   if(a==='templates') return publicTemplates();
-  if(a==='login') return loginView();
-  if(a==='register') return registerView();
+  if(!FB.setupDone) return setupView();
   const u=me();
+  if(a==='login'||a==='forgot'){
+    if(u) return go(isSuper(u)?'/admin':'/app');
+    return a==='login'?loginView():forgotView();
+  }
+  if(a==='register'){
+    if(u) return go(isSuper(u)?'/admin':'/app');
+    return registerView();
+  }
   if(!u){
     if(a==='app'||a==='admin') return go('/login');
     return homeView();
@@ -1806,17 +2259,82 @@ function route(){
   if(a==='app') return isSuper(u)?go('/admin'):routeCustomer(u,b,c);
   go(isSuper(u)?'/admin':'/app');
 }
-
 /* ---------- boot ---------- */
-(function init(){
-  const t=localStorage.getItem('mm_theme');
-  if(t) document.documentElement.dataset.theme=t;
-  applySite();
-  bindFieldEvents();
+(async function init(){
+  const theme=localStorage.getItem('mm_theme');
+  if(theme) document.documentElement.dataset.theme=theme;
   window.addEventListener('hashchange',route);
   window.addEventListener('afterprint',()=>document.body.classList.remove('printing-poster'));
   if(!location.hash) location.hash='#/';
-  route();
+  FB.configOk=configReady()&&typeof firebase!=='undefined';
+  if(!FB.configOk){route();return;}
+  try{
+    firebase.initializeApp(window.FIREBASE_CONFIG);
+    FB.auth=firebase.auth();
+    FB.db=firebase.firestore();
+    FB.ready=true;
+    const siteKey=window.FIREBASE_APP_CHECK_SITE_KEY;
+    if(siteKey){
+      const sc=document.createElement('script');
+      sc.src='https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js';
+      sc.onload=()=>{
+        try{firebase.appCheck().activate(siteKey,true);}catch(e){console.error('app check',e);}
+      };
+      document.head.appendChild(sc);
+    }
+    route();
+    await loadPublic();
+    let firstAuth=true,profileUnsub=null;
+    FB.auth.onAuthStateChanged(async user=>{
+      FB.user=user;
+      if(profileUnsub){profileUnsub();profileUnsub=null;}
+      if(user){
+        try{
+          const doc=await FB.db.collection('users').doc(user.uid).get();
+          if(doc.exists){
+            const profile=Object.assign({id:doc.id},doc.data());
+            S.users=[profile];S.session=user.uid;
+            profile.lastLoginAt=Date.now();
+            await loadRoleData();
+            save();
+            purgeOldTrash();
+            profileUnsub=FB.db.collection('users').doc(user.uid).onSnapshot(async snap=>{
+              if(!snap.exists) return;
+              const fresh=Object.assign({id:snap.id},snap.data());
+              const cur=me();
+              if(cur&&fresh.status!==cur.status){
+                S.users=[fresh];
+                await loadRoleData();
+                route();
+              }
+            },e=>console.error('profile watch',e));
+          }else{
+            S.users=[];S.session=user.uid;S.surveys=[];S.responses=[];
+            snapshotSynced();
+          }
+        }catch(e){console.error('profile load',e);}
+      }else{
+        S.session=null;
+        if(!firstAuth){
+          const site=S.site,plans=S.plans,templates=S.templates;
+          S=blankState();S.site=site;S.plans=plans;S.templates=templates;
+          snapshotSynced();
+        }
+      }
+      firstAuth=false;
+      FB.booted=true;
+      const hash=location.hash.replace(/^#\/?/,'');
+      if(user&&me()&&['login','forgot','register',''].includes(hash))
+        go(isSuper(me())?'/admin':'/app');
+      else if(user&&!me()&&FB.setupDone&&hash!=='register')
+        go('/register');
+      route();
+    });
+  }catch(e){
+    console.error('firebase init',e);
+    FB.configOk=false;
+    route();
+  }
 })();
 </script>
 </body>

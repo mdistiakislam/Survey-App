@@ -1,0 +1,418 @@
+rules_version = '2';
+
+// Motamot Survey App - Firestore Security Rules
+// Spark free tier, client side compat SDK. No Cloud Functions are used,
+// so these rules are the only server side protection. Publish them before
+// the first run setup, and never leave the database in open test mode.
+//
+// Collections:
+//   users/{uid}            role super or customer, approval status, plan
+//   surveys/{id}           ownerId, slug, status draft/live/closed, counters
+//   responses/{id}         visitor answers, surveyId, ownerId, consentAt
+//   guards/{guardId}       dedupe guard, id is a hash, made with the response
+//   slugs/{slug}           public slug to surveyId lookup, unique by doc id
+//   templates/{id}         master managed, published ones are public
+//   settings/site          public site settings, masterUid, setupDone
+//   auditLogs/{id}         who did what, master reads only
+//   media/{id}             small images as dataUrl, capped below
+//   deleteRequests/{id}    visitor request to delete their response data
+//
+// Known limits of rules language, handled in the client instead:
+// 1. Survey start and end are stored as strings. Rules cannot parse and
+//    compare those date strings against request.time reliably, so the
+//    date window is checked in the client. Rules still require the
+//    survey to be live, not deleted, owner active, consent present,
+//    owner matching, and the response limit not yet reached. The owner
+//    should close the survey when the end date passes.
+// 2. Required respondent fields and required questions come from the
+//    survey config, which is dynamic. Rules only check that respondent
+//    and answers are maps. The client enforces the required fields.
+// 3. A response rule cannot prove that a guard doc was created in the
+//    same batch, because the guard id is a hash the rule cannot know.
+//    The client creates guard, response and counter in one batch.
+//    Dedupe is therefore a client level guard, not a hard guarantee.
+// 4. A counter only update cannot prove that a response doc was created
+//    in the same batch for the same reason. Rules limit visitors to
+//    raising starts or responseCount by exactly 1 on a live survey.
+//    Enable App Check later to make scripted abuse much harder.
+// 5. Plan limits (surveys, questions, images per plan) are enforced in
+//    the client and by the master. Rules enforce the per survey
+//    response limit field only.
+//
+// List query note: owner list screens must query with ownerId equal to
+// the signed in uid, and public template lists with published equal to
+// true, otherwise Firestore cannot prove the read rule for the list.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function safeUid() {
+      return signedIn() ? request.auth.uid : '';
+    }
+
+    function userPath() {
+      return /databases/$(database)/documents/users/$(safeUid());
+    }
+
+    function settingsPath() {
+      return /databases/$(database)/documents/settings/site;
+    }
+
+    function surveyPath(surveyId) {
+      return /databases/$(database)/documents/surveys/$(surveyId);
+    }
+
+    function slugPath(slug) {
+      return /databases/$(database)/documents/slugs/$(slug);
+    }
+
+    // Master is the signed in user whose own users doc has role super.
+    function isMaster() {
+      return signedIn()
+        && exists(userPath())
+        && get(userPath()).data.get('role', '') == 'super';
+    }
+
+    function isActiveCustomer() {
+      return signedIn()
+        && exists(userPath())
+        && get(userPath()).data.get('role', '') == 'customer'
+        && get(userPath()).data.get('status', '') == 'active';
+    }
+
+    function canCreateSurveyContent() {
+      return isMaster() || isActiveCustomer();
+    }
+
+    // True only inside the first run setup batch: settings/site does not
+    // exist before the batch, and after the batch it names this user as
+    // master with setupDone true. This lets the setup batch also create
+    // seed templates, because the master users doc does not exist yet
+    // when isMaster() reads the pre batch state. The settings create
+    // rule below also requires the super users doc in the same batch,
+    // so this cannot be used on its own to gain master rights.
+    function isSetupMaster() {
+      return signedIn()
+        && !exists(settingsPath())
+        && existsAfter(settingsPath())
+        && getAfter(settingsPath()).data.get('masterUid', '') == safeUid()
+        && getAfter(settingsPath()).data.get('setupDone', false) == true;
+    }
+
+    function isOwnerOf(data) {
+      return signedIn() && data.get('ownerId', '') == safeUid();
+    }
+
+    // Survey is open for visitors right now.
+    function surveyIsLive(surveyId) {
+      return exists(surveyPath(surveyId))
+        && get(surveyPath(surveyId)).data.get('status', '') == 'live'
+        && get(surveyPath(surveyId)).data.get('deleted', false) != true
+        && get(surveyPath(surveyId)).data.get('ownerActive', false) == true;
+    }
+
+    // Only call after surveyIsLive or an exists check on the same survey.
+    function surveyOwnerId(surveyId) {
+      return get(surveyPath(surveyId)).data.get('ownerId', '');
+    }
+
+    // limit 0 means unlimited. responseCount is the pre batch value, so
+    // a new response is allowed only while the count is below the limit.
+    function surveyHasRoom(surveyId) {
+      return get(surveyPath(surveyId)).data.get('limit', 0) == 0
+        || get(surveyPath(surveyId)).data.get('responseCount', 0)
+             < get(surveyPath(surveyId)).data.get('limit', 0);
+    }
+
+    // Visitor counter update: only starts and/or responseCount change,
+    // each by exactly plus 1, on a live survey with an active owner.
+    // The client must not touch updatedAt or any other field in the
+    // same write, or this check will deny the update.
+    function isCounterOnlyUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return resource.data.get('status', '') == 'live'
+        && resource.data.get('deleted', false) != true
+        && resource.data.get('ownerActive', false) == true
+        && changed.hasAny(['starts', 'responseCount'])
+        && changed.hasOnly(['starts', 'responseCount'])
+        && (!changed.hasAny(['starts'])
+            || request.resource.data.get('starts', 0)
+                 == resource.data.get('starts', 0) + 1)
+        && (!changed.hasAny(['responseCount'])
+            || (request.resource.data.get('responseCount', 0)
+                  == resource.data.get('responseCount', 0) + 1
+                && (resource.data.get('limit', 0) == 0
+                    || request.resource.data.get('responseCount', 0)
+                         <= resource.data.get('limit', 0))));
+    }
+
+    // Images are compressed in the browser to under 100 KB, so the
+    // base64 dataUrl stays near 136k characters. Cap it at 160000
+    // characters so nobody can store large files in Firestore.
+    function mediaDataOk(data) {
+      return data.get('dataUrl', '') is string
+        && data.get('dataUrl', '').size() > 0
+        && data.get('dataUrl', '').size() <= 160000
+        && data.get('dataUrl', '').matches('data:image/.*')
+        && data.get('kind', '') is string
+        && data.get('kind', '').size() > 0;
+    }
+
+    // ---------- Site settings ----------
+
+    match /settings/{settingId} {
+      // Anyone can read the public site settings.
+      allow read: if settingId == 'site' || isMaster();
+
+      // First run setup only: settings/site does not exist before the
+      // batch, the new doc marks setup done with this user as master,
+      // and the same batch creates the super users doc for this user.
+      // After setup, only the master can create settings docs.
+      allow create: if isMaster()
+        || (settingId == 'site'
+            && signedIn()
+            && !exists(settingsPath())
+            && request.resource.data.get('setupDone', false) == true
+            && request.resource.data.get('masterUid', '') == safeUid()
+            && existsAfter(userPath())
+            && getAfter(userPath()).data.get('role', '') == 'super'
+            && getAfter(userPath()).data.get('status', '') == 'active');
+
+      allow update, delete: if isMaster();
+    }
+
+    // ---------- Users ----------
+
+    match /users/{userId} {
+      allow read: if isMaster()
+        || (signedIn() && userId == safeUid());
+
+      // A signed in user creates only their own doc. Normal signup is
+      // customer, pending, free plan, and waits for master approval.
+      // Super plus active is allowed only in the first run setup batch,
+      // proven by settings/site appearing in the same batch with this
+      // user as masterUid.
+      allow create: if signedIn()
+        && userId == safeUid()
+        && (
+          (request.resource.data.get('role', '') == 'customer'
+           && request.resource.data.get('status', '') == 'pending'
+           && request.resource.data.get('plan', '') == 'free')
+          ||
+          (request.resource.data.get('role', '') == 'super'
+           && request.resource.data.get('status', '') == 'active'
+           && !exists(settingsPath())
+           && existsAfter(settingsPath())
+           && getAfter(settingsPath()).data.get('masterUid', '') == safeUid()
+           && getAfter(settingsPath()).data.get('setupDone', false) == true)
+        );
+
+      // Master can update anything, including role, status and plan.
+      // A user can update only their own profile fields. Role, status,
+      // plan and email cannot be changed by the user themselves, which
+      // also blocks self approval and self upgrade to pro.
+      allow update: if isMaster()
+        || (signedIn()
+            && userId == safeUid()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['name', 'mobile', 'orgType', 'org', 'district',
+                           'purpose', 'prefs', 'photoMediaId',
+                           'lastLoginAt']));
+
+      allow delete: if isMaster();
+    }
+
+    // ---------- Surveys ----------
+
+    match /surveys/{surveyId} {
+      // Owner and master always. Anyone else only when the survey is
+      // live or closed and not deleted, so drafts stay private.
+      allow read: if isMaster()
+        || isOwnerOf(resource.data)
+        || (resource.data.get('status', '') in ['live', 'closed']
+            && resource.data.get('deleted', false) != true);
+
+      // Active customers and the master create surveys for themselves.
+      // The slug doc must exist after the batch and point back to this
+      // survey and owner, so a survey can never take a slug that is
+      // missing or owned by someone else. This also covers the
+      // duplicate flow, which must create its new slug doc in the
+      // same batch as the copied survey.
+      allow create: if canCreateSurveyContent()
+        && request.resource.data.get('ownerId', '') == safeUid()
+        && request.resource.data.get('slug', '') is string
+        && request.resource.data.get('slug', '').size() > 0
+        && existsAfter(slugPath(request.resource.data.slug))
+        && getAfter(slugPath(request.resource.data.slug)).data
+             .get('surveyId', '') == surveyId
+        && getAfter(slugPath(request.resource.data.slug)).data
+             .get('ownerId', '') == safeUid();
+
+      // Owner edits, but cannot hand the survey to another owner. If
+      // the slug changes, the new slug doc must exist after the batch
+      // and point back to this survey and owner. Visitors may only do
+      // the counter update described above.
+      allow update: if isMaster()
+        || (isOwnerOf(resource.data)
+            && request.resource.data.get('ownerId', '')
+                 == resource.data.get('ownerId', '')
+            && (request.resource.data.get('slug', '')
+                  == resource.data.get('slug', '')
+                || (request.resource.data.get('slug', '') is string
+                    && request.resource.data.get('slug', '').size() > 0
+                    && existsAfter(slugPath(request.resource.data.slug))
+                    && getAfter(slugPath(request.resource.data.slug)).data
+                         .get('surveyId', '') == surveyId
+                    && getAfter(slugPath(request.resource.data.slug)).data
+                         .get('ownerId', '') == safeUid())))
+        || isCounterOnlyUpdate();
+
+      allow delete: if isMaster() || isOwnerOf(resource.data);
+    }
+
+    // ---------- Responses ----------
+
+    match /responses/{responseId} {
+      // Only the survey owner and the master can read responses.
+      // Visitors can never read responses back.
+      allow read, update, delete: if isMaster()
+        || isOwnerOf(resource.data);
+
+      // Anyone may submit, with no account, only to a live survey
+      // whose owner is active and whose limit is not yet reached.
+      // The response ownerId must match the survey owner, consent must
+      // be present, and respondent and answers must be maps. See the
+      // header notes for the date window and required field limits.
+      allow create: if request.resource.data.get('surveyId', '') is string
+        && request.resource.data.get('surveyId', '').size() > 0
+        && surveyIsLive(request.resource.data.surveyId)
+        && request.resource.data.get('ownerId', '')
+             == surveyOwnerId(request.resource.data.surveyId)
+        && 'consentAt' in request.resource.data
+        && request.resource.data.consentAt != null
+        && request.resource.data.consentAt != false
+        && request.resource.data.consentAt != ''
+        && request.resource.data.get('respondent', null) is map
+        && request.resource.data.get('answers', null) is map
+        && surveyHasRoom(request.resource.data.surveyId);
+    }
+
+    // ---------- Dedupe guards ----------
+
+    match /guards/{guardId} {
+      allow read, delete: if isMaster() || isOwnerOf(resource.data);
+
+      // Created by the visitor in the same batch as the response.
+      // The doc id is a hash, so a second submit with the same device
+      // or mobile fails because the guard doc already exists and a
+      // create on an existing doc is not allowed here.
+      allow create: if request.resource.data.get('surveyId', '') is string
+        && request.resource.data.get('surveyId', '').size() > 0
+        && surveyIsLive(request.resource.data.surveyId)
+        && request.resource.data.get('ownerId', '')
+             == surveyOwnerId(request.resource.data.surveyId);
+
+      allow update: if false;
+    }
+
+    // ---------- Slugs ----------
+
+    match /slugs/{slug} {
+      // Public read is needed for the share link lookup and for the
+      // uniqueness check before creating a survey.
+      allow read: if true;
+
+      allow create: if canCreateSurveyContent()
+        && request.resource.data.get('ownerId', '') == safeUid();
+
+      // Owner or master. The owner cannot transfer a slug to another
+      // ownerId.
+      allow update: if isMaster()
+        || (isOwnerOf(resource.data)
+            && request.resource.data.get('ownerId', '')
+                 == resource.data.get('ownerId', ''));
+
+      allow delete: if isMaster() || isOwnerOf(resource.data);
+    }
+
+    // ---------- Templates ----------
+
+    match /templates/{templateId} {
+      allow read: if resource.data.get('published', false) == true
+        || isMaster();
+
+      // Master only. isSetupMaster covers seed templates created in
+      // the first run setup batch, before the master users doc exists
+      // in the pre batch state that isMaster reads.
+      allow create: if isMaster() || isSetupMaster();
+
+      allow update, delete: if isMaster();
+    }
+
+    // ---------- Audit logs ----------
+
+    match /auditLogs/{logId} {
+      // Signed in users write their own log entries only.
+      allow create: if signedIn()
+        && request.resource.data.get('whoUid', '') == safeUid();
+
+      allow read, delete: if isMaster();
+
+      allow update: if false;
+    }
+
+    // ---------- Media ----------
+
+    match /media/{mediaId} {
+      allow read: if resource.data.get('public', false) == true
+        || isMaster()
+        || isOwnerOf(resource.data);
+
+      allow create: if signedIn()
+        && request.resource.data.get('ownerId', '') == safeUid()
+        && mediaDataOk(request.resource.data);
+
+      // Owner or master, with the same dataUrl size cap on update.
+      // The owner cannot transfer media to another ownerId.
+      allow update: if (isMaster() && mediaDataOk(request.resource.data))
+        || (isOwnerOf(resource.data)
+            && request.resource.data.get('ownerId', '')
+                 == resource.data.get('ownerId', '')
+            && mediaDataOk(request.resource.data));
+
+      allow delete: if isMaster() || isOwnerOf(resource.data);
+    }
+
+    // ---------- Delete requests ----------
+
+    match /deleteRequests/{requestId} {
+      // Anyone may ask for their data to be deleted, but the request
+      // must name a real survey and that survey owner. The survey does
+      // not need to be live, since requests often come after closing.
+      allow create: if request.resource.data.get('surveyId', '') is string
+        && request.resource.data.get('surveyId', '').size() > 0
+        && exists(surveyPath(request.resource.data.surveyId))
+        && request.resource.data.get('ownerId', '')
+             == surveyOwnerId(request.resource.data.surveyId);
+
+      allow read, delete: if isMaster() || isOwnerOf(resource.data);
+
+      allow update: if isMaster()
+        || (isOwnerOf(resource.data)
+            && request.resource.data.get('ownerId', '')
+                 == resource.data.get('ownerId', ''));
+    }
+
+    // ---------- Default deny ----------
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

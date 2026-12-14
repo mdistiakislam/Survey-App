@@ -2094,6 +2094,69 @@ function purgeOldTrash(){
   }
   return gone;
 }
+/* ---------- trash management ---------- */
+const trashedSurveys=()=>S.surveys.filter(x=>x.deleted)
+  .sort((a,b)=>(a.deletedAt||0)-(b.deletedAt||0));
+const trashDaysLeft=s=>typeof s.deletedAt==='number'
+  ?Math.max(0,30-Math.floor((Date.now()-s.deletedAt)/DAY)):30;
+const surveyMediaIds=s=>[...new Set([s.coverMediaId,
+  ...((s.questions||[]).map(q=>q.imageMediaId))].filter(Boolean))];
+const surveyTrashBytes=s=>JSON.stringify(s).length+200
+  +responsesOf(s).reduce((a,r)=>a+JSON.stringify(r).length+200,0);
+/* Permanently delete trashed surveys with responses, guards and
+   unreferenced cover/question images. Local removal syncs survey,
+   response and slug deletes; leftover responses/guards/media are
+   deleted directly. Media delete is master/owner only in rules,
+   so a team admin's media delete may fail silently (survey and
+   responses still go). Brand logo media is shared, never touched. */
+function permanentlyDeleteSurveys(ids){
+  const targets=S.surveys.filter(x=>ids.includes(x.id)&&x.deleted);
+  if(!targets.length) return 0;
+  const gone=targets.map(x=>x.id);
+  const mediaIds=[...new Set(targets.flatMap(surveyMediaIds))]
+    .filter(id=>!S.surveys.some(x=>!gone.includes(x.id)&&surveyMediaIds(x).includes(id)));
+  S.surveys=S.surveys.filter(x=>!gone.includes(x.id));
+  S.responses=S.responses.filter(r=>!gone.includes(r.surveyId));
+  if(FB.ready&&FB.user){
+    gone.forEach(id=>{
+      ['responses','guards'].forEach(coll=>{
+        FB.db.collection(coll).where('surveyId','==',id).get()
+          .then(snap=>{if(snap.empty) return;
+            const b=FB.db.batch();snap.docs.forEach(d=>b.delete(d.ref));
+            return b.commit();})
+          .catch(e=>console.error('trash cascade',coll,e));
+      });
+    });
+    mediaIds.forEach(id=>FB.db.collection('media').doc(id).delete()
+      .catch(e=>console.error('trash media',e)));
+  }
+  audit('survey purged: '+gone.length+' from trash',gone.join(','));
+  save();
+  return gone.length;
+}
+function trashView(admin){
+  const u=me();
+  const list=admin?trashedSurveys():trashedSurveys().filter(x=>x.ownerId===u.id);
+  const totalBytes=list.reduce((a,x)=>a+surveyTrashBytes(x),0);
+  const rows=list.map(x=>{
+    const owner=S.users.find(y=>y.id===x.ownerId)||{name:x.ownerName||'-'};
+    const left=trashDaysLeft(x);
+    return `<div class="card stack" style="margin-bottom:10px">
+      <div class="row"><b class="grow">${esc(x.title||tx('শিরোনাম নেই','Untitled'))}</b>
+        <span class="pill">${left>0?tx(N(left)+' দিন বাকি',left+' day(s) left'):tx('আজই মুছবে','Due today')}</span></div>
+      <p class="muted small" style="margin:0">${admin?nameWithClientId(owner)+' · ':''}${tx('ট্র্যাশে গেছে','Trashed')}: ${x.deletedAt?fmtDay(x.deletedAt):'-'} · ${tx('উত্তর','Responses')}: ${N(responsesOf(x).length)} · ${tx('আনুমানিক মাপ','Est. size')}: ${fmtBytes(surveyTrashBytes(x))}</p>
+      <div class="row">
+        ${admin?'':`<button class="btn sm" data-act="restore" data-id="${x.id}">${tx('ফিরিয়ে আনুন','Restore')}</button>`}
+        <button class="btn sm danger" data-act="trashpurge" data-id="${x.id}">${ic('trash')}${tx('স্থায়ীভাবে মুছুন','Delete forever')}</button>
+      </div></div>`;
+  }).join('');
+  shell('trash',tx('ট্র্যাশ','Trash'),`
+  <div class="page-h"><div><p class="muted small">${tx('ট্র্যাশের সার্ভে ৩০ দিন পর নিজে নিজেই স্থায়ীভাবে মুছে যায়। জায়গা খালি করতে চাইলে এখনই মুছে ফেলুন, উত্তরসহ সব মুছে যাবে, ফেরত আনা যাবে না।','Trashed surveys delete themselves for good after 30 days. Delete now to free space; answers go too and it cannot be undone.')}</p></div>
+    <div class="grow"></div>
+    ${list.length?`<button class="btn danger" data-act="trashpurgeall">${ic('trash')}${tx('সব মুছে ফেলুন','Delete all')} (${N(list.length)})</button>`:''}</div>
+  ${list.length?`<p class="muted small">${tx('মোট','Total')}: ${N(list.length)} ${tx('টি সার্ভে','surveys')} · ${tx('আনুমানিক','about')} ${fmtBytes(totalBytes)}</p>${rows}`
+    :`<div class="card stack center"><h3>${tx('ট্র্যাশ খালি','Trash is empty')}</h3><p class="muted" style="margin:0">${tx('মুছে ফেলা সার্ভে এখানে জমা হয়, ৩০ দিন পর নিজে নিজেই স্থায়ীভাবে মুছে যায়।','Deleted surveys sit here and delete themselves for good after 30 days.')}</p></div>`}`);
+}
 function lum(hex){
   const v=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)/255).map(x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4));
   return .2126*v[0]+.7152*v[1]+.0722*v[2];
@@ -2165,6 +2228,7 @@ const ic=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColo
 const NAV_CUSTOMER=[
   {k:'overview',l:['ড্যাশবোর্ড','Dashboard'],ic:'home',h:'/app'},
   {k:'surveys',l:['আমার সার্ভে','My surveys'],ic:'list',h:'/app/surveys'},
+  {k:'trash',l:['ট্র্যাশ','Trash'],ic:'trash',h:'/app/trash'},
   {k:'templates',l:['টেমপ্লেট','Templates'],ic:'layers',h:'/app/templates'},
   {k:'notifications',l:['নোটিফিকেশন','Notifications'],ic:'bell',h:'/app/notifications'},
   {k:'reports',l:['সমস্যা রিপোর্ট','Report a problem'],ic:'flag',h:'/app/reports'},
@@ -2176,6 +2240,7 @@ const NAV_SUPER=[
   {k:'customers',l:['গ্রাহক','Customers'],ic:'users',h:'/admin/customers',g:['চালনা','Operations']},
   {k:'approvals',l:['অনুমোদন','Approvals'],ic:'check',h:'/admin/approvals',g:['চালনা','Operations']},
   {k:'surveys',l:['সব সার্ভে','All surveys'],ic:'file',h:'/admin/surveys',g:['চালনা','Operations']},
+  {k:'trash',l:['ট্র্যাশ','Trash'],ic:'trash',h:'/admin/trash',g:['চালনা','Operations']},
   {k:'reports',l:['সমস্যা রিপোর্ট','Problem reports'],ic:'flag',h:'/admin/reports',g:['চালনা','Operations']},
   {k:'notifications',l:['নোটিফিকেশন','Notifications'],ic:'bell',h:'/admin/notifications',g:['চালনা','Operations']},
   {k:'visitors',l:['ভিজিটর ইনসাইট','Visitor insights'],ic:'bar',h:'/admin/visitors',g:['চালনা','Operations']},
@@ -2201,6 +2266,7 @@ const navItems=(list,active,pendN)=>list.map(n=>{
   if(n.k==='payments') badge=pendingPayments().length;
   if(n.k==='notifications') badge=unreadNotifCount();
   if(n.k==='reports'&&hasPerm(me(),'reports')) badge=(S.reports||[]).filter(r=>r.status==='new').length;
+  if(n.k==='trash') badge=trashedSurveys().filter(x=>isSuper(me())||hasPerm(me(),'surveys')&&appPath().startsWith('/admin')||x.ownerId===(me()||{}).id).length;
   return {...n,badge,on:n.k===active};
 });
 function ddHTML(u,sup,pendN,adm){
@@ -2254,7 +2320,7 @@ const sideCollapsed=()=>{try{return localStorage.getItem('mm_side')==='1';}catch
 function shell(active,title,body,actions){
   const u=me(), sup=isSuper(u);
   const adm=isAdminUser(u)&&appPath().startsWith('/admin');
-  const list=adm?NAV_SUPER.filter(n=>hasPerm(u,n.k)):NAV_CUSTOMER;
+  const list=adm?NAV_SUPER.filter(n=>hasPerm(u,n.k==='trash'?'surveys':n.k)):NAV_CUSTOMER;
   const pendN=adm&&hasPerm(u,'approvals')?pendingUsers().length:0;
   const items=navItems(list,active,pendN);
   let lastG='';
@@ -4071,6 +4137,11 @@ function superOverview(){
     ${inbox.length?inbox.map(x=>`<a class="inbox-item" href="${x[0]}"><span>${x[1]}</span><span class="grow"><b>${x[2]}</b><br><span class="muted small">${x[3]}</span></span>${x[4]?`<span class="pill st-pending">${tx('জরুরি','Urgent')}</span>`:''}<span>→</span></a>`).join('')
       :`<p class="muted" style="margin:0">${tx('সব ঠিক আছে, আজ জরুরি কিছু নেই।','All clear. Nothing urgent today.')}</p>`}
   </div>
+  <div class="card stack" style="margin-bottom:12px">
+    <div class="row"><b class="grow">${tx('ট্র্যাশ','Trash')}</b><b>${N(trashList.length)} ${tx('টি সার্ভে','surveys')} · ${tx('আনুমানিক','about')} ${fmtBytes(trashBytes)}</b></div>
+    <p class="muted small" style="margin:0">${tx('ট্র্যাশের সার্ভেও জায়গা নেয়। ৩০ দিন পর নিজে নিজেই মুছে যায়, চাইলে এখনই মুছে জায়গা খালি করুন।','Trashed surveys still take space. They delete themselves after 30 days, or delete them now to free space.')}</p>
+    <div class="row"><a class="btn sm danger" href="/admin/trash">${ic('trash')}${tx('ট্র্যাশ খুলুন','Open trash')}</a></div>
+  </div>
   <div class="two" style="margin-bottom:12px">
     <div class="card stack"><h3>${tx('নতুন নিবন্ধন, শেষ ১৪ দিন','New registrations, last 14 days')}</h3>${trendHTML(last14(u=>u.createdAt,cs))}</div>
     <div class="card stack"><h3>${tx('উত্তর, শেষ ১৪ দিন','Responses, last 14 days')}</h3>${trendHTML(last14(r=>r.at,S.responses))}</div>
@@ -4991,6 +5062,8 @@ function storageView(){
       localStorage.setItem('mm_storage_snap',JSON.stringify({at:Date.now(),bytes:total}));
   }catch(e){}
   const lastBackup=(()=>{try{return +localStorage.getItem('mm_last_backup')||0;}catch(e){return 0;}})();
+  const trashList=trashedSurveys();
+  const trashBytes=trashList.reduce((a,x)=>a+surveyTrashBytes(x),0);
   const biggest=customers().map(u=>({u,bytes:estBytes(mySurveys(u))+estBytes(ownerResponses(u))}))
     .sort((a,b)=>b.bytes-a.bytes).slice(0,5).filter(x=>x.bytes>0);
   shell('storage',tx('স্টোরেজ স্ট্যাটাস','Storage Status'),`
@@ -5282,7 +5355,7 @@ const AUDIT_BN={'approved':'অনুমোদন দিয়ে দেওয�
  'suspended':'গ্রাহক স্থগিত করা হয়েছে','reactivated':'গ্রাহক আবার চালু করা হয়েছে',
  'survey created':'সার্ভে তৈরি করা হয়েছে','survey published':'সার্ভে প্রকাশ করা হয়েছে',
  'survey closed':'সার্ভে বন্ধ করা হয়েছে','survey archived':'সার্ভে আর্কাইভ করা হয়েছে','survey reactivated':'সার্ভে আবার চালু করা হয়েছে','survey trashed':'সার্ভে ট্র্যাশে পাঠানো হয়েছে',
- 'survey purged':'সার্ভে স্থায়ীভাবে মোছা হয়েছে','survey duplicated':'সার্ভে ডুপ্লিকেট করা হয়েছে',
+ 'survey purged':'সার্ভে স্থায়ীভাবে মোছা হয়েছে','survey purged: ':'ট্র্যাশ থেকে স্থায়ীভাবে মোছা হয়েছে: ','survey duplicated':'সার্ভে ডুপ্লিকেট করা হয়েছে',
  'response deleted':'উত্তর মোছা হয়েছে','profile updated':'প্রোফাইল আপডেট করা হয়েছে',
  'password changed':'পাসওয়ার্ড বদলে গেছে','password reset link sent':'রিসেট লিংক পাঠানো হয়েছে',
  'manual password set':'নিজে নতুন পাসওয়ার্ড বসানো হয়েছে','plans updated':'প্ল্যান আপডেট করা হয়েছে',
@@ -5574,15 +5647,28 @@ const ACT={
     refundCountedDraft(s);S.surveys=S.surveys.filter(x=>x.id!==s.id);audit('draft discarded',s.id);save();route();
   },
   restore(el){const s=ownSurvey(el.dataset.id);if(!s) return;s.deleted=false;delete s.deletedAt;if(s.deletedFrom){s.status=s.deletedFrom;delete s.deletedFrom;}save();route();},
-  async purge(el){
-    const s=ownSurvey(el.dataset.id);if(!s) return;
+  async purge(el){return ACT.trashpurge(el);},
+  async trashpurge(el){
+    const u=me(), admin=appPath().startsWith('/admin');
+    if(admin&&!hasPerm(u,'surveys')) return;
+    const s=S.surveys.find(x=>x.id===el.dataset.id&&x.deleted
+      &&(admin||x.ownerId===u.id)); if(!s) return;
     if(!await confirmDialog({icon:'🗑',danger:true,title:tx('স্থায়ীভাবে মুছবেন?','Delete forever?'),
-      body:tx('এটা আর ফেরত আনা যাবে না।','This cannot be undone.'),ok:tx('মুছে ফেলুন','Delete')})) return;
-    S.surveys=S.surveys.filter(x=>x.id!==s.id);S.responses=S.responses.filter(r=>r.surveyId!==s.id);
-    FB.db.collection('guards').where('surveyId','==',s.id).get()
-      .then(snap=>{const b=FB.db.batch();snap.docs.forEach(d=>b.delete(d.ref));return b.commit();})
-      .catch(e=>console.error('guard purge',e));
-    audit('survey purged',s.id);save();route();
+      body:tx(`"${s.title}" উত্তরসহ একেবারে মুছে যাবে। এটা আর ফেরত আনা যাবে না।`,`"${s.title}" and its answers will be gone for good. This cannot be undone.`),
+      ok:tx('মুছে ফেলুন','Delete')})) return;
+    permanentlyDeleteSurveys([s.id]);
+    toast(tx('স্থায়ীভাবে মুছে ফেলা হয়েছে','Deleted for good'));route();
+  },
+  async trashpurgeall(){
+    const u=me(), admin=appPath().startsWith('/admin');
+    if(admin&&!hasPerm(u,'surveys')) return;
+    const list=admin?trashedSurveys():trashedSurveys().filter(x=>x.ownerId===u.id);
+    if(!list.length) return;
+    if(!await confirmDialog({icon:'🗑',danger:true,title:tx('ট্র্যাশের সব মুছে ফেলবেন?','Delete everything in trash?'),
+      body:tx(`${bnNum(list.length)}টি সার্ভে উত্তরসহ একেবারে মুছে যাবে। এটা আর ফেরত আনা যাবে না।`,`${list.length} surveys and their answers will be gone for good. This cannot be undone.`),
+      ok:tx('সব মুছে ফেলুন','Delete all')})) return;
+    permanentlyDeleteSurveys(list.map(x=>x.id));
+    toast(tx('ট্র্যাশ খালি করা হয়েছে','Trash emptied'));route();
   },
   pub(el){
     const s=ownSurvey(el.dataset.id||CUR); if(!s) return;
@@ -6661,7 +6747,7 @@ document.addEventListener('submit',async e=>{
 });
 
 /* ---------- router ---------- */
-const ADMIN_ROUTE_TAB={'':'overview',customers:'customers',customer:'customers',approvals:'approvals',finance:'finance',visitors:'visitors',system:'system',payments:'payments','payment-methods':'payment-methods',faq:'faq',pages:'pages',surveys:'surveys',survey:'surveys',templates:'templates',plans:'plans',notifications:'notifications',reports:'reports',storage:'storage',brand:'brand',site:'brand',audit:'audit',team:'team',profile:'profile',settings:'settings',setting:'settings'};
+const ADMIN_ROUTE_TAB={'':'overview',customers:'customers',customer:'customers',approvals:'approvals',finance:'finance',visitors:'visitors',system:'system',payments:'payments','payment-methods':'payment-methods',faq:'faq',pages:'pages',surveys:'surveys',survey:'surveys',trash:'surveys',templates:'templates',plans:'plans',notifications:'notifications',reports:'reports',storage:'storage',brand:'brand',site:'brand',audit:'audit',team:'team',profile:'profile',settings:'settings',setting:'settings'};
 function noAccessView(tab){
   const u=me();
   shell(tab||'overview',tx('অনুমতি নেই','No access'),`
@@ -6692,6 +6778,7 @@ function routeSuper(b,c,d){
   if(b==='faq') return faqAdmin();
   if(b==='pages') return pagesAdmin();
   if(b==='surveys') return allSurveysView();
+  if(b==='trash') return trashView(true);
   if(b==='templates') return c?templateEditor(c):templatesAdmin();
   if(b==='plans') return plansView();
   if(b==='notifications') return notificationsAdmin();
@@ -6707,6 +6794,7 @@ function routeCustomer(u,b,c){
   if(u.status!=='active') return statusScreen(u);
   if(!b) return custOverview(u);
   if(b==='surveys') return surveysView();
+  if(b==='trash') return trashView(false);
   if(b==='templates') return customerTemplates();
   if(b==='notifications') return notificationsView();
   if(b==='reports') return reportsView();

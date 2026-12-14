@@ -742,22 +742,52 @@ function authError(e){
 function settingsJSON(){
   return JSON.stringify({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedTemplatesV3:!!S.seedTemplatesV3,seedPlansV2:!!S.seedPlansV2,seedPlansV3:!!S.seedPlansV3,setupDone:FB.setupDone,masterUid:FB.masterUid});
 }
+let syncTimer=null,syncing=false,syncAgain=false;
 function snapshotSynced(){
   const map=a=>{const o={};a.forEach(x=>{o[x.id]=JSON.stringify(cleanDoc(x));});return o;};
-  SYNCED={users:map(S.users),surveys:map(S.surveys),responses:map(S.responses),
+  const next={users:map(S.users),surveys:map(S.surveys),responses:map(S.responses),
     templates:map(S.templates),notifications:map(S.notifications||[]),reports:map(S.reports||[]),payments:map(S.payments||[]),adminNotes:map(S.adminNotes||[]),settings:settingsJSON(),
     auditIds:new Set(S.audit.map(a=>a.id).filter(Boolean))};
+  /* A reload (e.g. auth listener firing after re-authentication)
+     can land between save() and its debounced sync. Snapshotting
+     then would mark unsaved edits as synced and they would never
+     reach Firestore. Keep the old synced values for anything that
+     differs, so the pending sync still writes them. */
+  if(syncTimer||syncing){
+    ['users','surveys','responses','templates','notifications','reports','payments','adminNotes'].forEach(c=>{
+      Object.keys(next[c]).forEach(id=>{
+        if(SYNCED[c]&&SYNCED[c][id]!==undefined&&SYNCED[c][id]!==next[c][id]) next[c][id]=SYNCED[c][id];
+        else if(SYNCED[c]&&SYNCED[c][id]===undefined&&S.session) delete next[c][id];
+      });
+      Object.keys(SYNCED[c]||{}).forEach(id=>{if(next[c][id]===undefined) next[c][id]=SYNCED[c][id];});
+    });
+    if(SYNCED.settings&&SYNCED.settings!==next.settings) next.settings=SYNCED.settings;
+    SYNCED.auditIds.forEach(id=>next.auditIds.delete(id));
+    /* audit ids not yet synced must stay unsynced: rebuild from old */
+    next.auditIds=new Set([...SYNCED.auditIds].filter(id=>S.audit.some(a=>a.id===id)));
+  }
+  SYNCED=next;
 }
-let syncTimer=null,syncing=false,syncAgain=false,syncQuiet=true,lastSyncToast=0,lastSyncErrKey='';
+let syncQuiet=true,lastSyncToast=0,lastSyncErrKey='';
 /* save() = user-initiated (failure may toast, with the reason).
    save(true) = background/login/migration save: never toasts,
    only the save-state label and console. */
+let syncWaiters=[];
 function save(quiet){
-  if(!FB.ready||!FB.user) return false;
+  if(!FB.ready||!FB.user) return Promise.resolve([{coll:'',e:{code:'no-session'}}]);
   if(!quiet) syncQuiet=false;
   clearTimeout(syncTimer);
-  syncTimer=setTimeout(runSync,500);
-  return true;
+  const p=new Promise(res=>syncWaiters.push(res));
+  syncTimer=setTimeout(()=>{syncTimer=null;runSync();},500);
+  return p;
+}
+/* Critical saves (payment methods, plans, site settings) flush
+   immediately and report success only after Firestore commits. */
+async function flushSave(){
+  const p=save();
+  if(syncTimer){clearTimeout(syncTimer);syncTimer=null;runSync();}
+  const failures=await p;
+  return failures||[];
 }
 function syncErrorText(failures){
   const f=failures[0]||{};const code=(f.e&&f.e.code)||'';
@@ -768,8 +798,8 @@ function syncErrorText(failures){
   return tx('সেভ হয়নি। আরেকবার চেষ্টা করুন।','Not saved. Please try again.')+where;
 }
 async function runSync(){
-  if(syncing){syncAgain=true;return;}
-  if(!FB.ready||!FB.user) return;
+  if(syncing){syncAgain=true;return[];}
+  if(!FB.ready||!FB.user){const w=syncWaiters;syncWaiters=[];w.forEach(res=>res([{coll:'',e:{code:'no-session'}}]));return[];}
   syncing=true;
   const quiet=syncQuiet;syncQuiet=true;
   const failures=[];
@@ -862,7 +892,10 @@ async function runSync(){
     }
   }else if(el) el.textContent=tx('সেভ হয়েছে','Saved');
   syncing=false;
+  const waiters=syncWaiters;syncWaiters=[];
+  waiters.forEach(res=>res(failures));
   if(syncAgain){syncAgain=false;queueMicrotask(runSync);}
+  return failures;
 }
 async function loadPublic(){
   const db=FB.db;
@@ -2631,7 +2664,7 @@ async function pricingView(){
     </div>
     <p class="muted small" style="text-align:center;margin:18px 0 4px">${tx('সার্ভের সংখ্যাটা সারা জীবনের হিসাব। সার্ভে মুছে ফেললেও হিসাব কমবে না, বড় প্ল্যান নিলে সীমা বাড়বে।','The survey count is a lifetime total. Deleting a survey does not reduce it; a bigger plan raises the limit.')}</p>
     <p class="muted small" style="text-align:center;margin:0 0 4px">${pt('pricing.note')}</p>
-    <p class="small" style="text-align:center;margin:0 0 4px"><b>${pt('site.approvalTime')} ${pt('payment.verifyTime')}</b></p>
+    <p class="small" style="text-align:center;margin:0 0 4px"><b>${tx('ফ্রি প্ল্যানে অনুমোদন আর টাকার প্ল্যানে পেমেন্ট যাচাই, দুটোই সাধারণত ২৪ ঘণ্টার মধ্যে হয়ে যায়।','Free-plan approval and paid-plan payment verification both usually happen within 24 hours.')}</b></p>
     ${S.site.support?`<p class="muted small" style="text-align:center;margin:0">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</p>`:''}
   </div>`);
 }
@@ -6204,7 +6237,10 @@ document.addEventListener('submit',async e=>{
       m.instructions=String(d['m__'+m.id+'__instructions']||'').trim();
       m.enabled=!!f.querySelector(`[name="m__${m.id}__enabled"]`)?.checked;
     });
-    audit('payment methods updated');save();route();
+    audit('payment methods updated');
+    const failures=await flushSave();
+    if(failures.length) return formError(f,syncErrorText(failures)+tx(' আপনার লেখা তথ্য এই পেজেই আছে, আবার সেভ করুন।',' Your entries are still on this page, please save again.'));
+    route();
     showPopup({icon:'✓',title:tx('পেমেন্টের মাধ্যম সেভ হয়েছে','Payment methods saved'),
       body:tx('চালু করা মাধ্যমগুলো পেমেন্ট পেজে দেখা যাবে।','The methods you switched on now show on the payment page.')});
   }
@@ -6218,7 +6254,9 @@ document.addEventListener('submit',async e=>{
     S.paymentMethods=[...payMethods(),{id:'pm'+uid(),name,type:d.type||'other',
       account:String(d.account||'').trim(),accountName:String(d.accountName||'').trim(),
       instructions:String(d.instructions||'').trim(),enabled:!!f.querySelector('[name=enabled]')?.checked,qrMediaId:''}];
-    audit('payment method added: '+name);save();route();
+    audit('payment method added: '+name);
+    const failures=await flushSave();
+    if(failures.length) return formError(f,syncErrorText(failures));route();
     showPopup({icon:'✓',title:tx('নতুন মাধ্যম যোগ হয়ে গেছে','New method added'),
       body:tx(`"${name}" যোগ হয়েছে। QR ছবি দিতে চাইলে ওপরের তালিকা থেকে আপলোড করুন।`,`"${name}" was added. Upload a QR image from the list above if you want one.`)});
   }
@@ -6399,8 +6437,13 @@ function route(){
     setTimeout(()=>{
       if(!FB.booted){FB.booted=true;route();}
     },12000);
-    let firstAuth=true,profileUnsub=null,authGen=0;
+    let firstAuth=true,profileUnsub=null,authGen=0,lastAuthUid=null;
     FB.auth.onAuthStateChanged(async user=>{
+      /* Re-authentication and token refresh fire this listener with
+         the same uid. Reloading role data then races pending saves
+         and can wipe unsaved edits, so ignore same-uid events. */
+      if(user&&lastAuthUid===user.uid&&me()){FB.user=user;return;}
+      lastAuthUid=user?user.uid:null;
       const gen=++authGen;
       FB.user=user;
       if(profileUnsub){profileUnsub();profileUnsub=null;}

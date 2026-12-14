@@ -821,11 +821,11 @@ async function runSync(){
     diff('users',S.users,SYNCED.users);
     diff('surveys',S.surveys,SYNCED.surveys);
     diff('responses',S.responses,SYNCED.responses);
-    if(isSuper(me())) diff('templates',S.templates,SYNCED.templates);
+    if(hasPerm(me(),'templates')) diff('templates',S.templates,SYNCED.templates);
     diff('reports',S.reports||[],SYNCED.reports);
     diff('payments',S.payments||[],SYNCED.payments);
-    if(isSuper(me())) diff('adminNotes',S.adminNotes||[],SYNCED.adminNotes);
-    if(isSuper(me())) diff('notifications',S.notifications||[],SYNCED.notifications);
+    if(hasPerm(me(),'customers')) diff('adminNotes',S.adminNotes||[],SYNCED.adminNotes);
+    if(hasPerm(me(),'notifications')) diff('notifications',S.notifications||[],SYNCED.notifications);
     else (S.notifications||[]).forEach(n=>{
       if(!n||!validId(n.id)) return;
       const j=JSON.stringify(cleanDoc(n));
@@ -846,7 +846,7 @@ async function runSync(){
         if(validId(prev.slug)) ops.push({type:'delete',ref:db.collection('slugs').doc(prev.slug),coll:'slugs',id:prev.slug});
       }
     });
-    if(isSuper(me())&&SYNCED.settings!==settingsJSON()){
+    if(hasSettingsPerm(me())&&SYNCED.settings!==settingsJSON()){
       ops.push({type:'set',ref:db.collection('settings').doc('site'),
         data:cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedTemplatesV3:!!S.seedTemplatesV3,seedPlansV2:!!S.seedPlansV2,seedPlansV3:!!S.seedPlansV3,setupDone:FB.setupDone,masterUid:FB.masterUid}),
         coll:'settings',id:'site',json:settingsJSON()});
@@ -951,6 +951,38 @@ async function loadRoleData(){
         db.collection('adminNotes').limit(500).get().catch(()=>({docs:[]}))
       ]);
       S.users=users.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.surveys=surveys.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.responses=responses.docs.map(d=>Object.assign({id:d.id},d.data()));
+      if(!templates.empty) S.templates=templates.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.audit=audit.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.deleteRequests=delReq.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.notifications=notifs.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.reports=reports.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.payments=payments.docs.map(d=>Object.assign({id:d.id},d.data()));
+      S.adminNotes=adminNotes.docs.map(d=>Object.assign({id:d.id},d.data()));
+    }else if(isAdminUser(u)){
+      /* Team admin: load only the collections their tabs need,
+         plus their own customer data so /app keeps working. */
+      const P=k=>hasPerm(u,k);
+      const q=(coll,all,own)=> (all?db.collection(coll).get()
+        :own?db.collection(coll).where('ownerId','==',u.id).limit(2000).get()
+        :Promise.resolve({docs:[],empty:true})).catch(()=>({docs:[],empty:true}));
+      const needUsers=['customers','approvals','overview','finance','payments','notifications','reports'].some(P);
+      const [users,surveys,responses,templates,audit,delReq,notifs,reports,payments,adminNotes]=await Promise.all([
+        needUsers?db.collection('users').where('role','==','customer').get().catch(()=>({docs:[]})):Promise.resolve({docs:[]}),
+        q('surveys',P('surveys')||P('overview')||P('storage'),true),
+        q('responses',P('surveys')||P('overview'),true),
+        P('templates')?db.collection('templates').get().catch(()=>({docs:[],empty:true})):Promise.resolve({docs:[],empty:true}),
+        P('audit')?db.collection('auditLogs').orderBy('at','desc').limit(300).get().catch(()=>({docs:[]})):Promise.resolve({docs:[]}),
+        q('deleteRequests',P('surveys'),true),
+        P('notifications')?db.collection('notifications').limit(500).get().catch(()=>({docs:[]}))
+          :db.collection('notifications').where('audienceIds','array-contains',u.id).limit(300).get().catch(()=>({docs:[]})),
+        q('reports',P('reports'),true),
+        q('payments',P('payments')||P('finance'),true),
+        P('customers')?db.collection('adminNotes').limit(500).get().catch(()=>({docs:[]})):Promise.resolve({docs:[]})
+      ]);
+      if(users.docs.length) S.users=users.docs.map(d=>Object.assign({id:d.id},d.data()));
+      if(!S.users.some(x=>x.id===u.id)) S.users=[u,...S.users];
       S.surveys=surveys.docs.map(d=>Object.assign({id:d.id},d.data()));
       S.responses=responses.docs.map(d=>Object.assign({id:d.id},d.data()));
       if(!templates.empty) S.templates=templates.docs.map(d=>Object.assign({id:d.id},d.data()));
@@ -1192,6 +1224,25 @@ const fmtDay=t=>t?new Date(t).toLocaleDateString(UL==='bn'?'bn-BD':'en-GB',{day:
 const fmtTime=t=>new Date(t).toLocaleString(UL==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const me=()=>S.users.find(u=>u.id===S.session)||null;
 const isSuper=u=>!!u&&u.role==='super';
+/* Team admin access: Super Admin grants selected admin tabs to a
+   registered customer via users/{uid}.adminPerms {tab:true}. The
+   master (role super) always has every tab. 'team' itself is
+   master-only, so a team member can never grant permissions.
+   Firestore rules enforce the same map server-side (hasPerm). */
+const ADMIN_TAB_KEYS=['overview','approvals','customers','surveys','templates','notifications','reports','payments','payment-methods','plans','finance','pages','faq','brand','system','storage','audit'];
+const SETTINGS_TAB_KEYS=['pages','faq','brand','plans','payment-methods','system'];
+const adminPermList=u=>ADMIN_TAB_KEYS.filter(k=>!!(u&&u.adminPerms&&u.adminPerms[k]===true));
+const isAdminUser=u=>isSuper(u)||adminPermList(u).length>0;
+const hasPerm=(u,tab)=>{
+  if(!u) return false;
+  if(isSuper(u)) return true;
+  if(tab==='profile'||tab==='settings') return true;
+  if(tab==='team') return false;
+  return !!(u.adminPerms&&u.adminPerms[tab]===true);
+};
+const ADMIN_TAB_HREF={overview:'/admin',approvals:'/admin/approvals',customers:'/admin/customers',surveys:'/admin/surveys',templates:'/admin/templates',notifications:'/admin/notifications',reports:'/admin/reports',payments:'/admin/payments','payment-methods':'/admin/payment-methods',plans:'/admin/plans',finance:'/admin/finance',pages:'/admin/pages',faq:'/admin/faq',brand:'/admin/brand',system:'/admin/system',storage:'/admin/storage',audit:'/admin/audit'};
+const adminHomePath=u=>{const t=adminPermList(u)[0];return t?ADMIN_TAB_HREF[t]:'/app';};
+const hasSettingsPerm=u=>SETTINGS_TAB_KEYS.some(k=>hasPerm(u,k));
 /* Unique client ID: YY + MM + serial within that year-month.
    Dec 2026: 261201, 261202, ... 261299, 2612100, ... The serial
    is at least two digits and simply grows past 99. Assigned once
@@ -2085,7 +2136,7 @@ const NAV_SUPER=[
   {k:'notifications',l:['নোটিফিকেশন','Notifications'],ic:'bell',h:'/admin/notifications',g:['চালনা','Operations']},
   {k:'finance',l:['আয়ের হিসাব','Finance'],ic:'bar',h:'/admin/finance',g:['টাকা-পয়সা','Finance']},
   {k:'payments',l:['পেমেন্ট যাচাই','Payment review'],ic:'card',h:'/admin/payments',g:['টাকা-পয়সা','Finance']},
-  {k:'paymentmethods',l:['পেমেন্টের মাধ্যম','Payment methods'],ic:'qr',h:'/admin/payment-methods',g:['টাকা-পয়সা','Finance']},
+  {k:'payment-methods',l:['পেমেন্টের মাধ্যম','Payment methods'],ic:'qr',h:'/admin/payment-methods',g:['টাকা-পয়সা','Finance']},
   {k:'plans',l:['প্ল্যান ও সীমা','Plans & limits'],ic:'layers',h:'/admin/plans',g:['টাকা-পয়সা','Finance']},
   {k:'templates',l:['টেমপ্লেট','Templates'],ic:'layers',h:'/admin/templates',g:['কনটেন্ট','Content']},
   {k:'pages',l:['পেজ ম্যানেজমেন্ট','Page management'],ic:'edit',h:'/admin/pages',g:['কনটেন্ট','Content']},
@@ -2094,6 +2145,7 @@ const NAV_SUPER=[
   {k:'storage',l:['স্টোরেজ স্ট্যাটাস','Storage Status'],ic:'database',h:'/admin/storage',g:['সিস্টেম','System']},
   {k:'audit',l:['কে কী করেছেন','Who did what'],ic:'shield',h:'/admin/audit',g:['সিস্টেম','System']},
   {k:'system',l:['সিস্টেম সেটিংস','System settings'],ic:'settings',h:'/admin/system',g:['সিস্টেম','System']},
+  {k:'team',l:['টিম অ্যাক্সেস','Team access'],ic:'users',h:'/admin/team',g:['সিস্টেম','System']},
   {k:'profile',l:['আমার প্রোফাইল','My profile'],ic:'user',h:'/admin/profile',g:['আমার অ্যাকাউন্ট','My account']},
   {k:'settings',l:['সেটিংস','Settings'],ic:'settings',h:'/admin/settings',g:['আমার অ্যাকাউন্ট','My account']}];
 
@@ -2103,20 +2155,21 @@ const navItems=(list,active,pendN)=>list.map(n=>{
   if(n.k==='approvals'&&pendN) badge=pendN;
   if(n.k==='payments') badge=pendingPayments().length;
   if(n.k==='notifications') badge=unreadNotifCount();
-  if(n.k==='reports'&&isSuper(me())) badge=(S.reports||[]).filter(r=>r.status==='new').length;
+  if(n.k==='reports'&&hasPerm(me(),'reports')) badge=(S.reports||[]).filter(r=>r.status==='new').length;
   return {...n,badge,on:n.k===active};
 });
-function ddHTML(u,sup,pendN){
+function ddHTML(u,sup,pendN,adm){
   return `<div class="dd" id="dd" hidden>
     <div class="dd-h"><b>${esc(u.name)}</b><span class="muted small">${esc(u.email)}</span>
-      <span class="pill" style="align-self:flex-start;margin-top:3px">${sup?tx('সুপার অ্যাডমিন','Super admin'):esc(orgLabel(u))}</span></div>
+      <span class="pill" style="align-self:flex-start;margin-top:3px">${sup?tx('সুপার অ্যাডমিন','Super admin'):adm?tx('টিম অ্যাডমিন','Team admin'):esc(orgLabel(u))}</span></div>
     <hr>
     <a href="/">${ic('globe')}<span>${tx('ওয়েবসাইট দেখুন','View website')}</span></a>
-    <a href="/${sup?'admin':'app'}/profile">${ic('user')}<span>${tx('আমার প্রোফাইল','My profile')}</span></a>
-    <a href="/${sup?'admin':'app'}/brand">${ic('layout')}<span>${tx('ব্র্যান্ড সেটিংস','Brand settings')}</span></a>
-    <a href="/${sup?'admin':'app'}/settings">${ic('settings')}<span>${tx('সেটিংস','Settings')}</span></a>
-    ${sup?`<a href="/admin/approvals">${ic('check')}<span>${tx('অনুমোদন','Approvals')}${pendN?` (${N(pendN)})`:''}</span></a>
-           <a href="/admin/customers">${ic('users')}<span>${tx('গ্রাহক তালিকা','Customers')}</span></a>`
+    <a href="/${adm?'admin':'app'}/profile">${ic('user')}<span>${tx('আমার প্রোফাইল','My profile')}</span></a>
+    <a href="${adm&&hasPerm(u,'brand')?'/admin/brand':'/app/brand'}">${ic('layout')}<span>${tx('ব্র্যান্ড সেটিংস','Brand settings')}</span></a>
+    <a href="/${adm?'admin':'app'}/settings">${ic('settings')}<span>${tx('সেটিংস','Settings')}</span></a>
+    ${adm?`${hasPerm(u,'approvals')?`<a href="/admin/approvals">${ic('check')}<span>${tx('অনুমোদন','Approvals')}${pendN?` (${N(pendN)})`:''}</span></a>`:''}
+           ${hasPerm(u,'customers')?`<a href="/admin/customers">${ic('users')}<span>${tx('গ্রাহক তালিকা','Customers')}</span></a>`:''}
+           <a href="/app">${ic('home')}<span>${tx('আমার ড্যাশবোর্ড','My dashboard')}</span></a>`
          :`<button data-act="new">${ic('plus')}<span>${tx('নতুন সার্ভে','New survey')}</span></button>
            <a href="/app/templates">${ic('layers')}<span>${tx('টেমপ্লেট','Templates')}</span></a>
            <a href="/app/surveys">${ic('list')}<span>${tx('আমার সার্ভে','My surveys')}</span></a>`}
@@ -2127,18 +2180,18 @@ function ddHTML(u,sup,pendN){
     <button class="danger" data-act="logout">${ic('logout')}<span>${tx('লগ আউট','Log out')}</span></button>
   </div>`;
 }
-function bellPanelHTML(sup,pendN){
+function bellPanelHTML(sup,pendN,adm){
   const u=me();
   let items='';
-  if(sup){
+  if(adm){
     const newReports=(S.reports||[]).filter(r=>r.status==='new').length;
     const rows=[
-      pendN?['/admin/approvals',tx('অনুমোদনের অপেক্ষায়','Awaiting approval'),N(pendN)+' '+tx('জন গ্রাহক','customers')]:null,
-      pendingPayments().length?['/admin/payments',tx('পেমেন্ট যাচাই বাকি','Payments to review'),N(pendingPayments().length)+' '+tx('টি পেমেন্ট','payments')]:null,
-      newReports?['/admin/reports',tx('নতুন সমস্যা রিপোর্ট','New problem reports'),N(newReports)+' '+tx('টি রিপোর্ট','reports')]:null
+      pendN&&hasPerm(u,'approvals')?['/admin/approvals',tx('অনুমোদনের অপেক্ষায়','Awaiting approval'),N(pendN)+' '+tx('জন গ্রাহক','customers')]:null,
+      pendingPayments().length&&hasPerm(u,'payments')?['/admin/payments',tx('পেমেন্ট যাচাই বাকি','Payments to review'),N(pendingPayments().length)+' '+tx('টি পেমেন্ট','payments')]:null,
+      newReports&&hasPerm(u,'reports')?['/admin/reports',tx('নতুন সমস্যা রিপোর্ট','New problem reports'),N(newReports)+' '+tx('টি রিপোর্ট','reports')]:null
     ].filter(Boolean);
     items=rows.map(r=>`<a class="bell-item" href="${r[0]}"><span class="bell-unread"></span><span><b>${r[1]}</b><span class="muted">${r[2]}</span></span></a>`).join('')
-      + myNotifications().slice(0,4).map(n=>`<a class="bell-item" href="/admin/notifications"><span class="bell-read-spacer"></span><span><b>${esc(n.title)}</b><span class="muted">${fmtTime(n.createdAt)}</span></span></a>`).join('');
+      + (hasPerm(u,'notifications')?myNotifications().slice(0,4).map(n=>`<a class="bell-item" href="/admin/notifications"><span class="bell-read-spacer"></span><span><b>${esc(n.title)}</b><span class="muted">${fmtTime(n.createdAt)}</span></span></a>`).join(''):'');
     if(!items) items=`<p class="muted small" style="margin:6px 8px">${tx('নতুন কিছু নেই।','Nothing new.')}</p>`;
   }else{
     const list=myNotifications().slice(0,6);
@@ -2149,38 +2202,39 @@ function bellPanelHTML(sup,pendN){
   }
   return `<div class="bell-panel" id="bellpanel" hidden role="menu" aria-label="${tx('নোটিফিকেশন','Notifications')}">
     <h3>${tx('নোটিফিকেশন','Notifications')}</h3>${items}
-    <a class="bell-foot" href="/${sup?'admin':'app'}/notifications">${tx('সব নোটিফিকেশন দেখুন','See all notifications')}</a>
+    <a class="bell-foot" href="${adm&&hasPerm(u,'notifications')?'/admin/notifications':'/app/notifications'}">${tx('সব নোটিফিকেশন দেখুন','See all notifications')}</a>
   </div>`;
 }
 const sideCollapsed=()=>{try{return localStorage.getItem('mm_side')==='1';}catch(e){return false;}};
 function shell(active,title,body,actions){
   const u=me(), sup=isSuper(u);
-  const list=sup?NAV_SUPER:NAV_CUSTOMER;
-  const pendN=sup?pendingUsers().length:0;
+  const adm=isAdminUser(u)&&appPath().startsWith('/admin');
+  const list=adm?NAV_SUPER.filter(n=>hasPerm(u,n.k)):NAV_CUSTOMER;
+  const pendN=adm&&hasPerm(u,'approvals')?pendingUsers().length:0;
   const items=navItems(list,active,pendN);
   let lastG='';
   const nav=items.map(n=>{
-    const head=(sup&&n.g&&tx(n.g[0],n.g[1])!==lastG)?`<div class="nav-group">${tx(n.g[0],n.g[1])}</div>`:'';
-    if(sup&&n.g) lastG=tx(n.g[0],n.g[1]);
+    const head=(adm&&n.g&&tx(n.g[0],n.g[1])!==lastG)?`<div class="nav-group">${tx(n.g[0],n.g[1])}</div>`:'';
+    if(adm&&n.g) lastG=tx(n.g[0],n.g[1]);
     return head+`<a class="ni ${n.on?'on':''}" href="${n.h}" title="${tx(n.l[0],n.l[1])}" aria-label="${tx(n.l[0],n.l[1])}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span>${n.badge?`<b class="nb">${N(n.badge)}</b>`:''}</a>`;
   }).join('');
   const sideLbl=sideCollapsed()?tx('সাইডবার বড় করুন','Expand sidebar'):tx('সাইডবার ছোট করুন','Collapse sidebar');
   const bottom=items.slice(0,4).map(n=>`<a class="${n.on?'on':''}" href="${n.h}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span></a>`).join('');
-  const bellN=sup?(S.reports||[]).filter(r=>r.status==='new').length+pendN+pendingPayments().length:unreadNotifCount();
+  const bellN=adm?((hasPerm(u,'reports')?(S.reports||[]).filter(r=>r.status==='new').length:0)+pendN+(hasPerm(u,'payments')?pendingPayments().length:0)):unreadNotifCount();
   let lastSG='';
   const sheetLinks=items.map(n=>{
-    const head=(sup&&n.g&&tx(n.g[0],n.g[1])!==lastSG)?`<div class="sheet-group">${tx(n.g[0],n.g[1])}</div>`:'';
-    if(sup&&n.g) lastSG=tx(n.g[0],n.g[1]);
+    const head=(adm&&n.g&&tx(n.g[0],n.g[1])!==lastSG)?`<div class="sheet-group">${tx(n.g[0],n.g[1])}</div>`:'';
+    if(adm&&n.g) lastSG=tx(n.g[0],n.g[1]);
     return head+`<a href="${n.h}">${ic(n.ic)}<span>${tx(n.l[0],n.l[1])}</span></a>`;
   }).join('');
   setRoot(`<div class="shell${sideCollapsed()?' side-collapsed':''}">
     <aside class="side">
-      <a class="brand" href="${sup?'/admin':'/app'}" aria-label="মতামত">${brandHTML()}</a>
+      <a class="brand" href="${adm?adminHomePath(u):'/app'}" aria-label="মতামত">${brandHTML()}</a>
       <nav class="nav">${nav}<a class="ni" href="/" title="${tx('ওয়েবসাইট দেখুন','View website')}" aria-label="${tx('ওয়েবসাইট দেখুন','View website')}">${ic('globe')}<span>${tx('ওয়েবসাইট দেখুন','View website')}</span></a></nav>
       <div class="grow"></div>
       <button type="button" class="ni side-logout" data-act="logout" title="${tx('লগ আউট','Log out')}" aria-label="${tx('লগ আউট','Log out')}">${ic('logout')}<span>${tx('লগ আউট','Log out')}</span></button>
       <button type="button" class="side-toggle hide-m" data-act="sidetoggle" aria-expanded="${!sideCollapsed()}" aria-label="${sideLbl}" title="${sideLbl}">${ic('panel')}<span>${sideLbl}</span></button>
-      <div class="side-note">${sup?tx('সুপার অ্যাডমিন প্যানেল','Super admin panel'):tx('আপনার ড্যাশবোর্ড','Your dashboard')}</div>
+      <div class="side-note">${sup?tx('সুপার অ্যাডমিন প্যানেল','Super admin panel'):adm?tx('টিম অ্যাডমিন প্যানেল','Team admin panel'):tx('আপনার ড্যাশবোর্ড','Your dashboard')}</div>
     </aside>
     <div class="mainc">
       <header class="top">
@@ -2188,10 +2242,10 @@ function shell(active,title,body,actions){
         <h1>${esc(title)}</h1><div class="grow"></div>
         ${actions||''}
         <a class="btn sm" href="/" aria-label="${tx('ওয়েবসাইট দেখুন','View website')}">${ic('globe')}<span class="hide-m">${tx('ওয়েবসাইট দেখুন','View website')}</span></a>
-        <div class="bell-wrap"><button class="ghost" data-act="bell" aria-haspopup="true" aria-expanded="false" aria-label="${tx('নোটিফিকেশন','Notifications')}">${ic('bell')}${bellN?`<b class="dot">${N(bellN)}</b>`:''}</button>${bellPanelHTML(sup,pendN)}</div>
+        <div class="bell-wrap"><button class="ghost" data-act="bell" aria-haspopup="true" aria-expanded="false" aria-label="${tx('নোটিফিকেশন','Notifications')}">${ic('bell')}${bellN?`<b class="dot">${N(bellN)}</b>`:''}</button>${bellPanelHTML(sup,pendN,adm)}</div>
         <button class="ghost" data-act="lang" aria-label="language">${UL==='bn'?'EN':'বাং'}</button>
         <button class="ghost hide-m" data-act="theme" aria-label="${tx('থিম','Theme')}">${ic(isDark()?'sun':'moon')}</button>
-        <div class="dd-wrap"><button class="avatar" data-act="dd" aria-label="${tx('প্রোফাইল','Profile')}">${u.photoMediaId?mediaImg(u.photoMediaId,''):esc(initials(u.name))}</button>${ddHTML(u,sup,pendN)}</div>
+        <div class="dd-wrap"><button class="avatar" data-act="dd" aria-label="${tx('প্রোফাইল','Profile')}">${u.photoMediaId?mediaImg(u.photoMediaId,''):esc(initials(u.name))}</button>${ddHTML(u,sup,pendN,adm)}</div>
       </header>
       <main class="content">${body}</main>
     </div>
@@ -2223,7 +2277,7 @@ function pubShell(body){
       </nav>
       <button class="ghost" data-act="lang" aria-label="language">${UL==='bn'?'EN':'বাং'}</button>
       <button class="ghost" data-act="theme" aria-label="${tx('থিম','Theme')}">${ic(isDark()?'sun':'moon')}</button>
-      ${u?`<a class="btn sm primary" href="/${isSuper(u)?'admin':'app'}">${tx('ড্যাশবোর্ড','Dashboard')}</a>`
+      ${u?`<a class="btn sm primary" href="${isAdminUser(u)?adminHomePath(u):'/app'}">${tx('ড্যাশবোর্ড','Dashboard')}</a>`
           :`<a class="btn sm" href="/login">${tx('লগইন','Log in')}</a><a class="btn sm primary" href="/register">${tx('নিবন্ধন','Register')}</a>`}
       <button class="ghost pub-menu-btn" data-act="pubmenu" aria-label="${tx('মেনু','Menu')}" aria-expanded="false" aria-controls="pubnav">${ic('menu')}</button>
     </div></header>
@@ -4474,7 +4528,7 @@ function paymentsAdmin(){
   const fx=$('#payftest');if(fx) fx.addEventListener('change',()=>{PAYF.test=fx.checked;rerender();});
 }
 function paymentMethodsAdmin(){
-  shell('paymentmethods',tx('পেমেন্টের মাধ্যম','Payment methods'),`
+  shell('payment-methods',tx('পেমেন্টের মাধ্যম','Payment methods'),`
   <div class="page-h"><div><p class="muted small">${tx('bKash, Nagad, Rocket, ব্যাংক অ্যাকাউন্ট, Bangla QR, Personal QR, যেভাবে টাকা নিতে চান সাজিয়ে রাখুন। চালু করলেই পেমেন্ট পেজে দেখা যাবে।','Set up bKash, Nagad, Rocket, bank account, Bangla QR or Personal QR, however you want to be paid. Switch one on and it shows on the payment page.')}</p></div></div>
   ${payMethods().some(m=>m.enabled&&!payMethodComplete(m))?`<div class="card stack warn-card" style="margin-bottom:12px">
     <b>${tx('কিছু মাধ্যম চালু আছে, কিন্তু নম্বর বা অ্যাকাউন্টের নাম নেই','Some methods are on without a number or account name')}</b>
@@ -5055,6 +5109,64 @@ function auditRows(){
   return list.length?list.map(a=>`<tr><td class="muted small">${fmtTime(a.at)}</td><td class="small">${auditWhoHTML(a)}</td><td>${esc(auditLabel(a.what))}</td></tr>`).join('')
     :`<tr><td colspan="3" class="muted">${tx('কোনো রেকর্ড নেই।','No records.')}</td></tr>`;
 }
+
+/* ---------- team admin access (master only) ---------- */
+const TEAM_PRESETS={
+  support:['overview','customers','reports','notifications'],
+  finance:['overview','customers','finance','payments','payment-methods','plans'],
+  content:['overview','templates','pages','faq','brand','notifications'],
+  full:ADMIN_TAB_KEYS.slice()
+};
+function teamPermChecks(perms){
+  const tabs=NAV_SUPER.filter(n=>ADMIN_TAB_KEYS.includes(n.k));
+  let lastG='';
+  return `<div class="stack" style="gap:6px">${tabs.map(n=>{
+    const head=tx(n.g[0],n.g[1])!==lastG?`<b class="small" style="margin-top:6px">${tx(n.g[0],n.g[1])}</b>`:'';
+    lastG=tx(n.g[0],n.g[1]);
+    return head+`<label class="chk"><input type="checkbox" name="perm_${n.k}" ${perms&&perms[n.k]?'checked':''}> ${tx(n.l[0],n.l[1])}</label>`;
+  }).join('')}</div>`;
+}
+function teamPresetBtns(){
+  return `<div class="row" style="flex-wrap:wrap">
+    <span class="muted small">${tx('এক ক্লিকে সাজান:','Quick presets:')}</span>
+    <button type="button" class="btn sm" data-act="teampreset" data-v="support">${tx('সাপোর্ট','Support')}</button>
+    <button type="button" class="btn sm" data-act="teampreset" data-v="finance">${tx('হিসাব','Finance')}</button>
+    <button type="button" class="btn sm" data-act="teampreset" data-v="content">${tx('কনটেন্ট','Content')}</button>
+    <button type="button" class="btn sm" data-act="teampreset" data-v="full">${tx('সব ট্যাব','All tabs')}</button>
+    <button type="button" class="btn sm" data-act="teampreset" data-v="none">${tx('কিছুই নয়','None')}</button>
+  </div>`;
+}
+function teamView(){
+  if(!isSuper(me())) return noAccessView('team');
+  const members=customers().filter(u=>adminPermList(u).length);
+  const others=customers().filter(u=>!adminPermList(u).length);
+  shell('team',tx('টিম অ্যাক্সেস','Team access'),`
+  <div class="page-h"><div><p class="muted small">${tx('কাকে কোন কোন ট্যাব দেখতে দেবেন, এখান থেকে ঠিক করুন। যাকে দেবেন, তাকে আগে সাধারণভাবে নিবন্ধন করতে হবে। তারপর তালিকা থেকে বেছে বা ইমেইল দিয়ে অনুমতি দিন।','Choose who can see which tabs. The person must register normally first, then pick them from the list or find them by email and grant access.')}</p></div></div>
+  <form class="card stack" data-form="teamgrant" style="margin-bottom:12px">
+    <h3>${tx('নতুন টিম সদস্য যোগ করুন','Add a team member')}</h3>
+    <div class="field"><label class="lbl">${tx('নিবন্ধন করা গ্রাহক বেছে নিন','Pick a registered customer')}</label>
+      <select name="userId"><option value="">${tx('বেছে নিন','Select')}</option>
+      ${others.map(u=>`<option value="${u.id}">${esc(u.name)} · ${esc(u.email)}</option>`).join('')}</select></div>
+    <div class="field"><label class="lbl">${tx('অথবা ইমেইল লিখুন','Or type their email')}</label>
+      <input name="email" type="email" placeholder="name@example.com"></div>
+    ${teamPresetBtns()}
+    ${teamPermChecks(null)}
+    <p class="err" data-err></p>
+    <div class="row"><div class="grow"></div><button class="btn primary">${tx('অনুমতি দিন','Grant access')}</button></div>
+  </form>
+  <h3 style="margin:14px 0 8px">${tx('টিম সদস্যরা','Team members')} (${N(members.length)})</h3>
+  ${members.length?members.map(u=>`
+  <form class="card stack" data-form="teamgrant" data-id="${u.id}" style="margin-bottom:12px">
+    <div class="row"><b class="grow">${nameWithClientId(u)}</b><span class="pill">${N(adminPermList(u).length)} ${tx('টি ট্যাব','tabs')}</span></div>
+    <span class="muted small">${esc(u.email)}</span>
+    ${teamPresetBtns()}
+    ${teamPermChecks(u.adminPerms)}
+    <p class="err" data-err></p>
+    <div class="row"><button type="button" class="btn sm danger" data-act="teamrevoke" data-id="${u.id}">${tx('সব অনুমতি তুলে নিন','Revoke all access')}</button>
+      <div class="grow"></div><button class="btn sm primary">${tx('সেভ করুন','Save')}</button></div>
+  </form>`).join(''):`<div class="card"><p class="muted" style="margin:0">${tx('এখনো কাউকে টিম অ্যাক্সেস দেওয়া হয়নি।','Nobody has team access yet.')}</p></div>`}`);
+}
+
 function auditView(){
   shell('audit',tx('কে কী করেছেন','Who did what'),`
   <div class="page-h"><div><p class="muted small">${tx('কে, কখন, কী বদলেছেন, সব এখানে থাকবে।','Every change, with who made it and when.')}</p></div><div class="grow"></div>
@@ -5077,7 +5189,7 @@ function auditView(){
 /* ---------- actions ---------- */
 const flipUser=(id)=>S.users.find(x=>x.id===id&&x.role!=='super');
 function faqMove(id,dir){
-  if(!isSuper(me())) return;
+  if(!hasPerm(me(),'faq')) return;
   readFaqForm();
   const list=faqList().slice(), i=list.findIndex(y=>y.id===id), j=i+dir;
   if(i<0||j<0||j>=list.length) return;
@@ -5085,6 +5197,19 @@ function faqMove(id,dir){
   S.faqs=list;audit('faq reordered');save();route();
 }
 const ACT={
+  teampreset(el){
+    const f=el.closest('form');if(!f) return;
+    const list=TEAM_PRESETS[el.dataset.v]||[];
+    f.querySelectorAll('[name^="perm_"]').forEach(c=>{c.checked=list.includes(c.name.slice(5));});
+  },
+  async teamrevoke(el){
+    if(!isSuper(me())) return;
+    const x=flipUser(el.dataset.id);if(!x) return;
+    if(!await confirmDialog({icon:'🗑',danger:true,title:tx('সব অনুমতি তুলে নেবেন?','Revoke all access?'),
+      body:tx(x.name+' আর কোনো অ্যাডমিন ট্যাব দেখতে পাবেন না। তিনি সাধারণ গ্রাহক হিসেবেই থাকবেন।',x.name+' will no longer see any admin tabs. They stay a normal customer.')})) return;
+    x.adminPerms={};audit('team access revoked: '+x.email,x.id);save();route();
+    toast(tx('অনুমতি তুলে নেওয়া হয়েছে','Access revoked'));
+  },
   ul(){UL=UL==='bn'?'en':'bn';localStorage.setItem('mm_ul',UL);route();},
   lang(){ACT.ul();},
   navdd(el){
@@ -5203,7 +5328,7 @@ const ACT={
     S.surveys.push(c);audit('survey duplicated',c.id);save();toast(tx('কপি তৈরি হয়ে গেছে','Copy made'));route();
   },
   async creditreset(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'customers')) return;
     const x=S.users.find(y=>y.id===el.dataset.id&&y.role!=='super'); if(!x) return;
     if(!await confirmDialog({icon:'↺',danger:true,title:tx('সার্ভের হিসাব শূন্য করবেন?','Reset the survey count?'),
       body:tx(`${x.name} এখন পর্যন্ত ${bnNum(surveysCreatedCount(x))}টি সার্ভে বানিয়েছেন। শূন্য করে দিলে তিনি আবার পুরো সীমা পর্যন্ত সার্ভে বানাতে পারবেন।`,`${x.name} has created ${surveysCreatedCount(x)} surveys so far. Resetting lets them create up to the full limit again.`),
@@ -5374,6 +5499,7 @@ const ACT={
     $$('.tpl-sec[data-catsec]').forEach(sec=>{sec.hidden=TCAT!=='all'&&sec.dataset.catsec!==TCAT;});
   },
   approve(el){
+    if(!hasPerm(me(),'approvals')&&!hasPerm(me(),'customers')) return;
     const u=flipUser(el.dataset.id);if(!u) return;
     if(planOf(u).price>0&&!(latestPayment(u)&&latestPayment(u).status==='approved'))
       return toast(tx('আগে পেমেন্ট যাচাই করে অনুমোদন দিন','Check and approve the payment first'));
@@ -5383,6 +5509,7 @@ const ACT={
       body:tx(`${u.name} এখন লগইন করে সার্ভে বানাতে পারবেন।`,`${u.name} can now log in and create surveys.`)});
   },
   async reject(el){
+    if(!hasPerm(me(),'approvals')&&!hasPerm(me(),'customers')) return;
     const u=flipUser(el.dataset.id);if(!u) return;
     const reason=await promptDialog({title:tx('নিবন্ধন বাতিল','Reject registration'),
       body:tx('কেন বাতিল করছেন লিখুন। গ্রাহক এই লেখাটা দেখতে পাবেন।','Write why. The customer will see this.'),
@@ -5391,14 +5518,16 @@ const ACT={
     u.status='rejected';u.rejectReason=reason.trim();audit('rejected',u.id);save();toast(tx('বাতিল করে দেওয়া হয়েছে','Turned down'));route();
   },
   async suspend(el){
+    if(!hasPerm(me(),'customers')) return;
     const u=flipUser(el.dataset.id);if(!u) return;
     if(!await confirmDialog({icon:'⛔',danger:true,title:tx('গ্রাহককে স্থগিত করবেন?','Suspend this customer?'),
       body:tx(`${u.name}-এর সব সার্ভের লিংক বন্ধ হয়ে যাবে।`,`All of ${u.name}'s survey links will stop working.`),
       ok:tx('স্থগিত করুন','Suspend')})) return;
     u.status='suspended';S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=false;});audit('suspended',u.id);save();route();
   },
-  reactivate(el){const u=flipUser(el.dataset.id);if(!u) return;u.status='active';S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=true;});audit('reactivated',u.id);save();route();},
+  reactivate(el){if(!hasPerm(me(),'customers')) return;const u=flipUser(el.dataset.id);if(!u) return;u.status='active';S.surveys.forEach(s=>{if(s.ownerId===u.id) s.ownerActive=true;});audit('reactivated',u.id);save();route();},
   async resetpw(el){
+    if(!hasPerm(me(),'customers')) return;
     const u=flipUser(el.dataset.id);if(!u) return;
     if(!await confirmDialog({icon:'✉',title:tx('রিসেট লিংক পাঠাবেন?','Send reset link?'),
       body:tx(`${u.name}-এর ইমেইলে (${u.email}) পাসওয়ার্ড বদলানোর লিংক যাবে।`,`A password reset link will go to ${u.name} (${u.email}).`),
@@ -5411,7 +5540,7 @@ const ACT={
     }catch(e){toast(authError(e));}
   },
   async payapprove(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'payments')) return;
     const x=(S.payments||[]).find(y=>y.id===el.dataset.id);if(!x||x.status!=='pending') return;
     const u=flipUser(x.ownerId);
     const dupN=dupTrxCount(x);
@@ -5428,7 +5557,7 @@ const ACT={
       body:tx(`${u?u.name:''} এখন ড্যাশবোর্ড ব্যবহার করতে পারবেন। WhatsApp-এ খবরটা জানিয়ে দিতে পারেন।`,`${u?u.name:''} can now use the dashboard. You can let them know on WhatsApp.`)});
   },
   async payreject(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'payments')) return;
     const x=(S.payments||[]).find(y=>y.id===el.dataset.id);if(!x||x.status!=='pending') return;
     const reason=await promptDialog({title:tx('পেমেন্ট গ্রহণ করবেন না','Reject this payment'),
       body:tx('কেন গ্রহণ করছেন না লিখুন। গ্রাহক এই লেখাটা দেখতে পাবেন, আবার তথ্য পাঠাতে পারবেন।','Write why. The customer will see this and can send the details again.'),
@@ -5440,7 +5569,7 @@ const ACT={
       body:tx('গ্রাহক কারণটা দেখে আবার পেমেন্টের তথ্য পাঠাতে পারবেন।','The customer can see the reason and send the details again.')});
   },
   async paymethoddel(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'payment-methods')) return;
     const m=payMethods().find(y=>y.id===el.dataset.id);if(!m) return;
     if(!await confirmDialog({icon:'🗑',danger:true,title:tx('মাধ্যমটি মুছবেন?','Delete this method?'),
       body:tx(`"${m.name}" পেমেন্ট পেজ থেকে সরে যাবে।`,`"${m.name}" will leave the payment page.`),
@@ -5449,12 +5578,12 @@ const ACT={
     audit('payment method deleted: '+m.name);save();route();
   },
   payqrdel(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'payment-methods')) return;
     const m=payMethods().find(y=>y.id===el.dataset.id);if(!m) return;
     m.qrMediaId='';audit('payment QR removed: '+m.name);save();route();
   },
   faqsaveone(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'faq')) return;
     const f=faqList().find(y=>y.id===el.dataset.id);if(!f) return;
     const form=document.querySelector('[data-form="faqsave"]');if(!form) return;
     ['qBn','aBn','qEn','aEn'].forEach(k=>{
@@ -5466,7 +5595,7 @@ const ACT={
   faqup(el){faqMove(el.dataset.id,-1);},
   faqdown(el){faqMove(el.dataset.id,1);},
   async faqdel(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'faq')) return;
     readFaqForm();
     const f=faqList().find(y=>y.id===el.dataset.id);if(!f) return;
     if(!await confirmDialog({icon:'🗑',danger:true,title:tx('প্রশ্নটি মুছবেন?','Delete this question?'),
@@ -5476,7 +5605,7 @@ const ACT={
     audit('faq deleted: '+(f.qBn||f.qEn));save();route();
   },
   async plansaveone(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'plans')) return;
     const id=el.dataset.id, p=S.plans[id];if(!p) return;
     const f=el.closest('form');if(!f) return;
     const get=k=>f.querySelector(`[name="p__${id}__${k}"]`)?.value;
@@ -5491,7 +5620,7 @@ const ACT={
     audit('plan updated: '+p.name);save();toast(tx('প্ল্যান সেভ হয়েছে','Plan saved'));route();
   },
   async plandel(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'plans')) return;
     const id=el.dataset.id, p=S.plans[id];if(!p) return;
     if(id===defaultPlanId()||p.price===0)
       return toast(tx('ডিফল্ট / ফ্রি প্ল্যান মোছা যাবে না','The default / free plan cannot be deleted'));
@@ -5512,17 +5641,17 @@ const ACT={
     save();toast(tx('প্ল্যান মুছে ফেলা হয়েছে','Plan deleted'));route();
   },
   adminClose(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'surveys')) return;
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
     s.status='closed';audit('admin closed survey: '+s.title,s.id);save();route();
   },
   adminArchive(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'surveys')) return;
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
     s.status='archived';audit('admin archived survey: '+s.title,s.id);save();toast(tx('আর্কাইভে রাখা হয়েছে','Moved to archive'));route();
   },
   adminReactivate(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'surveys')) return;
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
     const issues=publishIssues(s);
     if(issues.length) return showPopup({icon:'📋',title:tx('চালু করার আগে এগুলো ঠিক করুন','Fix these before turning it on'),body:issues.join(' '),btn:tx('ঠিক আছে','OK')});
@@ -5530,15 +5659,16 @@ const ACT={
     s.status='live';audit('admin reactivated survey: '+s.title,s.id);save();toast(tx('সার্ভেটা আবার চালু হয়েছে','Survey is live again'));route();
   },
   tpldup(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'templates')) return;
     const t=S.templates.find(x=>x.id===el.dataset.id);if(!t) return;
     const c=clone(t);c.id='tpl'+uid();c.title=t.title+' ('+tx('কপি','copy')+')';
     c.titleEn=t.titleEn?t.titleEn+' (copy)':'';c.published=false;c.uses=0;c.updatedAt=Date.now();
     S.templates.push(c);audit('template duplicated: '+t.title);save();
     toast(tx('টেমপ্লেটের কপি তৈরি, লুকানো আছে','Template copied, kept hidden'));route();
   },
-  tpub(el){const t=S.templates.find(x=>x.id===el.dataset.id);if(!t) return;t.published=!t.published;audit((t.published?'template published: ':'template hidden: ')+t.title);save();route();},
+  tpub(el){if(!hasPerm(me(),'templates')) return;const t=S.templates.find(x=>x.id===el.dataset.id);if(!t) return;t.published=!t.published;audit((t.published?'template published: ':'template hidden: ')+t.title);save();route();},
   async tdel(el){
+    if(!hasPerm(me(),'templates')) return;
     const t=S.templates.find(x=>x.id===el.dataset.id);if(!t) return;
     if(!await confirmDialog({icon:'🗑',danger:true,title:tx('টেমপ্লেটটি মুছবেন?','Delete this template?'),
       body:t.title,ok:tx('মুছে ফেলুন','Delete')})) return;
@@ -5597,7 +5727,7 @@ const ACT={
   notifedit(el){NOTIF_EDIT=el.dataset.id;notificationsAdmin();window.scrollTo(0,0);},
   notifcanceledit(){NOTIF_EDIT=null;notificationsAdmin();},
   async notifdel(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'notifications')) return;
     const n=(S.notifications||[]).find(x=>x.id===el.dataset.id);if(!n) return;
     if(!await confirmDialog({icon:'🗑',danger:true,
       title:tx('নোটিফিকেশনটি মুছবেন?','Delete this notification?'),
@@ -5608,7 +5738,7 @@ const ACT={
   },
   rfilter(el){REPORT_FILTER=el.dataset.v;reportsAdmin();},
   async reportdel(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'reports')) return;
     const r=(S.reports||[]).find(x=>x.id===el.dataset.id);if(!r) return;
     if(!await confirmDialog({icon:'🗑',danger:true,
       title:tx('রিপোর্টটি মুছবেন?','Delete this report?'),
@@ -5618,7 +5748,7 @@ const ACT={
   },
   payfstatus(el){PAYF.status=el.dataset.v;paymentsAdmin();},
   async payrefund(el){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'payments')) return;
     const x=(S.payments||[]).find(y=>y.id===el.dataset.id);if(!x||x.status!=='approved') return;
     const reason=await promptDialog({title:tx('টাকা ফেরত / প্ল্যান বাতিল','Refund / revoke plan'),
       body:tx('কারণ লিখুন। গ্রাহকের প্ল্যান ফ্রি প্ল্যানে ফিরে যাবে, সার্ভে আর উত্তর থাকবে।','Write the reason. The customer goes back to the free plan; surveys and answers stay.'),
@@ -5634,7 +5764,7 @@ const ACT={
     toast(tx('ফেরত হিসেবে ধরা হয়েছে','Marked as refunded'));
   },
   async purgetest(){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'finance')) return;
     const tp=(S.payments||[]).filter(isTestPayment), tn=(S.notifications||[]).filter(isTestNotification);
     if(!tp.length&&!tn.length) return toast(tx('টেস্ট ডেটা নেই','No test data'));
     if(!await confirmDialog({icon:'🗑',danger:true,title:tx('টেস্ট ডেটা মুছবেন?','Remove test data?'),
@@ -5647,7 +5777,7 @@ const ACT={
     save();route();toast(tx('টেস্ট ডেটা মোছা হয়েছে','Test data removed'));
   },
   financecsv(){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'finance')) return;
     const rows=[['date','customer','clientId','plan','amount','method','trxId','status','test'].join(',')];
     (S.payments||[]).slice().sort((a,b)=>a.createdAt-b.createdAt).forEach(x=>{
       const u=S.users.find(y=>y.id===x.ownerId)||{};
@@ -5658,13 +5788,14 @@ const ACT={
     download('motamot-payments-'+ymd(new Date())+'.csv','\ufeff'+rows.join('\n'),'text/csv;charset=utf-8');
   },
   auditcsv(){
-    if(!isSuper(me())) return;
+    if(!hasPerm(me(),'audit')) return;
     const rows=[['time','who','what','target'].join(',')];
     auditFiltered().forEach(a=>rows.push([new Date(a.at).toISOString(),a.who||'',auditLabel(a.what),a.target||'']
       .map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')));
     download('motamot-audit-'+ymd(new Date())+'.csv','\ufeff'+rows.join('\n'),'text/csv;charset=utf-8');
   },
   async backup(){
+    if(!hasPerm(me(),'audit')) return;
     if(!await reauthDialog(tx('পুরো প্ল্যাটফর্মের ব্যাকআপ নামাচ্ছেন।','You are downloading a full platform backup.'))) return;
     try{localStorage.setItem('mm_last_backup',String(Date.now()));}catch(e){}
     audit('backup downloaded');save();
@@ -5808,6 +5939,28 @@ document.addEventListener('submit',async e=>{
   const kind=f.dataset.form, d=Object.fromEntries(new FormData(f));
   formError(f,'');
   const u=me();
+  if(kind==='teamgrant'){
+    if(!isSuper(u)) return formError(f,tx('শুধু সুপার অ্যাডমিন অনুমতি দিতে পারবেন','Only the Super Admin can grant access'));
+    let x=null;
+    if(f.dataset.id) x=flipUser(f.dataset.id);
+    else if(d.userId) x=flipUser(d.userId);
+    else if(String(d.email||'').trim()){
+      const em=String(d.email).trim().toLowerCase();
+      x=customers().find(y=>String(y.email||'').toLowerCase()===em)||null;
+      if(!x) return formError(f,tx('এই ইমেইলে কোনো নিবন্ধন পাওয়া যায়নি। আগে তাকে সাধারণভাবে নিবন্ধন করতে বলুন, তারপর এখান থেকে অনুমতি দিন।','No registration found with this email. Ask them to register normally first, then grant access here.'));
+    }
+    if(!x) return formError(f,tx('তালিকা থেকে একজনকে বেছে নিন, অথবা ইমেইল লিখুন','Pick someone from the list, or type their email'));
+    const perms={};
+    f.querySelectorAll('[name^="perm_"]').forEach(c=>{if(c.checked&&ADMIN_TAB_KEYS.includes(c.name.slice(5))) perms[c.name.slice(5)]=true;});
+    if(!Object.keys(perms).length) return formError(f,tx('কমপক্ষে একটা ট্যাব বেছে নিন। সব তুলে নিতে চাইলে "সব অনুমতি তুলে নিন" বাটনটা ব্যবহার করুন।','Pick at least one tab. To remove everything, use the revoke button.'));
+    x.adminPerms=perms;
+    if(x.status==='pending'){x.status='active';x.approvedAt=Date.now();}
+    audit('team access granted: '+x.email+' ['+Object.keys(perms).join(',')+']',x.id);
+    save();route();
+    showPopup({icon:'✓',title:tx('টিম অ্যাক্সেস দেওয়া হয়েছে','Team access granted'),
+      body:tx(x.name+' এখন '+N(Object.keys(perms).length)+'টা ট্যাব দেখতে পাবেন। তিনি লগইন করলেই অ্যাডমিন প্যানেলে ঢুকতে পারবেন।',x.name+' can now see '+Object.keys(perms).length+' tabs. They will reach the admin panel when they log in.')});
+    return;
+  }
   if(kind==='login'){
     if(!emailOk(d.email)) return formError(f,tx('সঠিক ইমেইল দিন','Enter a valid email'));
     try{
@@ -5939,7 +6092,7 @@ document.addEventListener('submit',async e=>{
     save();toast(tx('ব্র্যান্ড সেটিংস সেভ হয়েছে','Brand settings saved'));route();
   }
   else if(kind==='cplan'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'customers')) return;
     const x=flipUser(f.dataset.id);if(!x) return;
     x.plan=(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId();
     if(planOf(x).price>0&&(!x.planExpiresAt||x.planExpiresAt<Date.now())) x.planExpiresAt=Date.now()+30*DAY;
@@ -5947,14 +6100,14 @@ document.addEventListener('submit',async e=>{
     audit('plan set to '+planName(x),x.id);save();toast(tx('প্ল্যান বদলে দেওয়া হয়েছে','Plan updated'));route();
   }
   else if(kind==='cexpiry'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'customers')) return;
     const x=flipUser(f.dataset.id);if(!x) return;
     x.planExpiresAt=d.planExpires?new Date(d.planExpires+'T23:59:59').getTime():0;
     audit('plan expiry set: '+(d.planExpires||'none'),x.id);save();
     toast(tx('মেয়াদের তারিখ বসানো হয়েছে','Expiry date set'));route();
   }
   else if(kind==='cnotes'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'customers')) return;
     const x=flipUser(f.dataset.id);if(!x) return;
     const note={id:x.id,notes:String(d.adminNotes||'').trim(),
       tags:String(d.adminTags||'').trim(),updatedAt:Date.now()};
@@ -5963,7 +6116,7 @@ document.addEventListener('submit',async e=>{
     toast(tx('নোট সেভ হয়েছে','Notes saved'));route();
   }
   else if(kind==='ccredit'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'customers')) return;
     const x=flipUser(f.dataset.id);if(!x) return;
     const n=Math.floor(+d.surveysCreated);
     if(!Number.isFinite(n)||n<0) return formError(f,tx('সঠিক সংখ্যা দিন','Enter a valid number'));
@@ -5997,7 +6150,7 @@ document.addEventListener('submit',async e=>{
     }finally{if(btn) btn.disabled=false;}
   }
   else if(kind==='plans'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'plans')) return;
     if(!await reauthDialog(tx('প্ল্যানের নাম, দাম আর সীমা বদলাচ্ছেন।','You are changing plan names, prices and limits.'))) return;
     const ids=Object.keys(S.plans);
     for(const id of ids){
@@ -6017,7 +6170,7 @@ document.addEventListener('submit',async e=>{
       body:tx('নতুন নাম, দাম আর সীমা ওই প্ল্যানের সবার জন্যই लागू হবে।','The new names, prices and limits now apply to everyone on those plans.')});
   }
   else if(kind==='planadd'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'plans')) return;
     const name=String(d.name||'').trim();
     if(!name) return formError(f,tx('প্ল্যানের নাম লিখুন','Enter a plan name'));
     let id=slugify(name).replace(/[^a-z0-9-]/g,'')||'plan';
@@ -6031,6 +6184,7 @@ document.addEventListener('submit',async e=>{
       body:tx(`"${name}" প্ল্যানটি যোগ হয়েছে। গ্রাহকের পেজ থেকে এই প্ল্যান দেওয়া যাবে।`,`The "${name}" plan was added. You can assign it from a customer page.`)});
   }
   else if(kind==='site'||kind==='system'){
+    if(!hasPerm(u,kind==='system'?'system':'brand')) return;
     const st=S.site, has=k=>Object.prototype.hasOwnProperty.call(d,k);
     if(has('name')&&!String(d.name||'').trim()) return formError(f,tx('সাইটের নাম লিখুন','Enter a site name'));
     const pwUrl=has('passwordServerUrl')?String(d.passwordServerUrl||'').trim().replace(/\/+$/,''):null;
@@ -6050,7 +6204,7 @@ document.addEventListener('submit',async e=>{
   }
 
   else if(kind==='notifsend'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'notifications')) return;
     const title=String(d.title||'').trim(), body=String(d.body||'').trim();
     if(!title) return formError(f,tx('শিরোনাম লিখুন','Enter a title'));
     if(!body) return formError(f,tx('বার্তা লিখুন','Enter a message'));
@@ -6133,7 +6287,7 @@ document.addEventListener('submit',async e=>{
     r.updatedAt=Date.now();save();route();
   }
   else if(kind==='reportmanage'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'reports')) return;
     const r=(S.reports||[]).find(x=>x.id===f.dataset.id);if(!r) return;
     r.status=REPORT_STATUS[d.status]?d.status:r.status;
     if(['low','normal','high'].includes(d.priority)) r.priority=d.priority;
@@ -6178,7 +6332,7 @@ document.addEventListener('submit',async e=>{
       body:tx('যাচাই শেষ হলেই প্ল্যানটা আপনার অ্যাকাউন্টে চালু হয়ে যাবে, আপনার সার্ভে আর উত্তর সব আগের মতোই থাকবে। অবস্থা এই পেজেই দেখতে পারবেন।','Once verified, the plan goes live on your account and your surveys and answers stay exactly as they are. You can follow the status on this page.')});
   }
   else if(kind==='pagesave'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'pages')) return;
     if(!String(d.siteName||'').trim()) return formError(f,tx('সাইটের নামটা লিখুন','Write the site name'));
     const out={};
     Object.keys(PAGE_FIELDS).forEach(k=>{
@@ -6197,7 +6351,7 @@ document.addEventListener('submit',async e=>{
       body:tx('ওয়েবসাইটে এখন নতুন লেখাই দেখা যাবে।','The website now shows the new words.')});
   }
   else if(kind==='faqsave'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'faq')) return;
     for(const fq of faqList()){
       if(!String(d['f__'+fq.id+'__qBn']||'').trim()&&!String(d['f__'+fq.id+'__qEn']||'').trim())
         return formError(f,tx('প্রতিটা প্রশ্ন অন্তত এক ভাষায় লিখুন','Write every question in at least one language'));
@@ -6208,7 +6362,7 @@ document.addEventListener('submit',async e=>{
       body:tx('হোম পেজে এখন নতুন প্রশ্নোত্তরই দেখা যাবে।','The home page now shows the updated questions.')});
   }
   else if(kind==='faqadd'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'faq')) return;
     if(!String(d.qBn||'').trim()||!String(d.aBn||'').trim())
       return formError(f,tx('বাংলা প্রশ্ন আর উত্তরটা লিখুন','Write the Bangla question and answer'));
     readFaqForm();
@@ -6219,7 +6373,7 @@ document.addEventListener('submit',async e=>{
       body:tx('হোম পেজের প্রশ্নোত্তরে এটা দেখা যাবে।','It now shows in the home page FAQ.')});
   }
   else if(kind==='paymethods'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'payment-methods')) return;
     for(const m of payMethods()){
       if(!String(d['m__'+m.id+'__name']||'').trim())
         return formError(f,tx('প্রতিটা মাধ্যমের একটা নাম দিন','Give every method a name'));
@@ -6245,7 +6399,7 @@ document.addEventListener('submit',async e=>{
       body:tx('চালু করা মাধ্যমগুলো পেমেন্ট পেজে দেখা যাবে।','The methods you switched on now show on the payment page.')});
   }
   else if(kind==='paymethodadd'){
-    if(!isSuper(u)) return;
+    if(!hasPerm(u,'payment-methods')) return;
     const name=String(d.name||'').trim();
     if(!name) return formError(f,tx('মাধ্যমের নাম লিখুন','Write a name for the method'));
     if(f.querySelector('[name=enabled]')?.checked&&(!String(d.account||'').trim()||!String(d.accountName||'').trim()))
@@ -6261,6 +6415,7 @@ document.addEventListener('submit',async e=>{
       body:tx(`"${name}" যোগ হয়েছে। QR ছবি দিতে চাইলে ওপরের তালিকা থেকে আপলোড করুন।`,`"${name}" was added. Upload a QR image from the list above if you want one.`)});
   }
   else if(kind==='tpl'){
+    if(!hasPerm(u,'templates')) return;
     const rows=$$('.trow',f);
     const qs=rows.map(r=>({type:$('[name=qt]',r).value,text:$('[name=qx]',r).value.trim(),required:$('[name=qr]',r).checked,
       options:$('[name=qo]',r).value.split('\n').map(x=>x.trim()).filter(Boolean)}));
@@ -6280,7 +6435,20 @@ document.addEventListener('submit',async e=>{
 });
 
 /* ---------- router ---------- */
+const ADMIN_ROUTE_TAB={'':'overview',customers:'customers',customer:'customers',approvals:'approvals',finance:'finance',system:'system',payments:'payments','payment-methods':'payment-methods',faq:'faq',pages:'pages',surveys:'surveys',survey:'surveys',templates:'templates',plans:'plans',notifications:'notifications',reports:'reports',storage:'storage',brand:'brand',site:'brand',audit:'audit',team:'team',profile:'profile',settings:'settings',setting:'settings'};
+function noAccessView(tab){
+  const u=me();
+  shell(tab||'overview',tx('অনুমতি নেই','No access'),`
+  <div class="card stack center" style="max-width:520px;margin:30px auto">
+    <h3>${tx('এই অংশে আপনার অনুমতি নেই','You do not have access to this section')}</h3>
+    <p class="muted" style="margin:0">${tx('সুপার অ্যাডমিন যেসব ট্যাবের অনুমতি দিয়েছেন, শুধু সেগুলোই আপনি দেখতে পাবেন। দরকার হলে সুপার অ্যাডমিনকে বলুন।','You can only see the tabs the Super Admin has allowed for you. Ask the Super Admin if you need this one.')}</p>
+    <div class="row" style="justify-content:center"><a class="btn primary" href="${adminHomePath(u)}">${tx('আমার ট্যাবে যান','Go to my tabs')}</a></div>
+  </div>`);
+}
 function routeSuper(b,c,d){
+  const tab=ADMIN_ROUTE_TAB[b||''];
+  if(tab&&!hasPerm(me(),tab)) return noAccessView(tab);
+  if(b==='team') return teamView();
   if(b==='survey'&&c){
     const s=S.surveys.find(x=>x.id===c&&!x.deleted);
     if(!s) return go('/admin/customers');
@@ -6359,11 +6527,11 @@ function route(){
   if(FB.booted&&!FB.setupDone) return setupView();
   const u=me();
   if(a==='login'||a==='forgot'){
-    if(u) return go(isSuper(u)?'/admin':'/app',true);
+    if(u) return go(isAdminUser(u)?adminHomePath(u):'/app',true);
     return a==='login'?loginView():forgotView();
   }
   if(a==='register'){
-    if(u) return go(isSuper(u)?'/admin':'/app',true);
+    if(u) return go(isAdminUser(u)?adminHomePath(u):'/app',true);
     return registerView();
   }
   if(!a) return homeView();
@@ -6372,7 +6540,7 @@ function route(){
     if(a==='app'||a==='admin') return go('/login',true);
     return notFoundView();
   }
-  if(a==='admin') return isSuper(u)?routeSuper(b,c,d):go('/app',true);
+  if(a==='admin') return isAdminUser(u)?routeSuper(b,c,d):go('/app',true);
   if(a==='app') return isSuper(u)?go('/admin',true):routeCustomer(u,b,c);
   return notFoundView();
 }

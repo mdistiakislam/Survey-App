@@ -32,6 +32,23 @@ rules_version = '2';
 //                          approved / rejected with reason
 //   settings/site also holds paymentMethods (bKash, Nagad, Rocket,
 //   bank, Bangla QR, Personal QR) managed by the master
+//   users/{uid}.adminPerms  team admin access: map of admin tab ->
+//                          true, granted only by the master from
+//                          /admin/team. Tabs: overview, approvals,
+//                          customers, surveys, templates,
+//                          notifications, reports, payments,
+//                          payment-methods, plans, finance, pages,
+//                          faq, brand, system, storage, audit.
+//                          hasPerm(tab) below enforces it per
+//                          collection. Only the master can grant or
+//                          change adminPerms, and nobody can change
+//                          their own. NOTE: pages/faq/brand/plans/
+//                          payment-methods/system all live in the
+//                          single settings/site doc, so rules can
+//                          only allow writing that whole doc to
+//                          anyone with any of those tabs; the UI
+//                          still shows only their own tab. Split
+//                          settings docs if that ever matters.
 //
 // Known limits of rules language, handled in the client instead:
 // 1. Survey start and end are stored as strings. Rules cannot parse and
@@ -104,6 +121,29 @@ service cloud.firestore {
       return signedIn()
         && exists(userPath())
         && get(userPath()).data.get('role', '') == 'super';
+    }
+
+    // Team admin permission for one admin tab. The master has all.
+    function hasPerm(tab) {
+      return signedIn()
+        && exists(userPath())
+        && (get(userPath()).data.get('role', '') == 'super'
+            || get(userPath()).data.get('adminPerms', {}).get(tab, false) == true);
+    }
+
+    // Any tab that edits the single settings/site document.
+    function hasSettingsPerm() {
+      return hasPerm('pages') || hasPerm('faq') || hasPerm('brand')
+        || hasPerm('plans') || hasPerm('payment-methods')
+        || hasPerm('system');
+    }
+
+    // Tabs whose screens need the customer list (names, status).
+    function hasUsersReadPerm() {
+      return hasPerm('customers') || hasPerm('approvals')
+        || hasPerm('overview') || hasPerm('finance')
+        || hasPerm('payments') || hasPerm('notifications')
+        || hasPerm('reports') || hasPerm('storage');
     }
 
     function isActiveCustomer() {
@@ -254,14 +294,27 @@ service cloud.firestore {
             && getAfter(userPath()).data.get('role', '') == 'super'
             && getAfter(userPath()).data.get('status', '') == 'active');
 
-      allow update, delete: if isMaster();
+      // Team admins with a settings tab may write the doc, but can
+      // never move the master identity or undo setup.
+      allow update: if isMaster()
+        || (hasSettingsPerm()
+            && request.resource.data.get('masterUid', '')
+                 == resource.data.get('masterUid', '')
+            && request.resource.data.get('setupDone', false)
+                 == resource.data.get('setupDone', false));
+      allow delete: if isMaster();
     }
 
     // ---------- Users ----------
 
     match /users/{userId} {
+      // Team admins with a customer-list tab read customer docs,
+      // never the master doc. Their list query must filter
+      // role == 'customer' so this rule can be proven.
       allow read: if isMaster()
-        || (signedIn() && userId == safeUid());
+        || (signedIn() && userId == safeUid())
+        || (hasUsersReadPerm()
+            && resource.data.get('role', '') != 'super');
 
       // A signed in user creates only their own doc. Normal signup is
       // customer and pending on the plan they picked (free or paid);
@@ -274,6 +327,7 @@ service cloud.firestore {
         && userId == safeUid()
         && (
           (request.resource.data.get('role', '') == 'customer'
+           && !('adminPerms' in request.resource.data)
            && request.resource.data.get('status', '') == 'pending'
            && request.resource.data.get('surveysCreated', 0) == 0
            && (!('clientId' in request.resource.data)
@@ -304,7 +358,29 @@ service cloud.firestore {
       // clientId is not in the allowed list either, so a customer can
       // never change their own client ID; only the master backfill
       // writes it, once, for accounts from before client IDs existed.
+      // Team admins (customers/approvals/payments/finance tabs) may
+      // update another customer's status, plan, expiry or credit,
+      // never their own doc, never the master, and never role,
+      // email or adminPerms (hasOnly below). Granting team access
+      // is master-only because adminPerms is not in their list,
+      // and it is not in the self list either.
       allow update: if isMaster()
+        || ((hasPerm('customers') || hasPerm('approvals')
+             || hasPerm('payments') || hasPerm('finance'))
+            && userId != safeUid()
+            && resource.data.get('role', '') != 'super'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'plan', 'planExpiresAt',
+                           'approvedAt', 'rejectReason',
+                           'surveysCreated'])
+            && (!request.resource.data.diff(resource.data)
+                   .affectedKeys().hasAny(['surveysCreated'])
+                || hasPerm('customers'))
+            && (!request.resource.data.diff(resource.data)
+                   .affectedKeys().hasAny(['status', 'approvedAt',
+                                            'rejectReason'])
+                || hasPerm('customers') || hasPerm('approvals')
+                || hasPerm('payments')))
         || (signedIn()
             && userId == safeUid()
             && request.resource.data.diff(resource.data).affectedKeys()
@@ -333,6 +409,8 @@ service cloud.firestore {
       // live, closed or archived and not deleted, so drafts stay
       // private but a closed/archived link shows its message.
       allow read: if isMaster()
+        || hasPerm('surveys') || hasPerm('overview')
+        || hasPerm('storage')
         || isOwnerOf(resource.data)
         || (resource.data.get('status', '') in ['live', 'closed', 'archived']
             && resource.data.get('deleted', false) != true);
@@ -362,6 +440,9 @@ service cloud.firestore {
       // and point back to this survey and owner. Visitors may only do
       // the counter update described above.
       allow update: if isMaster()
+        || (hasPerm('surveys')
+            && request.resource.data.get('ownerId', '')
+                 == resource.data.get('ownerId', ''))
         || (isOwnerOf(resource.data)
             && request.resource.data.get('ownerId', '')
                  == resource.data.get('ownerId', '')
@@ -383,7 +464,8 @@ service cloud.firestore {
                          .get('ownerId', '') == safeUid())))
         || isCounterOnlyUpdate();
 
-      allow delete: if isMaster() || isOwnerOf(resource.data);
+      allow delete: if isMaster() || hasPerm('surveys')
+        || isOwnerOf(resource.data);
     }
 
     // ---------- Responses ----------
@@ -391,7 +473,10 @@ service cloud.firestore {
     match /responses/{responseId} {
       // Only the survey owner and the master can read responses.
       // Visitors can never read responses back.
-      allow read, update, delete: if isMaster()
+      allow read: if isMaster() || hasPerm('surveys')
+        || hasPerm('overview') || hasPerm('storage')
+        || isOwnerOf(resource.data);
+      allow update, delete: if isMaster() || hasPerm('surveys')
         || isOwnerOf(resource.data);
 
       // Anyone may submit, with no account, only to a live survey
@@ -416,7 +501,8 @@ service cloud.firestore {
     // ---------- Dedupe guards ----------
 
     match /guards/{guardId} {
-      allow read, delete: if isMaster() || isOwnerOf(resource.data);
+      allow read, delete: if isMaster() || hasPerm('surveys')
+        || isOwnerOf(resource.data);
 
       // Created by the visitor in the same batch as the response.
       // The doc id is a hash, so a second submit with the same device
@@ -445,25 +531,27 @@ service cloud.firestore {
       // Owner or master. The owner cannot transfer a slug to another
       // ownerId.
       allow update: if isMaster()
-        || (isOwnerOf(resource.data)
+        || ((hasPerm('surveys') || isOwnerOf(resource.data))
             && request.resource.data.get('ownerId', '')
                  == resource.data.get('ownerId', ''));
 
-      allow delete: if isMaster() || isOwnerOf(resource.data);
+      allow delete: if isMaster() || hasPerm('surveys')
+        || isOwnerOf(resource.data);
     }
 
     // ---------- Templates ----------
 
     match /templates/{templateId} {
       allow read: if resource.data.get('published', false) == true
-        || isMaster();
+        || isMaster() || hasPerm('templates');
 
       // Master only. isSetupMaster covers seed templates created in
       // the first run setup batch, before the master users doc exists
       // in the pre batch state that isMaster reads.
-      allow create: if isMaster() || isSetupMaster();
+      allow create: if isMaster() || hasPerm('templates')
+        || isSetupMaster();
 
-      allow update, delete: if isMaster();
+      allow update, delete: if isMaster() || hasPerm('templates');
     }
 
     // ---------- Audit logs ----------
@@ -473,7 +561,8 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.get('whoUid', '') == safeUid();
 
-      allow read, delete: if isMaster();
+      allow read: if isMaster() || hasPerm('audit');
+      allow delete: if isMaster();
 
       allow update: if false;
     }
@@ -482,7 +571,9 @@ service cloud.firestore {
 
     match /media/{mediaId} {
       allow read: if resource.data.get('public', false) == true
-        || isMaster()
+        || isMaster() || hasPerm('brand') || hasPerm('templates')
+        || hasPerm('customers') || hasPerm('reports')
+        || hasPerm('payment-methods')
         || isOwnerOf(resource.data);
 
       allow create: if signedIn()
@@ -512,9 +603,10 @@ service cloud.firestore {
         && request.resource.data.get('ownerId', '')
              == surveyOwnerId(request.resource.data.surveyId);
 
-      allow read, delete: if isMaster() || isOwnerOf(resource.data);
+      allow read, delete: if isMaster() || hasPerm('surveys')
+        || isOwnerOf(resource.data);
 
-      allow update: if isMaster()
+      allow update: if isMaster() || hasPerm('surveys')
         || (isOwnerOf(resource.data)
             && request.resource.data.get('ownerId', '')
                  == resource.data.get('ownerId', ''));
@@ -528,17 +620,18 @@ service cloud.firestore {
       // sent to everyone or their uid is in the resolved audience.
       // List queries must use audienceIds array-contains uid or
       // targetType == 'all' so Firestore can prove this rule.
-      allow read: if isMaster()
+      allow read: if isMaster() || hasPerm('notifications')
         || (signedIn()
             && (resource.data.get('targetType', '') == 'all'
                 || safeUid() in resource.data.get('audienceIds', [])));
 
-      // Only the master sends, edits or deletes notifications.
-      allow create, delete: if isMaster();
+      // Only the master or a notifications-tab team admin sends,
+      // edits or deletes notifications.
+      allow create, delete: if isMaster() || hasPerm('notifications');
 
       // Master edits anything. A customer may only change readBy,
       // and only to add their own uid (mark as read).
-      allow update: if isMaster()
+      allow update: if isMaster() || hasPerm('notifications')
         || (signedIn()
             && (resource.data.get('targetType', '') == 'all'
                 || safeUid() in resource.data.get('audienceIds', []))
@@ -564,16 +657,17 @@ service cloud.firestore {
         && request.resource.data.get('desc', '').size() > 0;
 
       // Owner reads their own reports; master reads all.
-      allow read: if isMaster() || isOwnerOf(resource.data);
+      allow read: if isMaster() || hasPerm('reports')
+        || isOwnerOf(resource.data);
 
       // Master manages status/reply. The owner may add a follow-up
       // message to the thread or reopen a solved report.
-      allow update: if isMaster()
+      allow update: if isMaster() || hasPerm('reports')
         || (isOwnerOf(resource.data)
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['thread', 'status', 'updatedAt'])
             && request.resource.data.get('status', '') in ['new', 'progress', 'solved']);
-      allow delete: if isMaster();
+      allow delete: if isMaster() || hasPerm('reports');
     }
 
     // ---------- Payments ----------
@@ -598,12 +692,13 @@ service cloud.firestore {
         && request.resource.data.get('senderAccount', '').size() > 0;
 
       // Owner reads their own payments; master reads all.
-      allow read: if isMaster() || isOwnerOf(resource.data);
+      allow read: if isMaster() || hasPerm('payments')
+        || hasPerm('finance') || isOwnerOf(resource.data);
 
       // Only the master approves, rejects, refunds or deletes a payment.
       // Approving also updates the users doc (plan + active), which
       // the master update rule on users already allows.
-      allow update, delete: if isMaster();
+      allow update, delete: if isMaster() || hasPerm('payments');
     }
 
     // ---------- Client ID counters ----------
@@ -641,12 +736,14 @@ service cloud.firestore {
       allow delete: if isMaster();
     }
 
-    // ---------- Admin notes (master only) ----------
+    // ---------- Admin notes ----------
 
     match /adminNotes/{userId} {
-      // Private owner notes/tags about a customer. Never readable
-      // by the customer they describe.
-      allow read, create, update, delete: if isMaster();
+      // Private notes/tags about a customer, for the master and
+      // customers-tab team admins. Never readable by the customer
+      // they describe.
+      allow read, create, update, delete: if isMaster()
+        || hasPerm('customers');
     }
 
     // ---------- Default deny ----------

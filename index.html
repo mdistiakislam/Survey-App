@@ -242,7 +242,27 @@ body.printing-poster .poster svg{width:70%;max-width:520px;height:auto}
    Backend: Firebase Authentication + Cloud Firestore (Spark free tier).
    Config lives in firebase-config.js. No paid plan, no server code.
    ===================================================================== */
-const PLAN_DEFAULT={free:{surveys:5,responses:500,questions:20,images:10},pro:{surveys:50,responses:10000,questions:100,images:100}};
+const PLAN_DEFAULT={free:{name:'Free',price:0,desc:'',ord:0,surveys:5,responses:500,questions:20,images:10},
+  pro:{name:'Pro',price:0,desc:'',ord:1,surveys:50,responses:10000,questions:100,images:100}};
+const PLAN_LIMITS=['surveys','responses','questions','images'];
+/* Plans are a dynamic map id -> {name,price,desc,ord,...limits}, stored in
+   settings. Old data ({free:{surveys..},pro:{..}}) is migrated in place by
+   normalizePlans(): names/prices/descriptions get safe defaults, existing
+   customers keep their plan id. */
+function normalizePlans(raw){
+  const out={};
+  const src=(raw&&typeof raw==='object'&&!Array.isArray(raw))?raw:{};
+  Object.keys(src).forEach((id,i)=>{
+    const p=(src[id]&&typeof src[id]==='object')?src[id]:{};
+    const base=PLAN_DEFAULT[id]||{};
+    out[id]={name:String(p.name||base.name||id).trim()||id,
+      price:Math.max(0,+p.price||0),desc:String(p.desc||''),
+      ord:(typeof p.ord==='number')?p.ord:(base.ord!==undefined?base.ord:i+2)};
+    PLAN_LIMITS.forEach(k=>{out[id][k]=Math.max(1,Math.round(+p[k]||base[k]||1));});
+  });
+  if(!Object.keys(out).length) return JSON.parse(JSON.stringify(PLAN_DEFAULT));
+  return out;
+}
 const DISTRICTS=['ঢাকা','গাজীপুর','নারায়ণগঞ্জ','নরসিংদী','মানিকগঞ্জ','মুন্সিগঞ্জ','টাঙ্গাইল','ফরিদপুর','গোপালগঞ্জ','মাদারীপুর','শরীয়তপুর','রাজবাড়ী','কিশোরগঞ্জ','ময়মনসিংহ','জামালপুর','শেরপুর','নেত্রকোণা','সিলেট','হবিগঞ্জ','সুনামগঞ্জ','মৌলভীবাজার','চট্টগ্রাম','কক্সবাজার','বান্দরবান','রাঙ্গামাটি','খাগড়াছড়ি','ফেনী','নোয়াখালী','লক্ষ্মীপুর','কুমিল্লা','ব্রাহ্মণবাড়িয়া','চাঁদপুর','বরিশাল','ভোলা','পটুয়াখালী','বরগুনা','পিরোজপুর','ঝালকাঠি','খুলনা','বাগেরহাট','সাতক্ষীরা','যশোর','ঝিনাইদহ','মাগুরা','নড়াইল','চুয়াডাঙ্গা','কুষ্টিয়া','মেহেরপুর','রাজশাহী','নাটোর','চাঁপাইনবাবগঞ্জ','নওগাঁ','পাবনা','সিরাজগঞ্জ','বগুড়া','জয়পুরহাট','রংপুর','গাইবান্ধা','কুড়িগ্রাম','লালমনিরহাট','নীলফামারী','দিনাজপুর','পঞ্চগড়','ঠাকুরগাঁও'];
 const ORG_TYPES=[['individual','ব্যক্তিগত','Individual'],['school','স্কুল / কলেজ','School / College'],['coaching','কোচিং সেন্টার','Coaching centre'],['shop','ছোট ব্যবসা / অনলাইন শপ','Small business / shop'],['page','Facebook Page','Facebook Page'],['ngo','NGO / গবেষণা','NGO / Research'],['office','অফিস / সংগঠন','Office / Organisation'],['other','অন্যান্য','Other']];
 const CATS=[['feedback','মতামত','Feedback'],['education','শিক্ষা','Education'],['business','ব্যবসা','Business'],['event','ইভেন্ট','Event'],['research','গবেষণা','Research'],['other','অন্যান্য','Other']];
@@ -293,7 +313,7 @@ function blankState(){
       support:'',
       privacy:'এই সার্ভেতে সংগৃহীত তথ্য শুধু সার্ভেটির উদ্দেশ্যে ব্যবহৃত হবে। সুপার অ্যাডমিন সাইট সেটিংস থেকে এই নীতি সম্পাদনা করতে পারবেন।',
       terms:'এই প্ল্যাটফর্ম ব্যবহারের শর্তাবলী। সুপার অ্যাডমিন সাইট সেটিংস থেকে এটি সম্পাদনা করতে পারবেন।'},
-    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT))};
+    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free'};
 }
 let S=blankState();
 /* ---------- Firebase data layer ----------
@@ -328,7 +348,7 @@ function authError(e){
   return m[code]||tx('কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।','Something went wrong. Please try again.');
 }
 function settingsJSON(){
-  return JSON.stringify({site:S.site,plans:S.plans,setupDone:FB.setupDone,masterUid:FB.masterUid});
+  return JSON.stringify({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,setupDone:FB.setupDone,masterUid:FB.masterUid});
 }
 function snapshotSynced(){
   const map=a=>{const o={};a.forEach(x=>{o[x.id]=JSON.stringify(cleanDoc(x));});return o;};
@@ -380,7 +400,7 @@ async function runSync(){
     });
     if(isSuper(me())&&SYNCED.settings!==settingsJSON()){
       ops.push({type:'set',ref:db.collection('settings').doc('site'),
-        data:cleanDoc({site:S.site,plans:S.plans,setupDone:FB.setupDone,masterUid:FB.masterUid}),
+        data:cleanDoc({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,setupDone:FB.setupDone,masterUid:FB.masterUid}),
         coll:'settings',id:'site',json:settingsJSON()});
     }
     S.audit.forEach(a=>{
@@ -421,7 +441,8 @@ async function loadPublic(){
     if(st.exists){
       const d=st.data();
       if(d.site) S.site=Object.assign(S.site,d.site);
-      if(d.plans) S.plans=d.plans;
+      if(d.plans) S.plans=normalizePlans(d.plans);
+      if(d.defaultPlanId) S.defaultPlanId=d.defaultPlanId;
       FB.setupDone=!!d.setupDone;
       FB.masterUid=d.masterUid||'';
     }
@@ -560,7 +581,19 @@ const fmtDay=t=>t?new Date(t).toLocaleDateString(UL==='bn'?'bn-BD':'en-GB',{day:
 const fmtTime=t=>new Date(t).toLocaleString(UL==='bn'?'bn-BD':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const me=()=>S.users.find(u=>u.id===S.session)||null;
 const isSuper=u=>!!u&&u.role==='super';
-const planOf=u=>S.plans[(u&&u.plan)||'free'];
+const planList=()=>Object.keys(S.plans||{}).map(id=>Object.assign({id},S.plans[id]))
+  .sort((a,b)=>(a.ord||0)-(b.ord||0)||a.name.localeCompare(b.name));
+const defaultPlanId=()=>((S.plans&&S.plans[S.defaultPlanId])?S.defaultPlanId:
+  (planList()[0]||{id:'free'}).id);
+const planOf=u=>{
+  const id=(u&&u.plan)||'';
+  if(S.plans&&S.plans[id]) return Object.assign({id},S.plans[id]);
+  const d=defaultPlanId();
+  if(S.plans&&S.plans[d]) return Object.assign({id:d},S.plans[d]);
+  return Object.assign({id:'free'},PLAN_DEFAULT.free);
+};
+const planName=u=>planOf(u).name;
+const planPrice=p=>p.price>0?('৳'+N(p.price)+tx('/মাস','/month')):tx('ফ্রি','Free');
 const plan=()=>planOf(me());
 const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const orgLabel=u=>{const o=ORG_TYPES.find(x=>x[0]===(u.orgType||'individual'));return o?tx(o[1],o[2]):'';};
@@ -1317,7 +1350,7 @@ function custOverview(u){
       <h3>${tx('ব্যবহারের সীমা','Usage')}</h3>
       <div class="small">${tx('সক্রিয় সার্ভে','Live surveys')}: <b>${N(live)}</b> / ${N(p.surveys)}</div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="small muted">${tx('প্ল্যান:','Plan:')} <b>${u.plan==='pro'?'Pro':'Free'}</b></div>
+      <div class="small muted">${tx('প্ল্যান:','Plan:')} <b>${esc(planName(u))}</b> · ${planPrice(planOf(u))}</div>
       <hr style="border:0;border-top:1px solid var(--line);width:100%">
       <h3>${tx('দ্রুত কাজ','Quick actions')}</h3>
       <div class="stack" style="gap:6px">
@@ -1420,11 +1453,12 @@ function qrSvg(text,level,cell){
   try{const q=qrcode(0,level);q.addData(text);q.make();return q.createSvgTag({cellSize:cell,margin:2,scalable:true});}
   catch(e){return null;}
 }
-function responsesView(s){
+function responsesView(s,admin){
+  const base=admin?'/admin/survey/':'/app/';
   const rs=responsesOf(s).sort((a,b)=>b.at-a.at);
-  shell('surveys',tx('উত্তর','Responses'),`
-  <div class="page-h"><div><h2>${esc(s.title)}</h2><p class="muted small">${N(rs.length)} ${tx('টি উত্তর','responses')}</p></div><div class="grow"></div>
-    <a class="btn sm" href="/app/report/${s.id}">${tx('রিপোর্ট','Report')}</a>
+  shell(admin?'customers':'surveys',tx('উত্তর','Responses'),`
+  <div class="page-h">${admin?`<a class="btn sm" href="/admin/customer/${s.ownerId}">← ${tx('গ্রাহক','Customer')}</a>`:''}<div><h2>${esc(s.title)}</h2><p class="muted small">${N(rs.length)} ${tx('টি উত্তর','responses')}${admin?' · '+tx('শুধু দেখার জন্য','Read only'):''}</p></div><div class="grow"></div>
+    <a class="btn sm" href="${admin?base+s.id+'/report':'/app/report/'+s.id}">${tx('রিপোর্ট','Report')}</a>
     <button class="btn sm" data-act="csv" data-id="${s.id}">CSV (Excel)</button>
     <button class="btn sm" data-act="json" data-id="${s.id}">JSON</button></div>
   <div class="row noprint" style="margin-bottom:10px"><input type="search" id="rsearch" placeholder="${tx('উত্তরে খুঁজুন…','Search responses…')}" aria-label="${tx('খুঁজুন','Search')}" style="max-width:340px"></div>
@@ -1433,7 +1467,7 @@ function responsesView(s){
     const text=JSON.stringify([r.respondent,r.answers]).toLowerCase();
     return `<details data-search="${esc(text)}" class="card" style="margin-bottom:8px;padding:10px 12px">
       <summary>#${N(n)} · ${esc(r.respondent.name||'-')} · <span class="muted small">${fmtTime(r.at)}</span>
-        <button class="ghost sm danger noprint" style="float:right" data-act="delresp" data-id="${r.id}" data-sid="${s.id}">${ic('trash')}</button></summary>
+        ${admin?'':`<button class="ghost sm danger noprint" style="float:right" data-act="delresp" data-id="${r.id}" data-sid="${s.id}">${ic('trash')}</button>`}</summary>
       <ul class="ans" style="margin-top:8px">
         ${Object.entries(r.respondent).filter(([k,v])=>v).map(([k,v])=>`<li><b>${esc((FIELDS.find(f=>f.k===k)||{bn:k}).bn)}:</b> ${esc(v)}</li>`).join('')}
         ${snap.map(qq=>{const v=r.answers[qq.id];return `<li><b>${esc(qq.text)}:</b> ${esc(Array.isArray(v)?v.join(', '):(v||'-'))}</li>`;}).join('')}
@@ -1455,7 +1489,8 @@ function exportCSV(s){
     ...s.questions.map(q=>{const v=r.answers[q.id];return Array.isArray(v)?v.join(' | '):v;})].map(cell).join(',')));
   download(`${s.slug}-responses.csv`,'﻿'+lines.join('\r\n'),'text/csv;charset=utf-8');
 }
-function reportView(s){
+function reportView(s,admin){
+  const base=admin?'/admin/survey/':'/app/';
   const rs=responsesOf(s), starts=s.starts||0, done=rs.length;
   const rate=starts?Math.min(100,Math.round(done/starts*100)):0;
   const durs=rs.filter(r=>r.startedAt).map(r=>(r.at-r.startedAt)/1000);
@@ -1483,8 +1518,8 @@ function reportView(s){
       ${entries.map(([o,c])=>{const pct=Math.round(c/total*100);return `<div><div class="row" style="justify-content:space-between"><span>${esc(o)}</span><span class="muted small">${c} · ${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;}).join('')||'<span class="muted">-</span>'}
     </div>`;
   });
-  shell('surveys',tx('রিপোর্ট','Report'),`
-  <div class="page-h"><a class="btn sm" href="/app/responses/${s.id}">← ${tx('উত্তর','Responses')}</a><div class="grow"></div>
+  shell(admin?'customers':'surveys',tx('রিপোর্ট','Report'),`
+  <div class="page-h">${admin?`<a class="btn sm" href="/admin/customer/${s.ownerId}">← ${tx('গ্রাহক','Customer')}</a>`:''}<a class="btn sm" href="${admin?base+s.id+'/responses':'/app/responses/'+s.id}">← ${tx('উত্তর','Responses')}</a><div class="grow"></div>
     <button class="btn sm" data-act="print">${tx('PDF হিসেবে সেভ (প্রিন্ট)','Save as PDF (print)')}</button>
     <button class="btn sm" data-act="csv" data-id="${s.id}">CSV</button></div>
   <h2 style="margin-bottom:12px">${esc(s.title)}</h2>
@@ -1582,7 +1617,7 @@ const custRow=u=>{
   return `<tr><td><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a><div class="muted small">${esc(u.email)}</div></td>
     <td>${esc(orgLabel(u))}${u.org?`<div class="muted small">${esc(u.org)}</div>`:''}</td>
     <td class="small">${esc(u.district||'-')}<div class="muted small">${esc(u.mobile||'')}</div></td>
-    <td>${esc((u.plan||'free')==='pro'?'Pro':'Free')}</td>
+    <td>${esc(planName(u))}</td>
     <td>${N(liveCount(u))}</td><td>${N(ownerResponses(u).length)}</td>
     <td class="muted small">${lastActivity(u)?fmtDay(lastActivity(u)):'-'}</td>
     <td><span class="pill ${us.c}">${tx(us.bn,us.en)}</span></td>
@@ -1617,8 +1652,7 @@ function customerDetail(id){
     rejected:btn('approve',tx('অনুমোদন','Approve'),'primary')})[u.status]||'';
   const us=USTAT[u.status];
   shell('customers',u.name,`
-  <div class="page-h"><a class="btn sm" href="/admin/customers">← ${tx('তালিকা','List')}</a><span class="pill ${us.c}">${tx(us.bn,us.en)}</span><div class="grow"></div>${actions}
-    ${btn('resetpw',tx('পাসওয়ার্ড রিসেট','Reset password'))}</div>
+  <div class="page-h"><a class="btn sm" href="/admin/customers">← ${tx('তালিকা','List')}</a><span class="pill ${us.c}">${tx(us.bn,us.en)}</span><div class="grow"></div>${actions}</div>
   <div class="two">
     <div class="card stack">
       <h3>${tx('প্রোফাইল তথ্য','Profile')}</h3>
@@ -1639,9 +1673,10 @@ function customerDetail(id){
     <div class="card stack">
       <h3>${tx('প্ল্যান ও ব্যবহার','Plan & usage')}</h3>
       <form class="row" data-form="cplan" data-id="${u.id}">
-        <select name="plan"><option value="free" ${u.plan!=='pro'?'selected':''}>Free</option><option value="pro" ${u.plan==='pro'?'selected':''}>Pro</option></select>
+        <select name="plan">${planList().map(pl=>`<option value="${pl.id}" ${p.id===pl.id?'selected':''}>${esc(pl.name)} (${planPrice(pl)})</option>`).join('')}</select>
         <button class="btn sm">${tx('প্ল্যান বদলান','Change plan')}</button>
       </form>
+      ${p.desc?`<p class="muted small" style="margin:0">${esc(p.desc)}</p>`:''}
       <div class="kpis" style="grid-template-columns:1fr 1fr;margin:0">
         ${kpi(tx('লাইভ সার্ভে','Live'),N(live.length)+' / '+N(p.surveys))}
         ${kpi(tx('মোট উত্তর','Responses'),N(ownerResponses(u).length))}
@@ -1650,10 +1685,27 @@ function customerDetail(id){
     </div>
   </div>
   <div class="card" style="margin-bottom:12px">
-    <h3 style="margin-bottom:8px">${tx('কে কোন সার্ভে চালু রেখেছে','Surveys and their state')}</h3>
-    ${mine.length?`<div class="tbl"><table><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('সর্বশেষ আপডেট','Last updated')}</th></tr></thead><tbody>
-      ${mine.map(s=>{const st=surveyStatus(s);return `<tr><td>${esc(s.title)}</td><td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(responsesOf(s).length)}</td><td class="muted small">${fmtDay(s.updatedAt)}</td></tr>`;}).join('')}
+    <h3 style="margin-bottom:8px">${tx('গ্রাহকের সার্ভে ও রিপোর্ট','Customer surveys & reports')}</h3>
+    ${mine.length?`<div class="tbl"><table><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('তৈরি','Created')}</th><th>${tx('সর্বশেষ আপডেট','Last updated')}</th><th></th></tr></thead><tbody>
+      ${mine.map(s=>{const st=surveyStatus(s);return `<tr><td>${esc(s.title)}<div class="muted small">/${esc(s.slug)}</div></td><td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(Math.max(responsesOf(s).length,s.responseCount||0))}</td><td class="muted small">${fmtDay(s.createdAt)}</td><td class="muted small">${fmtDay(s.updatedAt)}</td>
+        <td class="acts"><a class="btn sm" href="/admin/survey/${s.id}/report">${tx('রিপোর্ট','Report')}</a> <a class="btn sm" href="/admin/survey/${s.id}/responses">${tx('উত্তর','Responses')}</a></td></tr>`;}).join('')}
       </tbody></table></div>`:`<p class="muted" style="margin:0">${tx('এই গ্রাহকের কোনো সার্ভে নেই।','No surveys from this customer.')}</p>`}
+  </div>
+  <div class="card stack" style="margin-bottom:12px">
+    <h3>${tx('পাসওয়ার্ড রিসেট','Reset password')}</h3>
+    <div class="two">
+      <div class="stack" style="gap:6px">
+        <b>${tx('অপশন ১: রিসেট লিংক পাঠান','Option 1: Send reset link')}</b>
+        <p class="muted small" style="margin:0">${tx('গ্রাহকের ইমেইলে পাসওয়ার্ড বদলানোর লিংক যাবে। গ্রাহক নিজে নতুন পাসওয়ার্ড বসাবেন।','A password reset link will be emailed to the customer, who sets a new password themselves.')} (${esc(u.email)})</p>
+        <div class="row"><button class="btn sm primary" data-act="resetpw" data-id="${u.id}">${tx('রিসেট লিংক পাঠান','Send reset link')}</button></div>
+      </div>
+      <div class="stack" style="gap:6px">
+        <b>${tx('অপশন ২: নিজে নতুন পাসওয়ার্ড বসান','Option 2: Set a new password manually')}</b>
+        <p class="muted small" style="margin:0">${tx('Firebase-এর নিরাপত্তা নিয়মে ওয়েবসাইট থেকে অন্য কারো পাসওয়ার্ড সরাসরি বসানো যায় না। এর জন্য একটি নিরাপদ সার্ভার সংযোগ লাগবে, যা এখনো যুক্ত হয়নি। সংযোগটি চালু হলে এখান থেকেই নতুন পাসওয়ার্ড বসিয়ে গ্রাহককে জানিয়ে দিতে পারবেন। ততদিন অপশন ১-এর রিসেট লিংক ব্যবহার করুন।','Firebase security does not allow setting another user\'s password from the website. That needs a secure server connection, which is not connected yet. Once it is connected, you will be able to set a new password here and share it with the customer. Until then, use the reset link in Option 1.')}</p>
+        <div class="row"><input type="password" disabled placeholder="${tx('নতুন পাসওয়ার্ড (এখনো চালু হয়নি)','New password (not enabled yet)')}" style="max-width:240px" autocomplete="new-password">
+        <button class="btn sm" disabled>${tx('পাসওয়ার্ড বসান','Set password')}</button></div>
+      </div>
+    </div>
   </div>
   <div class="card">
     <h3 style="margin-bottom:8px">${tx('কার্যকলাপের ইতিহাস','Activity history')}</h3>
@@ -1685,7 +1737,7 @@ const allSurveyRow=s=>{
     <td><a class="link-t" href="/admin/customer/${owner.id||''}">${esc(owner.name||'-')}</a><div class="muted small">${esc(owner.email||'')}</div></td>
     <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(responsesOf(s).length)}</td>
     <td class="muted small">${fmtDay(s.updatedAt)}</td>
-    <td class="acts">${st==='live'?`<button class="btn sm danger" data-act="adminClose" data-id="${s.id}">${tx('বন্ধ করুন','Close')}</button>`:''}</td></tr>`;
+    <td class="acts"><a class="btn sm" href="/admin/survey/${s.id}/report">${tx('রিপোর্ট','Report')}</a> <a class="btn sm" href="/admin/survey/${s.id}/responses">${tx('উত্তর','Responses')}</a>${st==='live'?` <button class="btn sm danger" data-act="adminClose" data-id="${s.id}">${tx('বন্ধ করুন','Close')}</button>`:''}</td></tr>`;
 };
 function allSurveyRows(){
   const q=($('#asq')?.value||'').trim().toLowerCase();
@@ -1752,24 +1804,56 @@ function templateEditor(id){
     <div class="row"><a class="btn" href="/admin/templates">${tx('বাতিল','Cancel')}</a><div class="grow"></div><button class="btn primary">${tx('সংরক্ষণ','Save template')}</button></div>
   </form>`);
 }
+function planFieldsHTML(pl){
+  const lim=[['surveys',tx('সক্রিয় সার্ভে','Live surveys')],['responses',tx('উত্তর/সার্ভে','Responses/survey')],
+    ['questions',tx('প্রশ্ন/সার্ভে','Questions/survey')],['images',tx('ছবি/সার্ভে','Images/survey')]];
+  return `<div class="card stack">
+    <div class="row"><b>${esc(pl.name)}</b><span class="muted small">${planPrice(pl)}</span>
+      ${pl.id===defaultPlanId()?`<span class="pill st-live">${tx('ডিফল্ট (নতুন নিবন্ধনে)','Default (new registrations)')}</span>`:''}
+      <div class="grow"></div>
+      <button type="button" class="btn sm danger" data-act="plandel" data-id="${pl.id}">${tx('প্ল্যান মুছুন','Delete plan')}</button></div>
+    <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px">
+      <label class="field"><span class="lbl">${tx('প্ল্যানের নাম','Plan name')}</span>
+        <input name="p__${pl.id}__name" value="${esc(pl.name)}" required></label>
+      <label class="field"><span class="lbl">${tx('মাসিক দাম (৳, ০ = ফ্রি)','Monthly price (৳, 0 = free)')}</span>
+        <input type="number" min="0" name="p__${pl.id}__price" value="${pl.price}"></label>
+    </div>
+    <label class="field"><span class="lbl">${tx('বিবরণ / বৈশিষ্ট্য','Description / features')}</span>
+      <textarea name="p__${pl.id}__desc" rows="2">${esc(pl.desc||'')}</textarea></label>
+    <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px">
+      ${lim.map(([k,l])=>`<label class="field"><span class="lbl">${l}</span><input type="number" min="1" name="p__${pl.id}__${k}" value="${pl[k]}"></label>`).join('')}
+    </div>
+    <label class="chk"><input type="radio" name="defaultPlan" value="${pl.id}" ${pl.id===defaultPlanId()?'checked':''}>
+      ${tx('নতুন নিবন্ধনে এই প্ল্যান দিন','Give this plan to new registrations')}</label>
+  </div>`;
+}
 function plansView(){
   const cs=customers().filter(u=>u.status==='active');
   shell('plans',tx('প্ল্যান ও সীমা','Plans & limits'),`
-  <div class="page-h"><div><h2>${tx('প্ল্যান ও সীমা','Plans & limits')}</h2><p class="muted small">${tx('এখানে বদলালে সব গ্রাহকের ক্ষেত্রে সীমা বদলাবে।','Changes apply to every customer on that plan.')}</p></div></div>
+  <div class="page-h"><div><h2>${tx('সাবস্ক্রিপশন প্ল্যান','Subscription plans')}</h2><p class="muted small">${tx('প্ল্যানের নাম, দাম, বিবরণ ও সীমা বদলান, নতুন প্ল্যান যোগ করুন। বদলালে সেই প্ল্যানের সব গ্রাহকের ক্ষেত্রে প্রযোজ্য হবে।','Rename plans, set price, description and limits, or add new plans. Changes apply to every customer on that plan.')}</p></div></div>
+  <form class="stack" data-form="plans" novalidate style="margin-bottom:14px">
+    ${planList().map(planFieldsHTML).join('')}
+    <p class="err" data-err></p>
+    <div class="row"><div class="grow"></div><button class="btn primary">${tx('সব প্ল্যান সংরক্ষণ','Save all plans')}</button></div>
+  </form>
   <div class="two">
-    <form class="card stack" data-form="plans" novalidate>
-      <h3>${tx('সীমা নির্ধারণ','Set limits')}</h3>
-      ${['free','pro'].map(pl=>`<div><b>${pl==='free'?'Free':'Pro'}</b>
-        <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
-        ${[['surveys',tx('সক্রিয় সার্ভে','Live surveys')],['responses',tx('উত্তর/সার্ভে','Responses/survey')],['questions',tx('প্রশ্ন/সার্ভে','Questions/survey')],['images',tx('ছবি/সার্ভে','Images/survey')]]
-          .map(([k,l])=>`<label class="field"><span class="lbl">${l}</span><input type="number" min="1" name="${pl}_${k}" value="${S.plans[pl][k]}"></label>`).join('')}
-        </div></div>`).join('')}
-      <button class="btn primary">${tx('সংরক্ষণ','Save limits')}</button>
+    <form class="card stack" data-form="planadd" novalidate>
+      <h3>${tx('নতুন প্ল্যান যোগ করুন','Add a new plan')}</h3>
+      <label class="field"><span class="lbl">${tx('প্ল্যানের নাম *','Plan name *')}</span><input name="name" required></label>
+      <label class="field"><span class="lbl">${tx('মাসিক দাম (৳, ০ = ফ্রি)','Monthly price (৳, 0 = free)')}</span><input type="number" min="0" name="price" value="0"></label>
+      <label class="field"><span class="lbl">${tx('বিবরণ / বৈশিষ্ট্য','Description / features')}</span><textarea name="desc" rows="2"></textarea></label>
+      <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:8px">
+        ${[['surveys',tx('সক্রিয় সার্ভে','Live surveys'),10],['responses',tx('উত্তর/সার্ভে','Responses/survey'),2000],
+           ['questions',tx('প্রশ্ন/সার্ভে','Questions/survey'),50],['images',tx('ছবি/সার্ভে','Images/survey'),30]]
+          .map(([k,l,v])=>`<label class="field"><span class="lbl">${l}</span><input type="number" min="1" name="${k}" value="${v}"></label>`).join('')}
+      </div>
+      <p class="err" data-err></p>
+      <button class="btn primary">${ic('plus')}${tx('প্ল্যান যোগ করুন','Add plan')}</button>
     </form>
     <div class="card stack">
       <h3>${tx('ব্যবহার (সক্রিয় গ্রাহক)','Usage (active customers)')}</h3>
       ${cs.length?`<div class="tbl"><table><thead><tr><th>${tx('গ্রাহক','Customer')}</th><th>${tx('প্ল্যান','Plan')}</th><th>${tx('লাইভ / সীমা','Live / limit')}</th></tr></thead><tbody>
-        ${cs.map(u=>`<tr><td><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a></td><td>${u.plan==='pro'?'Pro':'Free'}</td><td>${N(liveCount(u))} / ${N(planOf(u).surveys)}</td></tr>`).join('')}
+        ${cs.map(u=>`<tr><td><a class="link-t" href="/admin/customer/${u.id}">${esc(u.name)}</a></td><td>${esc(planName(u))}</td><td>${N(liveCount(u))} / ${N(planOf(u).surveys)}</td></tr>`).join('')}
         </tbody></table></div>`:`<p class="muted" style="margin:0">${tx('কোনো সক্রিয় গ্রাহক নেই।','No active customers.')}</p>`}
     </div>
   </div>`);
@@ -1831,8 +1915,8 @@ const ACT={
   bell(){go(isSuper(me())?'/admin/approvals':'/app');},
   async logout(){
     try{await FB.auth.signOut();}catch(e){}
-    const site=S.site,plans=S.plans,templates=S.templates;
-    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.session=null;
+    const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId;
+    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.session=null;
     snapshotSynced();go('/');route();
   },
   async google(){
@@ -1923,8 +2007,8 @@ const ACT={
   qdown(el){const s=ownSurvey(CUR);if(!s) return;const i=s.questions.findIndex(q=>q.id===el.dataset.id);if(i>=0&&i<s.questions.length-1){[s.questions[i+1],s.questions[i]]=[s.questions[i],s.questions[i+1]];touch(s,true);}},
   layout(el){const s=ownSurvey(CUR);if(!s) return;s.layout=el.dataset.v;touch(s,true);},
   pal(el){const s=ownSurvey(CUR);if(!s) return;const c=PALETTES[+el.dataset.i];s.p=c[0];s.a=c[1];touch(s,true);},
-  csv(el){const s=ownSurvey(el.dataset.id||CUR);if(s) exportCSV(s);},
-  json(el){const s=ownSurvey(el.dataset.id);if(!s) return;download(`${s.slug}.json`,JSON.stringify({survey:s,responses:responsesOf(s)},null,2),'application/json');},
+  csv(el){const s=ownSurvey(el.dataset.id||CUR)||(isSuper(me())?S.surveys.find(x=>x.id===el.dataset.id):null);if(s) exportCSV(s);},
+  json(el){const s=ownSurvey(el.dataset.id)||(isSuper(me())?S.surveys.find(x=>x.id===el.dataset.id):null);if(!s) return;download(`${s.slug}.json`,JSON.stringify({survey:s,responses:responsesOf(s)},null,2),'application/json');},
   delresp(el){
     const s=ownSurvey(el.dataset.sid);if(!s) return;
     if(!confirm(tx('এই উত্তরটি মুছবেন?','Delete this response?'))) return;
@@ -1962,6 +2046,25 @@ const ACT={
       audit('password reset link sent',u.id);save();
       toast(tx('রিসেট লিংক পাঠানো হয়েছে','Reset link sent'));
     }catch(e){toast(authError(e));}
+  },
+  plandel(el){
+    if(!isSuper(me())) return;
+    const id=el.dataset.id, p=S.plans[id];if(!p) return;
+    const list=planList();
+    if(list.length<=1) return toast(tx('কমপক্ষে একটি প্ল্যান থাকতেই হবে','At least one plan must remain'));
+    const onPlan=customers().filter(x=>x.plan===id);
+    const fallback=(id===defaultPlanId()?list.find(x=>x.id!==id).id:defaultPlanId());
+    const fbName=S.plans[fallback].name;
+    const msg=onPlan.length
+      ?tx(`"${p.name}" প্ল্যানটি মুছবেন? এই প্ল্যানে ${bnNum(onPlan.length)} জন গ্রাহক আছেন, তাঁদের "${fbName}" প্ল্যানে সরিয়ে দেওয়া হবে।`,
+          `Delete plan "${p.name}"? ${onPlan.length} customer(s) on it will be moved to "${fbName}".`)
+      :tx(`"${p.name}" প্ল্যানটি মুছবেন?`,`Delete plan "${p.name}"?`);
+    if(!confirm(msg)) return;
+    onPlan.forEach(x=>{x.plan=fallback;});
+    delete S.plans[id];
+    if(S.defaultPlanId===id) S.defaultPlanId=fallback;
+    audit('plan deleted: '+p.name+(onPlan.length?' ('+onPlan.length+' moved to '+fbName+')':''));
+    save();toast(tx('প্ল্যান মুছে ফেলা হয়েছে','Plan deleted'));route();
   },
   adminClose(el){
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
@@ -2095,12 +2198,12 @@ document.addEventListener('submit',async e=>{
         else throw ex;
       }
       const uid2=cred.user.uid;
-      const master={id:uid2,name:d.name.trim(),email:d.email.trim(),role:'super',status:'active',plan:'pro',
+      const master={id:uid2,name:d.name.trim(),email:d.email.trim(),role:'super',status:'active',plan:(S.plans.pro?'pro':defaultPlanId()),
         prefs:{pal:0,lang:'bn'},createdAt:Date.now(),lastLoginAt:Date.now()};
       const batch=FB.db.batch();
       batch.set(FB.db.collection('users').doc(uid2),cleanDoc(master));
       batch.set(FB.db.collection('settings').doc('site'),
-        cleanDoc({site:S.site,plans:S.plans,setupDone:true,masterUid:uid2}));
+        cleanDoc({site:S.site,plans:S.plans,defaultPlanId:S.defaultPlanId,setupDone:true,masterUid:uid2}));
       seedTemplates().forEach(tpl=>{
         batch.set(FB.db.collection('templates').doc(tpl.id),cleanDoc(tpl));
       });
@@ -2134,7 +2237,7 @@ document.addEventListener('submit',async e=>{
       }
       const x={id:authUser.uid,role:'customer',name:d.name.trim(),email:(authUser.email||d.email).trim(),
         mobile:d.mobile.trim(),orgType:d.orgType||'individual',org:(d.org||'').trim(),district:d.district,
-        purpose:d.purpose.trim(),status:'pending',plan:'free',prefs:{pal:0,lang:'bn'},
+        purpose:d.purpose.trim(),status:'pending',plan:defaultPlanId(),prefs:{pal:0,lang:'bn'},
         createdAt:Date.now(),lastLoginAt:Date.now()};
       await FB.db.collection('users').doc(x.id).set(cleanDoc(x));
       S.users=[x];S.session=x.id;
@@ -2168,11 +2271,37 @@ document.addEventListener('submit',async e=>{
   }
   else if(kind==='cplan'){
     const x=flipUser(f.dataset.id);if(!x) return;
-    x.plan=d.plan==='pro'?'pro':'free';audit('plan set to '+x.plan,x.id);save();toast(tx('প্ল্যান বদলানো হয়েছে','Plan changed'));route();
+    x.plan=(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId();
+    audit('plan set to '+planName(x),x.id);save();toast(tx('প্ল্যান বদলানো হয়েছে','Plan changed'));route();
   }
   else if(kind==='plans'){
-    ['free','pro'].forEach(pl=>['surveys','responses','questions','images'].forEach(k=>{S.plans[pl][k]=Math.max(1,+d[pl+'_'+k]||1);}));
-    audit('plan limits updated');save();toast(tx('সীমা সংরক্ষিত','Limits saved'));route();
+    if(!isSuper(u)) return;
+    const ids=Object.keys(S.plans);
+    for(const id of ids){
+      if(!String(d['p__'+id+'__name']||'').trim())
+        return formError(f,tx('প্রতিটি প্ল্যানের নাম দিন','Every plan needs a name'));
+    }
+    ids.forEach(id=>{
+      const p=S.plans[id];
+      p.name=String(d['p__'+id+'__name']).trim();
+      p.price=Math.max(0,+d['p__'+id+'__price']||0);
+      p.desc=String(d['p__'+id+'__desc']||'').trim();
+      PLAN_LIMITS.forEach(k=>{p[k]=Math.max(1,Math.round(+d['p__'+id+'__'+k]||1));});
+    });
+    if(d.defaultPlan&&S.plans[d.defaultPlan]) S.defaultPlanId=d.defaultPlan;
+    audit('plans updated');save();toast(tx('প্ল্যান সংরক্ষিত','Plans saved'));route();
+  }
+  else if(kind==='planadd'){
+    if(!isSuper(u)) return;
+    const name=String(d.name||'').trim();
+    if(!name) return formError(f,tx('প্ল্যানের নাম লিখুন','Enter a plan name'));
+    let id=slugify(name).replace(/[^a-z0-9-]/g,'')||'plan';
+    if(S.plans[id]) id=id+'-'+uid().slice(0,4);
+    const ord=Math.max(0,...planList().map(p=>p.ord||0))+1;
+    S.plans[id]={name,price:Math.max(0,+d.price||0),desc:String(d.desc||'').trim(),ord,
+      surveys:Math.max(1,+d.surveys||1),responses:Math.max(1,+d.responses||1),
+      questions:Math.max(1,+d.questions||1),images:Math.max(1,+d.images||1)};
+    audit('plan added: '+name);save();toast(tx('নতুন প্ল্যান যোগ হয়েছে','New plan added'));route();
   }
   else if(kind==='site'){
     const st=S.site;
@@ -2197,7 +2326,12 @@ document.addEventListener('submit',async e=>{
 });
 
 /* ---------- router ---------- */
-function routeSuper(b,c){
+function routeSuper(b,c,d){
+  if(b==='survey'&&c){
+    const s=S.surveys.find(x=>x.id===c&&!x.deleted);
+    if(!s) return go('/admin/customers');
+    return d==='responses'?responsesView(s,true):reportView(s,true);
+  }
   if(!b) return superOverview();
   if(b==='customers') return customersView();
   if(b==='customer'&&c) return customerDetail(c);
@@ -2241,7 +2375,7 @@ function route(){
   window.scrollTo(0,0);
   const parts=appPath().split('/').filter(Boolean)
     .map(p=>{try{return decodeURIComponent(p);}catch(e){return p;}});
-  const [a,b,c]=parts;
+  const [a,b,c,d]=parts;
   if((a==='admin'||a==='app')&&b==='setting')
     history.replaceState({},'',urlFor('/'+a+'/settings'+(c?'/'+encodeURIComponent(c):'')));
   if(a==='s') return publicSurvey(b);
@@ -2264,7 +2398,7 @@ function route(){
     if(a==='app'||a==='admin') return go('/login',true);
     return homeView();
   }
-  if(a==='admin') return isSuper(u)?routeSuper(b,c):go('/app',true);
+  if(a==='admin') return isSuper(u)?routeSuper(b,c,d):go('/app',true);
   if(a==='app') return isSuper(u)?go('/admin',true):routeCustomer(u,b,c);
   return homeView();
 }
@@ -2377,8 +2511,8 @@ function route(){
         }else{
           S.session=null;
           if(!firstAuth){
-            const site=S.site,plans=S.plans,templates=S.templates;
-            S=blankState();S.site=site;S.plans=plans;S.templates=templates;
+            const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId;
+            S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;
             snapshotSynced();
           }
         }

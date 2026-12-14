@@ -742,7 +742,7 @@ function settingsJSON(){
 function snapshotSynced(){
   const map=a=>{const o={};a.forEach(x=>{o[x.id]=JSON.stringify(cleanDoc(x));});return o;};
   SYNCED={users:map(S.users),surveys:map(S.surveys),responses:map(S.responses),
-    templates:map(S.templates),notifications:map(S.notifications||[]),reports:map(S.reports||[]),payments:map(S.payments||[]),settings:settingsJSON(),
+    templates:map(S.templates),notifications:map(S.notifications||[]),reports:map(S.reports||[]),payments:map(S.payments||[]),adminNotes:map(S.adminNotes||[]),settings:settingsJSON(),
     auditIds:new Set(S.audit.map(a=>a.id).filter(Boolean))};
 }
 let syncTimer=null,syncing=false,syncAgain=false;
@@ -758,7 +758,7 @@ async function runSync(){
   syncing=true;
   try{
     const db=FB.db, ops=[];
-    const diff=(coll,list,synced)=>{
+    const diff=(coll,list,synced)=>{synced=synced||{};if(!SYNCED[coll])SYNCED[coll]={};
       const seen=new Set();
       list.forEach(x=>{
         seen.add(x.id);

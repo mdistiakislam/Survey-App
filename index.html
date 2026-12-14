@@ -168,8 +168,8 @@ a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .bottom{display:none}
 .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end}
 .scrim{position:absolute;inset:0;background:rgba(5,7,15,.5)}
-.sheet-card{position:relative;background:var(--card);width:100%;max-height:94dvh;overflow-y:auto;border-radius:16px 16px 0 0;padding:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.sheet-group{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--mut);padding:6px 2px 1px}
-.sheet-card a,.sheet-card button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:7px 2px;border-radius:10px;border:0;background:var(--bg);color:var(--tx);text-decoration:none;font:inherit;font-size:11px;line-height:1.25;text-align:center;cursor:pointer}.sheet-card .ic{width:18px;height:18px}
+.sheet-card{position:relative;background:var(--card);width:100%;max-height:94dvh;overflow-y:auto;border-radius:16px 16px 0 0;padding:10px;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}.sheet-back{grid-column:1/-1;justify-content:flex-start!important;font-weight:700}.sheet-back .ic{transform:rotate(90deg)}.sheet-group{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--mut);padding:6px 2px 1px}
+.sheet-card a,.sheet-card button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:7px;min-height:40px;padding:5px 8px;border-radius:10px;border:0;background:var(--bg);color:var(--tx);text-decoration:none;font:inherit;font-size:12px;line-height:1.2;text-align:left;cursor:pointer}.sheet-card .ic{width:18px;height:18px}
 .sheet-card .danger{color:#D10F3F}
 
 /* ---------- public ---------- */
@@ -506,7 +506,7 @@ input[type=range]{width:100%;accent-color:var(--p)}
 @media(max-width:899px){.btn,.chip{min-height:44px}}
 
 .nav-group{font-size:11px;font-weight:700;letter-spacing:.04em;color:#9AA3C7;padding:12px 9px 3px;text-transform:uppercase}
-.sheet-group{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--mut);padding:8px 4px 0;text-transform:uppercase}
+.sheet-back{grid-column:1/-1;justify-content:flex-start!important;font-weight:700}.sheet-back .ic{transform:rotate(90deg)}.sheet-group{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--mut);padding:8px 4px 0;text-transform:uppercase}
 .trend{display:flex;align-items:flex-end;gap:4px;height:90px;padding-top:8px}
 .trend .tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
 .trend .tb i{display:block;width:100%;max-width:26px;background:linear-gradient(180deg,var(--p),var(--a));border-radius:5px 5px 0 0;min-height:2px}
@@ -2255,7 +2255,7 @@ function shell(active,title,body,actions){
     <nav class="bottom" aria-label="${tx('মূল মেনু','Main menu')}">${bottom}<button data-act="sheet">${ic('more')}<span>${tx('আরও','More')}</span></button></nav>
     <div class="sheet" id="sheet" hidden>
       <div class="scrim" data-act="sheet"></div>
-      <div class="sheet-card">${sheetLinks}
+      <div class="sheet-card"><button type="button" class="sheet-back" data-act="sheet" aria-label="${tx('ফিরে যান','Back')}">${ic('chev')}<span>${tx('ফিরে যান','Back')}</span></button>${sheetLinks}
         <a href="/">${ic('globe')}<span>${tx('ওয়েবসাইট দেখুন','View website')}</span></a>
         <button data-act="theme">${ic(isDark()?'sun':'moon')}<span>${tx('থিম','Theme')}</span></button>
         <button data-act="lang">${ic('globe')}<span>${UL==='bn'?'English':'বাংলা'}</span></button>

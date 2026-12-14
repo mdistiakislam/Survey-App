@@ -30,6 +30,13 @@ rules_version = '2';
 //                          ownerId, planId, amount, method, trxId,
 //                          sender name/account, status pending /
 //                          approved / rejected with reason
+//   analytics/{YYYY-MM-DD}  public page views per Asia/Dhaka date,
+//                          views + uniques + p_<page> counters,
+//                          incremented by visitors, read only by
+//                          master / visitors-tab team admins
+//   analyticsVisitors/{date_hash}
+//                          one doc per device per day (hashed id),
+//                          create only, for unique visitor counts
 //   settings/site also holds paymentMethods (bKash, Nagad, Rocket,
 //   bank, Bangla QR, Personal QR) managed by the master
 //   users/{uid}.adminPerms  team admin access: map of admin tab ->
@@ -38,7 +45,7 @@ rules_version = '2';
 //                          customers, surveys, templates,
 //                          notifications, reports, payments,
 //                          payment-methods, plans, finance, pages,
-//                          faq, brand, system, storage, audit.
+//                          faq, brand, system, storage, audit, visitors.
 //                          hasPerm(tab) below enforces it per
 //                          collection. Only the master can grant or
 //                          change adminPerms, and nobody can change
@@ -744,6 +751,71 @@ service cloud.firestore {
       // they describe.
       allow read, create, update, delete: if isMaster()
         || hasPerm('customers');
+    }
+
+
+    // ---------- Visitor insights ----------
+
+    // One analytics doc per Asia/Dhaka date. Visitors (signed in or
+    // not) may only raise the counters by exactly one view at a
+    // time: views and one p_<page> counter go up together, uniques
+    // stays or rises by one, and the page counters always add up
+    // to views. Reading is master / visitors tab only.
+    function analyticsDateOk(id) {
+      return id.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+    function analyticsPagesSum(d) {
+      return d.get('p_home', 0) + d.get('p_about', 0)
+        + d.get('p_features', 0) + d.get('p_templates', 0)
+        + d.get('p_pricing', 0) + d.get('p_payment', 0)
+        + d.get('p_payment_verify', 0) + d.get('p_login', 0)
+        + d.get('p_register', 0) + d.get('p_privacy', 0)
+        + d.get('p_terms', 0) + d.get('p_survey', 0)
+        + d.get('p_other', 0);
+    }
+    function analyticsShapeOk(id, d) {
+      return analyticsDateOk(id)
+        && d.get('date', '') == id
+        && d.keys().hasOnly(['date', 'views', 'uniques',
+             'p_home', 'p_about', 'p_features', 'p_templates',
+             'p_pricing', 'p_payment', 'p_payment_verify', 'p_login',
+             'p_register', 'p_privacy', 'p_terms', 'p_survey',
+             'p_other'])
+        && d.get('views', 0) is int && d.get('views', 0) >= 1
+        && d.get('uniques', 0) is int && d.get('uniques', 0) >= 0
+        && d.get('uniques', 0) <= d.get('views', 0)
+        && analyticsPagesSum(d) == d.get('views', 0);
+    }
+
+    match /analytics/{dateId} {
+      allow read: if isMaster() || hasPerm('visitors');
+      allow create: if analyticsShapeOk(dateId, request.resource.data)
+        && request.resource.data.get('views', 0) == 1;
+      allow update: if analyticsShapeOk(dateId, request.resource.data)
+        && request.resource.data.get('views', 0)
+             == resource.data.get('views', 0) + 1
+        && (request.resource.data.get('uniques', 0)
+              == resource.data.get('uniques', 0)
+            || request.resource.data.get('uniques', 0)
+              == resource.data.get('uniques', 0) + 1);
+      allow delete: if isMaster();
+    }
+
+    match /analyticsVisitors/{visitorId} {
+      allow read: if isMaster() || hasPerm('visitors');
+      // Create only, one doc per device per day. The id carries
+      // the date and the hashed device id, nothing personal.
+      allow create: if request.resource.data.keys()
+             .hasOnly(['date', 'hash', 'createdAt'])
+        && analyticsDateOk(request.resource.data.get('date', ''))
+        && request.resource.data.get('hash', '') is string
+        && request.resource.data.get('hash', '').size() >= 8
+        && request.resource.data.get('hash', '').size() <= 40
+        && visitorId == request.resource.data.get('date', '')
+             + '_' + request.resource.data.get('hash', '')
+        && request.resource.data.get('createdAt', 0) is int;
+      allow update: if false;
+      allow delete: if isMaster();
     }
 
     // ---------- Default deny ----------

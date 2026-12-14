@@ -2,6 +2,7 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="মতামত: বাংলায় সহজে সার্ভে বানান, লিংক বা QR পাঠিয়ে মতামত নিন, রিপোর্ট দেখুন নিজে নিজেই তৈরি।">
 <meta name="robots" content="index,follow">
@@ -1229,7 +1230,7 @@ const isSuper=u=>!!u&&u.role==='super';
    master (role super) always has every tab. 'team' itself is
    master-only, so a team member can never grant permissions.
    Firestore rules enforce the same map server-side (hasPerm). */
-const ADMIN_TAB_KEYS=['overview','approvals','customers','surveys','templates','notifications','reports','payments','payment-methods','plans','finance','pages','faq','brand','system','storage','audit'];
+const ADMIN_TAB_KEYS=['overview','approvals','customers','surveys','templates','notifications','reports','payments','payment-methods','plans','finance','visitors','pages','faq','brand','system','storage','audit'];
 const SETTINGS_TAB_KEYS=['pages','faq','brand','plans','payment-methods','system'];
 const adminPermList=u=>ADMIN_TAB_KEYS.filter(k=>!!(u&&u.adminPerms&&u.adminPerms[k]===true));
 const isAdminUser=u=>isSuper(u)||adminPermList(u).length>0;
@@ -1240,7 +1241,7 @@ const hasPerm=(u,tab)=>{
   if(tab==='team') return false;
   return !!(u.adminPerms&&u.adminPerms[tab]===true);
 };
-const ADMIN_TAB_HREF={overview:'/admin',approvals:'/admin/approvals',customers:'/admin/customers',surveys:'/admin/surveys',templates:'/admin/templates',notifications:'/admin/notifications',reports:'/admin/reports',payments:'/admin/payments','payment-methods':'/admin/payment-methods',plans:'/admin/plans',finance:'/admin/finance',pages:'/admin/pages',faq:'/admin/faq',brand:'/admin/brand',system:'/admin/system',storage:'/admin/storage',audit:'/admin/audit'};
+const ADMIN_TAB_HREF={overview:'/admin',approvals:'/admin/approvals',customers:'/admin/customers',surveys:'/admin/surveys',templates:'/admin/templates',notifications:'/admin/notifications',reports:'/admin/reports',payments:'/admin/payments','payment-methods':'/admin/payment-methods',plans:'/admin/plans',finance:'/admin/finance',visitors:'/admin/visitors',pages:'/admin/pages',faq:'/admin/faq',brand:'/admin/brand',system:'/admin/system',storage:'/admin/storage',audit:'/admin/audit'};
 const adminHomePath=u=>{const t=adminPermList(u)[0];return t?ADMIN_TAB_HREF[t]:'/app';};
 const hasSettingsPerm=u=>SETTINGS_TAB_KEYS.some(k=>hasPerm(u,k));
 /* Unique client ID: YY + MM + serial within that year-month.
@@ -2135,6 +2136,7 @@ const NAV_SUPER=[
   {k:'surveys',l:['সব সার্ভে','All surveys'],ic:'file',h:'/admin/surveys',g:['চালনা','Operations']},
   {k:'reports',l:['সমস্যা রিপোর্ট','Problem reports'],ic:'flag',h:'/admin/reports',g:['চালনা','Operations']},
   {k:'notifications',l:['নোটিফিকেশন','Notifications'],ic:'bell',h:'/admin/notifications',g:['চালনা','Operations']},
+  {k:'visitors',l:['ভিজিটর ইনসাইট','Visitor insights'],ic:'bar',h:'/admin/visitors',g:['চালনা','Operations']},
   {k:'finance',l:['আয়ের হিসাব','Finance'],ic:'bar',h:'/admin/finance',g:['টাকা-পয়সা','Finance']},
   {k:'payments',l:['পেমেন্ট যাচাই','Payment review'],ic:'card',h:'/admin/payments',g:['টাকা-পয়সা','Finance']},
   {k:'payment-methods',l:['পেমেন্টের মাধ্যম','Payment methods'],ic:'qr',h:'/admin/payment-methods',g:['টাকা-পয়সা','Finance']},
@@ -4407,6 +4409,176 @@ function payMethodFieldsHTML(m){
     </div>
   </div>`;
 }
+
+/* ---------- visitor insights ----------
+   Public page views only (admin/dashboard pages are not counted).
+   One analytics doc per Asia/Dhaka date with view + per-page
+   counters, plus one analyticsVisitors doc per device per day
+   (hashed device id only) so unique visitors can be counted.
+   Counting starts when this ships; earlier visits are unknown. */
+const VIS_PAGES={home:['হোম','Home'],about:['আমাদের সম্পর্কে','About'],features:['ফিচার','Features'],
+  templates:['টেমপ্লেট','Templates'],pricing:['দাম','Pricing'],payment:['পেমেন্ট','Payment'],
+  'payment-verify':['পেমেন্ট যাচাই','Payment verification'],login:['লগইন','Log in'],
+  register:['নিবন্ধন','Register'],privacy:['গোপনীয়তা নীতি','Privacy'],terms:['শর্তাবলী','Terms'],
+  survey:['সার্ভে পেজ','Survey page'],other:['অন্যান্য','Other']};
+const dhakaToday=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+  catch(e){return ymd(new Date(Date.now()+6*36e5));}};
+const dateAdd=(ds,n)=>{const[y,m,d]=ds.split('-').map(Number);
+  return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10);};
+const dateDiff=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
+let lastTrackedPath='';
+function trackVisit(page){
+  try{
+    if(!FB.ready||!FB.db||!VIS_PAGES[page]) return;
+    if(navigator.webdriver) return;
+    const path=appPath();
+    if(path===lastTrackedPath) return;
+    lastTrackedPath=path;
+    const date=dhakaToday();
+    let dev='';try{dev=localStorage.getItem('mm_dev')||'';
+      if(!dev){dev=uid();localStorage.setItem('mm_dev',dev);}}catch(e){}
+    const vhash=(hash(dev||'anon')+hash('v'+dev)).padEnd(16,'0').slice(0,24);
+    const inc=()=>firebase.firestore.FieldValue.increment(1);
+    FB.db.collection('analyticsVisitors').doc(date+'_'+vhash)
+      .set({date,hash:vhash,createdAt:Date.now()})
+      .then(()=>true).catch(()=>false)
+      .then(isNew=>{
+        const data={date,views:inc()};
+        data['p_'+page.replace('-','_')]=inc();
+        if(isNew) data.uniques=inc();
+        return FB.db.collection('analytics').doc(date).set(data,{merge:true});
+      }).catch(()=>{});
+  }catch(e){}
+}
+const visBucketKey=(date,group)=>{
+  if(group==='year') return date.slice(0,4);
+  if(group==='month') return date.slice(0,7);
+  if(group==='week'){const dow=(new Date(date+'T00:00:00Z').getUTCDay()+6)%7;return dateAdd(date,-dow);}
+  return date;
+};
+const visBucketLabel=(key,group)=>{
+  if(group==='year') return key;
+  const d=new Date((group==='month'?key+'-01':key)+'T00:00:00Z');
+  const loc=UL==='bn'?'bn-BD':'en-GB';
+  if(group==='month') return d.toLocaleDateString(loc,{month:'short',year:'2-digit',timeZone:'UTC'});
+  return d.toLocaleDateString(loc,{day:'numeric',month:'short',timeZone:'UTC'});
+};
+function visitorAggregate(docs,visitors,from,to,group){
+  const buckets=new Map();
+  const ensure=k=>{if(!buckets.has(k)) buckets.set(k,{key:k,label:visBucketLabel(k,group),views:0,uniques:0,_set:new Set()});
+    return buckets.get(k);};
+  for(let d=from;d<=to;d=dateAdd(d,1)) ensure(visBucketKey(d,group));
+  let views=0;const pages={};
+  (docs||[]).forEach(doc=>{
+    if(!doc||doc.date<from||doc.date>to) return;
+    const v=+doc.views||0;views+=v;ensure(visBucketKey(doc.date,group)).views+=v;
+    Object.keys(VIS_PAGES).forEach(k=>{const n=+doc['p_'+k.replace('-','_')]||0;
+      if(n) pages[k]=(pages[k]||0)+n;});
+  });
+  const all=new Set();
+  (visitors||[]).forEach(v=>{
+    if(!v||v.date<from||v.date>to||!v.hash) return;
+    all.add(v.hash);ensure(visBucketKey(v.date,group))._set.add(v.hash);
+  });
+  const list=[...buckets.values()].sort((a,b)=>a.key<b.key?-1:1);
+  list.forEach(b=>{b.uniques=b._set.size;delete b._set;});
+  const days=Math.max(1,dateDiff(from,to)+1);
+  return {buckets:list,views,uniques:all.size,days,
+    avgPerDay:Math.round(views/days*10)/10,
+    topPages:Object.entries(pages).sort((a,b)=>b[1]-a[1])
+      .map(([k,v])=>({k,v,label:tx(VIS_PAGES[k][0],VIS_PAGES[k][1])}))};
+}
+let VIS={preset:'30d',from:'',to:'',key:'',data:null,prev:null,err:''};
+function visRange(){
+  const today=dhakaToday();
+  const P=VIS.preset;
+  if(P==='today') return {from:today,to:today,group:'day'};
+  if(P==='7d') return {from:dateAdd(today,-6),to:today,group:'day'};
+  if(P==='14d') return {from:dateAdd(today,-13),to:today,group:'day'};
+  if(P==='weekly') return {from:dateAdd(today,-83),to:today,group:'week'};
+  if(P==='monthly'){const[y,m]=today.split('-').map(Number);
+    const f=new Date(Date.UTC(y,m-12,1)).toISOString().slice(0,10);
+    return {from:f,to:today,group:'month'};}
+  if(P==='yearly') return {from:(+today.slice(0,4)-4)+'-01-01',to:today,group:'year'};
+  if(P==='custom'&&VIS.from&&VIS.to&&VIS.from<=VIS.to){
+    const span=dateDiff(VIS.from,VIS.to)+1;
+    return {from:VIS.from,to:VIS.to,group:span<=62?'day':span<=370?'week':'month'};
+  }
+  return {from:dateAdd(today,-29),to:today,group:'day'};
+}
+async function loadVisitors(range){
+  const days=dateDiff(range.from,range.to)+1;
+  const pTo=dateAdd(range.from,-1),pFrom=dateAdd(pTo,-(days-1));
+  const q=(coll,f,t)=>FB.db.collection(coll).where('date','>=',f).where('date','<=',t)
+    .limit(10000).get().then(snap=>snap.docs.map(d=>Object.assign({id:d.id},d.data())));
+  const [docs,vis,pDocs,pVis]=await Promise.all([
+    q('analytics',range.from,range.to),q('analyticsVisitors',range.from,range.to),
+    q('analytics',pFrom,pTo),q('analyticsVisitors',pFrom,pTo)]);
+  return {data:visitorAggregate(docs,vis,range.from,range.to,range.group),
+          prev:visitorAggregate(pDocs,pVis,pFrom,pTo,range.group)};
+}
+const visDelta=(now,before)=>{
+  if(!before) return now?tx('আগের সময়ে কিছু ছিল না','Nothing in the previous period'):'';
+  const pc=Math.round((now-before)/before*100);
+  return (pc>=0?'▲ ':'▼ ')+N(Math.abs(pc))+'% '+tx('আগের সমান সময়ের তুলনায়','vs previous period');
+};
+function visitorsView(){
+  const range=visRange();
+  const key=range.from+'|'+range.to+'|'+range.group;
+  if(VIS.key!==key&&FB.ready){
+    VIS.key=key;VIS.data=null;VIS.err='';
+    loadVisitors(range).then(r=>{
+      if(VIS.key!==key) return;
+      VIS.data=r.data;VIS.prev=r.prev;
+      if(appPath()==='/admin/visitors') route();
+    }).catch(e=>{
+      if(VIS.key!==key) return;
+      VIS.err=tx('তথ্য আনা যায়নি। নতুন Firestore Rules Publish করা হয়েছে কিনা দেখুন।','Could not load the data. Check that the new Firestore rules are published.');
+      if(appPath()==='/admin/visitors') route();
+    });
+  }
+  const presets=[['today',tx('আজ','Today')],['7d',tx('৭ দিন','7 days')],['14d',tx('১৪ দিন','14 days')],
+    ['30d',tx('৩০ দিন','30 days')],['weekly',tx('সাপ্তাহিক','Weekly')],['monthly',tx('মাসিক','Monthly')],
+    ['yearly',tx('বার্ষিক','Yearly')],['custom',tx('নিজের তারিখ','Custom dates')]];
+  const d=VIS.data,prev=VIS.prev;
+  const maxB=d?Math.max(1,...d.buckets.map(b=>b.views)):1;
+  shell('visitors',tx('ভিজিটর ইনসাইট','Visitor insights'),`
+  <div class="page-h"><div><h2>${tx('ভিজিটর ইনসাইট','Visitor insights')}</h2>
+    <p class="muted small">${tx('শুধু ওয়েবসাইটের পাবলিক পেজের ভিজিট গোনা হয়, অ্যাডমিন বা ড্যাশবোর্ডের পেজ নয়। হিসাব চালু হওয়ার আগের ভিজিট এখানে নেই। তারিখ বাংলাদেশের সময় অনুযায়ী।','Only public website pages are counted, not admin or dashboard pages. Visits from before counting started are not here. Dates follow Bangladesh time.')}</p></div></div>
+  <div class="toolbar" style="margin-bottom:12px"><div class="toolbar-row">
+    <div class="chips">${presets.map(([k,l])=>`<button class="chip ${VIS.preset===k?'on':''}" data-act="vispreset" data-v="${k}">${l}</button>`).join('')}</div>
+    ${VIS.preset==='custom'?`<label class="small muted">${tx('থেকে','From')} <input type="date" id="visfrom" value="${VIS.from}"></label>
+    <label class="small muted">${tx('পর্যন্ত','To')} <input type="date" id="visto" value="${VIS.to}"></label>
+    <button class="btn sm primary" data-act="viscustom">${tx('দেখুন','Show')}</button>`:''}
+  </div></div>
+  <p class="muted small">${fmtDay(Date.parse(range.from+'T00:00:00Z'))} – ${fmtDay(Date.parse(range.to+'T00:00:00Z'))}</p>
+  ${VIS.err?`<div class="card"><p class="err" style="margin:0">${esc(VIS.err)}</p></div>`
+  :!d?`<div class="card center muted" style="padding:26px"><div class="spin"></div><p>${tx('লোড হচ্ছে...','Loading...')}</p></div>`
+  :`<div class="kpis">
+    ${kpi(tx('মোট ভিউ','Total views'),N(d.views),prev?visDelta(d.views,prev.views):'')}
+    ${kpi(tx('আলাদা ভিজিটর','Unique visitors'),N(d.uniques),prev?visDelta(d.uniques,prev.uniques):'')}
+    ${kpi(tx('প্রতিদিন গড় ভিউ','Average views a day'),N(d.avgPerDay))}
+    ${kpi(tx('দিনের সংখ্যা','Days in range'),N(d.days))}
+  </div>
+  <div class="card stack" style="margin-bottom:12px">
+    <h3>${tx('ভিউয়ের ধারা','Views over time')}</h3>
+    ${d.views?`<div class="trend" role="img" aria-label="${tx('ভিউয়ের চার্ট','Views chart')}">${d.buckets.map(b=>`<div class="tb" title="${esc(b.label)}: ${N(b.views)} ${tx('ভিউ','views')}, ${N(b.uniques)} ${tx('ভিজিটর','visitors')}"><i style="height:${Math.max(3,Math.round(b.views/maxB*64))}px"></i><span>${esc(b.label)}</span></div>`).join('')}</div>`
+    :`<p class="muted" style="margin:0">${tx('এই সময়ে এখনো কোনো ভিজিট গোনা হয়নি।','No visits counted in this period yet.')}</p>`}
+  </div>
+  <div class="two">
+    <div class="card stack"><h3>${tx('কোন পেজে বেশি ভিজিট','Most visited pages')}</h3>
+      ${d.topPages.length?d.topPages.map(pg=>`<div class="row small"><span class="grow"><b>${esc(pg.label)}</b></span><span>${N(pg.v)}</span><span class="muted">${d.views?N(Math.round(pg.v/d.views*100)):0}%</span></div>`).join('')
+      :`<p class="muted small" style="margin:0">${tx('এখনো তথ্য নেই।','No data yet.')}</p>`}
+    </div>
+    <div class="card stack"><h3>${tx('আগের সমান সময়ের সঙ্গে তুলনা','Compared with the previous period')}</h3>
+      ${prev?`<div class="row small"><span class="grow">${tx('ভিউ','Views')}</span><b>${N(prev.views)} → ${N(d.views)}</b><span>${esc(visDelta(d.views,prev.views))}</span></div>
+      <div class="row small"><span class="grow">${tx('আলাদা ভিজিটর','Unique visitors')}</span><b>${N(prev.uniques)} → ${N(d.uniques)}</b><span>${esc(visDelta(d.uniques,prev.uniques))}</span></div>`
+      :`<p class="muted small" style="margin:0">${tx('তুলনার তথ্য নেই।','No comparison data.')}</p>`}
+      <p class="muted small" style="margin:0">${tx('একই ডিভাইস থেকে বারবার এলে ভিউ বাড়বে, কিন্তু আলাদা ভিজিটর একবারই গোনা হবে। বিজ্ঞাপন আটকানো বা ইন্টারনেট ছাড়া ভিজিট গোনায় নাও আসতে পারে।','Repeat visits from one device add views, but that visitor is counted once. Visits with blockers or no internet may be missed.')}</p>
+    </div>
+  </div>`}`);
+}
+
 function financeView(){
   const cs=customers().filter(u=>u.status==='active');
   const pend=pendingPayments().slice().sort((a,b)=>a.createdAt-b.createdAt);
@@ -5219,6 +5391,12 @@ const ACT={
     $$('.nav-dd.open').forEach(x=>{x.classList.remove('open');const b=x.querySelector('.nav-dd-btn');if(b)b.setAttribute('aria-expanded','false');});
     if(!open){dd.classList.add('open');el.setAttribute('aria-expanded','true');}
   },
+  vispreset(el){VIS.preset=el.dataset.v;
+    if(VIS.preset==='custom'&&!VIS.from){VIS.to=dhakaToday();VIS.from=dateAdd(VIS.to,-29);}
+    route();},
+  viscustom(){const f=$('#visfrom'),t=$('#visto');
+    if(f&&t&&f.value&&t.value&&f.value<=t.value){VIS.from=f.value;VIS.to=t.value;route();}
+    else toast(tx('সঠিক তারিখ বেছে নিন, শুরুর তারিখ শেষের আগে হতে হবে।','Pick valid dates, the start must come before the end.'));},
   payplanpick(el){const y=window.scrollY;history.replaceState(null,'',location.pathname+'?plan='+encodeURIComponent(el.dataset.id));route();requestAnimationFrame(()=>window.scrollTo(0,y));},
   pubmenu(el){
     const nav=$('#pubnav');if(!nav) return;
@@ -6436,7 +6614,7 @@ document.addEventListener('submit',async e=>{
 });
 
 /* ---------- router ---------- */
-const ADMIN_ROUTE_TAB={'':'overview',customers:'customers',customer:'customers',approvals:'approvals',finance:'finance',system:'system',payments:'payments','payment-methods':'payment-methods',faq:'faq',pages:'pages',surveys:'surveys',survey:'surveys',templates:'templates',plans:'plans',notifications:'notifications',reports:'reports',storage:'storage',brand:'brand',site:'brand',audit:'audit',team:'team',profile:'profile',settings:'settings',setting:'settings'};
+const ADMIN_ROUTE_TAB={'':'overview',customers:'customers',customer:'customers',approvals:'approvals',finance:'finance',visitors:'visitors',system:'system',payments:'payments','payment-methods':'payment-methods',faq:'faq',pages:'pages',surveys:'surveys',survey:'surveys',templates:'templates',plans:'plans',notifications:'notifications',reports:'reports',storage:'storage',brand:'brand',site:'brand',audit:'audit',team:'team',profile:'profile',settings:'settings',setting:'settings'};
 function noAccessView(tab){
   const u=me();
   shell(tab||'overview',tx('অনুমতি নেই','No access'),`
@@ -6460,6 +6638,7 @@ function routeSuper(b,c,d){
   if(b==='customer'&&c) return customerDetail(c);
   if(b==='approvals') return approvalsView();
   if(b==='finance') return financeView();
+  if(b==='visitors') return visitorsView();
   if(b==='system') return systemView();
   if(b==='payments') return paymentsAdmin();
   if(b==='payment-methods') return paymentMethodsAdmin();
@@ -6513,6 +6692,9 @@ function route(){
     .map(p=>{try{return decodeURIComponent(p);}catch(e){return p;}});
   const [a,b,c,d]=parts;
   setPageMeta(a||'');
+  const visPage=!a?'home':a==='s'?'survey':
+    ['about','features','templates','pricing','payment','payment-verify','login','register','privacy','terms'].includes(a)?a:'';
+  if(visPage) trackVisit(visPage);
   if(!location.hash) window.scrollTo(0,0);
   if((a==='admin'||a==='app')&&b==='setting')
     history.replaceState({},'',urlFor('/'+a+'/settings'+(c?'/'+encodeURIComponent(c):'')));

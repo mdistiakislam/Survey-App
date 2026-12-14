@@ -59,6 +59,7 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;min-height:0;accen
 .st-live,.st-active{background:#D1FAE5;color:#065F46;border-color:transparent}
 .st-draft,.st-pending{background:#FEF3C7;color:#92400E;border-color:transparent}
 .st-closed,.st-ended,.st-suspended,.st-rejected{background:#FEE2E2;color:#991B1B;border-color:transparent}
+.st-archived{background:#E0E7FF;color:#3730A3;border-color:transparent}
 .bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--a));border-radius:99px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:99px;padding:3px 11px;font:inherit;font-size:12.5px;cursor:pointer}
@@ -286,6 +287,24 @@ select.csel-native{position:absolute!important;opacity:0;pointer-events:none;wid
 .stor-row .bar{grid-column:1/-1}
 @media(max-width:899px){.csel-btn{min-height:42px}.csel-list{max-height:55vh}}
 
+.sv-lang{display:flex;justify-content:flex-end;margin-bottom:10px}
+.sv-lang .seg button{min-width:74px}
+.sv-prog-meta{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;opacity:.85;margin:-6px 0 14px}
+.sv-share{margin-top:16px;border-top:1px solid rgba(127,127,160,.3);padding-top:14px;text-align:center}
+.sv-share .qrbox{background:#fff;border-radius:12px;padding:10px;display:inline-grid;place-items:center;color:#000}
+.sv-share .qrbox svg{width:150px;height:150px}
+.survey-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+tr.acts-row td{border-bottom:1px solid var(--line);padding-top:0}
+.survey-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.survey-card{display:flex;flex-direction:column;gap:7px}
+.survey-card .survey-actions{margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.share-modal{text-align:left;max-height:88vh;overflow:auto}
+.share-modal .qrbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;place-items:center;color:#000}
+.share-modal .qrbox svg{width:190px;height:190px}
+.view-toggle{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.view-toggle button{min-height:32px;padding:5px 11px;border:0;background:var(--card);color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+.view-toggle button[aria-pressed=true]{background:linear-gradient(135deg,var(--p),var(--a));color:#fff}
+@media(max-width:640px){.survey-cards{grid-template-columns:1fr}.sv{padding:16px 12px 14px}}
 @media print{#topbar,.noprint,#toast,.side,.bottom,.top{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none}}
 </style>
 </head>
@@ -362,7 +381,7 @@ const QTYPES=[['single','একক পছন্দ','Single choice'],['multi','�
 const CHOICE=['single','multi','dropdown'];
 const PALETTES=[['#6D4AFF','#FF7A59'],['#0EA5E9','#22C55E'],['#10B981','#F59E0B'],['#EF4444','#F97316'],['#EC4899','#8B5CF6'],['#1E3A8A','#38BDF8'],['#0F766E','#A3E635'],['#7C3AED','#F472B6'],['#B45309','#FBBF24'],['#334155','#94A3B8'],['#BE123C','#FB7185'],['#065F46','#34D399']];
 const USTAT={pending:{bn:'অপেক্ষমাণ',en:'Pending',c:'st-pending'},active:{bn:'সক্রিয়',en:'Active',c:'st-active'},suspended:{bn:'স্থগিত',en:'Suspended',c:'st-suspended'},rejected:{bn:'বাতিল',en:'Rejected',c:'st-rejected'}};
-const STATUS_LABEL={draft:()=>tx('খসড়া','Draft'),live:()=>tx('চালু','Live'),closed:()=>tx('বন্ধ','Closed'),ended:()=>tx('শেষ','Ended')};
+const STATUS_LABEL={draft:()=>tx('খসড়া','Draft'),live:()=>tx('চালু','Live'),closed:()=>tx('বন্ধ','Closed'),archived:()=>tx('আর্কাইভ','Archived'),ended:()=>tx('শেষ','Ended')};
 
 function seedTemplates(){
   let n=0;
@@ -647,7 +666,7 @@ async function fetchSurveyBySlug(slug){
   if(s) return s;
   try{
     const snap=await FB.db.collection('surveys')
-      .where('slug','==',slug).where('status','in',['live','closed']).where('deleted','==',false).limit(1).get();
+      .where('slug','==',slug).where('status','in',['live','closed','archived']).where('deleted','==',false).limit(1).get();
     if(snap.empty) return null;
     s=Object.assign({id:snap.docs[0].id},snap.docs[0].data());
     if(s.deleted) return null;
@@ -1011,19 +1030,42 @@ function download(name,content,type){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;
   document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
-function sl(s){
-  const en=s.lang==='en';
-  return {en,submit:en?'Submit':'জমা দিন',next:en?'Next':'পরবর্তী',back:en?'Back':'পেছনে',
+function surveyLang(s,override){
+  if(override==='en'||override==='bn') return override;
+  if(s&&s.lang==='en') return 'en';
+  if(s&&s.lang==='both'){
+    try{const v=localStorage.getItem('mm_svlang_'+s.id);if(v==='en'||v==='bn') return v;}catch(e){}
+    return UL==='en'?'en':'bn';
+  }
+  return 'bn';
+}
+function sl(s,override){
+  const lang=surveyLang(s,override), en=lang==='en';
+  return {en,lang,submit:en?'Submit':'জমা দিন',next:en?'Next':'পরবর্তী',back:en?'Back':'পেছনে',
+    yourInfo:en?'Your information':'আপনার তথ্য',
+    step:en?'Step':'ধাপ',of:en?'of':'/',done:en?'done':'সম্পন্ন',
     consent:en?'I agree that my information will be used only for this survey.':'আমার তথ্য শুধু এই সার্ভের কাজে ব্যবহার হবে, এটি বুঝেছি ও সম্মত।',
     req:en?'Please answer the highlighted required questions.':'চিহ্নিত প্রয়োজনীয় প্রশ্নের উত্তর দিন।',
     fast:en?'Please take a moment to review your answers.':'একটু সময় নিয়ে উত্তরগুলো দেখে নিন।',
     dup:en?'You have already responded to this survey.':'আপনি ইতিমধ্যে এই সার্ভেতে উত্তর দিয়েছেন।',
     closed:en?'This survey is not accepting responses.':'এই সার্ভেটি এখন উত্তর নিচ্ছে না।',
+    archived:en?'This survey has been archived.':'এই সার্ভেটি আর্কাইভ করা হয়েছে।',
+    ended:en?'This survey has ended.':'সার্ভেটির সময় শেষ হয়েছে।',
+    notyet:en?'This survey has not started yet.':'সার্ভেটি এখনো শুরু হয়নি।',
     full:en?'The survey has reached its response limit. Thank you!':'সার্ভেটির উত্তর সীমা পূর্ণ হয়েছে। আগ্রহের জন্য ধন্যবাদ!',
     mobileBad:en?'Please enter a valid mobile number (e.g. 01XXXXXXXXX).':'সঠিক মোবাইল নম্বর দিন (যেমন 01XXXXXXXXX)।',
-    emailBad:en?'Please enter a valid email.':'সঠিক ইমেইল দিন।'};
+    emailBad:en?'Please enter a valid email.':'সঠিক ইমেইল দিন।',
+    submitFail:en?'Could not submit. Please try again.':'জমা দেওয়া যায়নি। আবার চেষ্টা করুন।',
+    thanks:en?'Thank you!':'ধন্যবাদ!',
+    home:en?'Back to home':'হোমপেজে ফিরুন',
+    shareTitle:en?'Share this survey':'এই সার্ভেটি শেয়ার করুন',
+    shareHint:en?'Scan the QR code or share the link so others can join instantly.':'QR কোড স্ক্যান করুন বা লিংক শেয়ার করুন, অন্যরা সঙ্গে সঙ্গে অংশ নিতে পারবে।',
+    copyLink:en?'Copy link':'লিংক কপি করুন',copied:en?'Copied':'কপি হয়েছে',
+    downloadQr:en?'Download QR':'QR ডাউনলোড',shareQr:en?'Share QR':'QR শেয়ার করুন',
+    delTitle:en?'I want my data deleted':'আমার তথ্য মুছতে চাই',
+    delContact:en?'Your name or mobile':'আপনার নাম বা মোবাইল',
+    delMsg:en?'Message':'বার্তা',delSend:en?'Send request':'অনুরোধ পাঠান'};
 }
-
 /* ---------- surveys ---------- */
 function newSurvey(ownerId,tpl){
   const owner=S.users.find(u=>u.id===ownerId)||{};
@@ -1031,7 +1073,7 @@ function newSurvey(ownerId,tpl){
   const pal=PALETTES[pref.pal||0]||PALETTES[0];
   const id=uid();
   const s={id,ownerId,title:tx('নামহীন সার্ভে','Untitled survey'),desc:'',slug:id.slice(0,8),status:'draft',
-    lang:pref.lang||'bn',bnDigits:false,layout:'card',p:pal[0],a:pal[1],shape:'round',
+    lang:(pref.lang==='en'||pref.lang==='both')?pref.lang:'bn',bnDigits:false,layout:'one',p:pal[0],a:pal[1],shape:'round',
     fields:{name:'required',mobile:'off',email:'off',age:'off',gender:'off',district:'off',upazila:'off',profession:'off',org:'off',country:'off'},
     dedupe:'off',limit:0,start:'',end:'',thanks:tx('আপনার মতামতের জন্য ধন্যবাদ!','Thank you for your response!'),
     questions:[],starts:0,responseCount:0,ownerActive:true,coverMediaId:'',deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
@@ -1049,7 +1091,9 @@ function surveyOpen(s){
   const owner=S.users.find(u=>u.id===s.ownerId);
   if(owner?owner.status!=='active':s.ownerActive===false) return {ok:false,why:'closed'};
   const t=ymd(new Date());
-  if(s.deleted||s.status!=='live') return {ok:false,why:'closed'};
+  if(s.deleted) return {ok:false,why:'closed'};
+  if(s.status==='archived') return {ok:false,why:'archived'};
+  if(s.status!=='live') return {ok:false,why:'closed'};
   if(s.start&&t<s.start) return {ok:false,why:'notyet'};
   if(s.end&&t>s.end) return {ok:false,why:'ended'};
   if(s.limit&&Math.max(responsesOf(s).length,s.responseCount||0)>=s.limit) return {ok:false,why:'full'};
@@ -1112,6 +1156,10 @@ down:'<path d="m6 9 6 6 6-6"/>',
 database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>',
 flag:'<path d="M4 22V4c4-2 8 2 12 0v10c-4 2-8-2-12 0"/><path d="M4 22h16"/>',
 link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+duplicate:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+archive:'<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
+reactivate:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
 building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>'
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
@@ -1432,7 +1480,7 @@ function registerView(){
 function infoStep(s,L){
   const on=FIELDS.filter(f=>s.fields[f.k]!=='off');
   if(!on.length) return '';
-  return `<fieldset class="qc" data-step><legend>${L.en?'Your information':'আপনার তথ্য'}</legend>
+  return `<fieldset class="qc" data-step><legend>${esc(L.yourInfo)}</legend>
     ${on.map(f=>{
       const req=s.fields[f.k]==='required';
       const attrs=`name="f_${f.k}"${req?' data-req':''}`;
@@ -1470,12 +1518,60 @@ function qHTML(q,i,s,L){
   else if(q.type==='dropdown') body=`<select name="${nm}"${rq}><option value="">-</option>${q.options.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`;
   return `<fieldset class="qc" data-step><legend>${num}. ${esc(q.text)}${star}</legend>${q.imageMediaId?mediaImg(q.imageMediaId,'qimg'):''}${body}</fieldset>`;
 }
-function surveyPage(s){
-  const L=sl(s);
-  return `<div class="sv layout-${s.layout}" style="${themeVars(s)}">
+function surveyLink(s){return location.origin+urlFor('/s/'+encodeURIComponent(s.slug));}
+function effectiveLayout(s){return s.layout==='classic'?'classic':'one';}
+function shareBlockHTML(s,L){
+  const link=surveyLink(s);
+  return `<div class="sv-share" data-share-block>
+    <h3 style="margin:0 0 4px">${esc(L.shareTitle)}</h3>
+    <p style="margin:0 0 10px;opacity:.85;font-size:13.5px">${esc(L.shareHint)}</p>
+    <div class="qrbox" data-qrbox aria-label="QR">${L.en?'Loading QR…':'QR লোড হচ্ছে…'}</div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button type="button" class="btn" data-act="svcopy" data-link="${esc(link)}">${ic('link')}${esc(L.copyLink)}</button>
+      <button type="button" class="btn" data-act="svqrdownload" data-id="${s.id}">${esc(L.downloadQr)}</button>
+      <button type="button" class="btn" data-act="svqrshare" data-id="${s.id}">${esc(L.shareQr)}</button>
+      <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.title+' '+link)}">WhatsApp</a>
+      <a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook</a>
+    </div>
+  </div>`;
+}
+function paintQRBoxes(root,s){
+  const link=surveyLink(s);
+  $$('[data-qrbox]',root).forEach((el,i)=>{
+    const draw=tries=>{
+      if(!el.isConnected) return;
+      const svg=qrSvg(link,'M',6);
+      if(svg){el.innerHTML=svg;return;}
+      if(tries<40) setTimeout(()=>draw(tries+1),250);
+      else el.textContent=tx('QR লোড হয়নি','QR failed to load');
+    };
+    draw(0);
+  });
+}
+async function qrPngBlob(s){
+  const link=surveyLink(s);
+  const svg=qrSvg(link,'M',10);
+  if(!svg) return null;
+  const img=new Image();
+  const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+  const c=document.createElement('canvas');c.width=640;c.height=640;
+  const ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,640,640);
+  ctx.drawImage(img,20,20,600,600);
+  return await new Promise(res=>c.toBlob(res,'image/png'));
+}
+function surveyPage(s,o){
+  o=o||{};
+  const L=sl(s,o.lang), layout=effectiveLayout(s);
+  const total=(FIELDS.some(f=>s.fields[f.k]!=='off')?1:0)+s.questions.length+1;
+  return `<div class="sv layout-${layout}" style="${themeVars(s)}" lang="${L.lang}">
+    ${s.lang==='both'?`<div class="sv-lang"><div class="seg" role="group" aria-label="Language">
+      <button type="button" data-svlang="bn" aria-pressed="${L.lang==='bn'}">বাংলা</button>
+      <button type="button" data-svlang="en" aria-pressed="${L.lang==='en'}">EN</button></div></div>`:''}
     ${s.coverMediaId?mediaImg(s.coverMediaId,'cover-img'):''}
     <h2>${esc(s.title)}</h2>${s.desc?`<p class="svd">${esc(s.desc)}</p>`:''}
-    <div class="prog" aria-hidden="true"><i style="width:0%"></i></div>
+    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0%"></i></div>
+    <div class="sv-prog-meta"><span data-prog-step>${layout==='one'?`${L.step} ${L.en?1:bnNum(1)} ${L.of} ${L.en?total:bnNum(total)}`:''}</span><span data-prog-pct>${L.en?'0% '+L.done:bnNum(0)+'% '+L.done}</span></div>
     <form data-sv novalidate autocomplete="off">
       ${infoStep(s,L)}
       ${s.questions.map((q,i)=>qHTML(q,i,s,L)).join('')}
@@ -1491,6 +1587,7 @@ function surveyPage(s){
       </div>
       <p class="err" role="alert"></p>
     </form>
+    ${o.public?shareBlockHTML(s,L):''}
   </div>`;
 }
 function stepOk(el){
@@ -1499,15 +1596,77 @@ function stepOk(el){
     return x.value.trim()!=='';
   });
 }
+async function sha256Hex(text){
+  if(!(window.crypto&&crypto.subtle&&crypto.subtle.digest))
+    return 'h'+hash(text)+hash('ip:'+text)+hash(text+':ip');
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(text)));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function publicIpHash(){
+  /* Returns SHA-256 of the public IP, never the raw IP. Throws on
+     any failure so the caller can fall back to the device guard. */
+  const ctl=new AbortController();
+  const timer=setTimeout(()=>ctl.abort(),4000);
+  try{
+    const r=await fetch('https://api.ipify.org?format=json',{signal:ctl.signal});
+    if(!r.ok) throw new Error('ip fetch failed');
+    const d=await r.json();
+    if(!d||!d.ip) throw new Error('no ip');
+    return await sha256Hex(String(d.ip).trim());
+  }finally{clearTimeout(timer);}
+}
+async function guardIdFor(sv,mobRaw,dev){
+  if(sv.dedupe==='device') return 'g_'+hash(sv.id+':d:'+dev);
+  if(sv.dedupe==='mobile'&&mobRaw) return 'g_'+hash(sv.id+':m:'+mobRaw);
+  if(sv.dedupe==='ip'){
+    try{
+      const ipHash=await publicIpHash();
+      return 'g_'+hash(sv.id+':ip:'+ipHash);
+    }catch(e){
+      /* IP lookup blocked/offline: fall back to per-device guard so
+         repeat protection still works instead of failing the submit. */
+      console.warn('ip guard fallback to device',e);
+      return 'g_'+hash(sv.id+':d:'+dev);
+    }
+  }
+  return null;
+}
+function captureForm(form){
+  const d={};
+  $$('[name]',form).forEach(el=>{
+    if(el.name==='website') return;
+    d[el.name]=d[el.name]||[];
+    if(el.type==='checkbox'||el.type==='radio'){if(el.checked) d[el.name].push(el.value);}
+    else d[el.name]=[el.value];
+  });
+  return d;
+}
+function restoreForm(form,d){
+  if(!d) return;
+  $$('[name]',form).forEach(el=>{
+    if(!d[el.name]) return;
+    if(el.type==='checkbox'||el.type==='radio') el.checked=d[el.name].includes(el.value);
+    else el.value=d[el.name][0]??'';
+  });
+  $$('select',form).forEach(sel=>{if(sel._cselSync) sel._cselSync();});
+}
 function bindSurvey(root,s,o){
   o=o||{};
   const form=$('form[data-sv]',root); if(!form) return;
-  const L=sl(s), steps=$$('.qc',form), isOne=s.layout==='one';
+  const L=sl(s,o.lang), steps=$$('.qc',form), isOne=effectiveLayout(s)==='one';
   const back=$('.back',root), nxt=$('.next',root), go2=$('.go',root), prog=$('.prog i',root), err=$('.err',root);
-  const started=Date.now(), draftKey='mm_draft_'+s.id;
-  let cur=0;
+  const progBar=$('.prog',root), progStep=$('[data-prog-step]',root), progPct=$('[data-prog-pct]',root);
+  const started=o.startedAt||Date.now(), draftKey='mm_draft_'+s.id;
+  let cur=Math.max(0,Math.min(steps.length-1,o.step||0));
+  const num=n=>L.en?String(n):bnNum(n);
   const answered=()=>steps.filter(st=>$$('input,select,textarea',st).some(x=>x.name&&(x.type==='checkbox'||x.type==='radio'?x.checked:x.value.trim()!==''))).length;
-  const setProg=()=>{if(prog) prog.style.width=((isOne?(cur+1):answered())/steps.length*100)+'%';};
+  const setProg=()=>{
+    const pct=steps.length?Math.round((isOne?(cur+1):answered())/steps.length*100):100;
+    if(prog) prog.style.width=pct+'%';
+    if(progBar) progBar.setAttribute('aria-valuenow',String(pct));
+    if(progStep) progStep.textContent=isOne?`${L.step} ${num(cur+1)} ${L.of} ${num(steps.length)}`:'';
+    if(progPct) progPct.textContent=num(pct)+'% '+L.done;
+  };
   const markInvalid=()=>steps.forEach(st=>st.classList.toggle('bad',!stepOk(st)));
   const show=i=>{
     cur=Math.max(0,Math.min(steps.length-1,i));
@@ -1515,37 +1674,58 @@ function bindSurvey(root,s,o){
     if(isOne){back.hidden=cur===0;nxt.hidden=cur===steps.length-1;go2.hidden=cur!==steps.length-1;}
     else{back.hidden=true;nxt.hidden=true;go2.hidden=false;}
     err.textContent='';setProg();
+    const first=steps[cur]&&steps[cur].querySelector('input:not([type=hidden]),select,textarea');
+    if(isOne&&o.focus!==false&&first&&matchMedia('(hover:hover)').matches) first.focus({preventScroll:true});
+  };
+  const stepValid=i=>{
+    if(!stepOk(steps[i])){err.textContent=L.req;markInvalid();return false;}
+    const mob=steps[i].querySelector('[name="f_mobile"]');
+    if(mob&&mob.value.trim()){
+      const raw=mob.value.replace(/\D/g,'');
+      if(!/^(01\d{9}|8801\d{9})$/.test(raw)){err.textContent=L.mobileBad;return false;}
+    }
+    const em=steps[i].querySelector('[name="f_email"]');
+    if(em&&em.value.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em.value.trim())){err.textContent=L.emailBad;return false;}
+    return true;
   };
   form.addEventListener('input',()=>{markInvalid();setProg();});
   form.addEventListener('change',()=>{markInvalid();setProg();});
   if(isOne){
-    nxt.addEventListener('click',()=>{if(!stepOk(steps[cur])){err.textContent=L.req;markInvalid();return;}show(cur+1);});
+    nxt.addEventListener('click',()=>{if(!stepValid(cur)) return;show(cur+1);});
     back.addEventListener('click',()=>show(cur-1));
   }
-  if(!o.preview){
+  /* Both-language toggle: keep answers + current step, re-render UI. */
+  $$('[data-svlang]',root).forEach(btn=>btn.addEventListener('click',()=>{
+    const lang=btn.dataset.svlang;
+    if(lang===L.lang) return;
+    try{localStorage.setItem('mm_svlang_'+s.id,lang);}catch(e){}
+    const values=captureForm(form);
+    if(o.preview){
+      root.innerHTML=surveyPage(s,{lang});
+      enhanceSelects(root);
+      bindSurvey(root,s,{preview:true,lang,step:cur,values,startedAt:started,focus:false});
+      return;
+    }
+    pubShell(surveyPage(s,{lang,public:true}));
+    bindSurvey($('#root'),s,{lang,step:cur,values,startedAt:started,focus:false});
+    paintQRBoxes($('#root'),s);
+  }));
+  if(o.values) restoreForm(form,o.values);
+  else if(!o.preview){
     try{
       const d=JSON.parse(localStorage.getItem(draftKey)||'null');
-      if(d) $$('[name]',form).forEach(el=>{
-        if(el.name==='consent'||el.name==='website'||!d[el.name]) return;
-        if(el.type==='checkbox'||el.type==='radio') el.checked=d[el.name].includes(el.value);
-        else el.value=d[el.name][0]??'';
-      });
+      if(d){delete d.consent;restoreForm(form,d);}
     }catch(e){}
-    $$('select',form).forEach(sel=>{if(sel._cselSync) sel._cselSync();});
+  }
+  if(!o.preview){
     const saveDraft=()=>{
-      const d={};
-      $$('[name]',form).forEach(el=>{
-        if(el.name==='consent'||el.name==='website') return;
-        d[el.name]=d[el.name]||[];
-        if(el.type==='checkbox'||el.type==='radio'){if(el.checked) d[el.name].push(el.value);}
-        else d[el.name]=[el.value];
-      });
+      const d=captureForm(form);delete d.consent;
       try{localStorage.setItem(draftKey,JSON.stringify(d));}catch(e){}
     };
     form.addEventListener('input',saveDraft);
     form.addEventListener('change',saveDraft);
   }
-  show(0);
+  show(cur);
   if(o.preview){
     form.addEventListener('submit',e=>{e.preventDefault();toast(tx('প্রিভিউ: উত্তর সংরক্ষণ হবে না','Preview only. Nothing is saved.'));});
     return;
@@ -1554,29 +1734,24 @@ function bindSurvey(root,s,o){
     e.preventDefault();
     const fd=new FormData(form);
     if(fd.get('website')) return go('/thanks/'+encodeURIComponent(s.slug));
-    for(let i=0;i<steps.length;i++) if(!stepOk(steps[i])){show(i);err.textContent=L.req;markInvalid();return;}
-    if(!fd.get('consent')){err.textContent=L.req;return;}
+    for(let i=0;i<steps.length;i++) if(!stepValid(i)){show(i);return;}
+    if(!fd.get('consent')){show(steps.length-1);err.textContent=L.req;return;}
     const mobRaw=String(fd.get('f_mobile')||'').replace(/\D/g,'');
-    if(mobRaw&&!/^(01\d{9}|8801\d{9})$/.test(mobRaw)){err.textContent=L.mobileBad;return;}
-    const em=String(fd.get('f_email')||'').trim();
-    if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){err.textContent=L.emailBad;return;}
     if(Date.now()-started<3000){err.textContent=L.fast;return;}
     const sv=S.surveys.find(x=>x.id===s.id&&!x.deleted);
     if(!sv){err.textContent=L.closed;return;}
     const open=surveyOpen(sv);
-    if(!open.ok){err.textContent=open.why==='full'?L.full:L.closed;return;}
+    if(!open.ok){err.textContent=open.why==='full'?L.full:(open.why==='archived'?L.archived:L.closed);return;}
     let dev=localStorage.getItem('mm_dev');
     if(!dev){dev=uid();try{localStorage.setItem('mm_dev',dev);}catch(e){}}
-    let guard=null;
-    if(sv.dedupe==='device') guard='g_'+hash(sv.id+':d:'+dev);
-    if(sv.dedupe==='mobile'&&mobRaw) guard='g_'+hash(sv.id+':m:'+mobRaw);
+    const btn=$('.go',root); if(btn) btn.disabled=true;
+    const guard=await guardIdFor(sv,mobRaw,dev);
     const respondent={};
     FIELDS.forEach(f=>{if(sv.fields[f.k]!=='off') respondent[f.k]=String(fd.get('f_'+f.k)||'').trim();});
     const answers={};
     sv.questions.forEach(q=>{const vals=fd.getAll('q_'+q.id).filter(v=>v!=='');answers[q.id]=q.type==='multi'?vals:(vals[0]??'');});
     const rec={id:uid(),surveyId:sv.id,ownerId:sv.ownerId,at:Date.now(),startedAt:started,consentAt:Date.now(),respondent,answers,
       snapshot:sv.questions.map(q=>({id:q.id,text:q.text,type:q.type,options:[...q.options]}))};
-    const btn=$('.go',root); if(btn) btn.disabled=true;
     try{
       const batch=FB.db.batch();
       batch.set(FB.db.collection('responses').doc(rec.id),cleanDoc(rec));
@@ -1587,8 +1762,7 @@ function bindSurvey(root,s,o){
     }catch(ex){
       if(btn) btn.disabled=false;
       console.error('response submit',ex);
-      err.textContent=(guard&&ex&&ex.code==='permission-denied')?L.dup
-        :tx('জমা দেওয়া যায়নি। আবার চেষ্টা করুন।','Could not submit. Please try again.');
+      err.textContent=(guard&&ex&&ex.code==='permission-denied')?L.dup:L.submitFail;
       return;
     }
     sv.responseCount=(sv.responseCount||0)+1;
@@ -1611,12 +1785,14 @@ async function publicSurvey(slug){
   const ok=surveyOpen(s);
   if(!ok.ok){
     const L=sl(s);
-    const msg={closed:L.closed,ended:tx('সার্ভেটির সময় শেষ হয়েছে।','This survey has ended.'),notyet:tx('সার্ভেটি এখনো শুরু হয়নি।','This survey has not started yet.'),full:L.full}[ok.why];
-    pubShell(`<div class="sv" style="${themeVars(s)};text-align:center">${s.coverMediaId?mediaImg(s.coverMediaId,'cover-img'):''}<h2>${esc(s.title)}</h2><p>${esc(msg)}</p></div>`);
+    const msg={closed:L.closed,archived:L.archived,ended:L.ended,notyet:L.notyet,full:L.full}[ok.why]||L.closed;
+    pubShell(`<div class="sv" style="${themeVars(s)};text-align:center" lang="${L.lang}">${s.coverMediaId?mediaImg(s.coverMediaId,'cover-img'):''}<h2>${esc(s.title)}</h2><p>${esc(msg)}</p>${shareBlockHTML(s,L)}</div>`);
+    paintQRBoxes($('#root'),s);
     return;
   }
-  pubShell(surveyPage(s));
+  pubShell(surveyPage(s,{public:true}));
   bindSurvey($('#root'),s,{});
+  paintQRBoxes($('#root'),s);
   if(!sessionStorage.getItem('mm_started_'+s.id)){
     try{sessionStorage.setItem('mm_started_'+s.id,'1');}catch(e){}
     s.starts=(s.starts||0)+1;
@@ -1629,18 +1805,22 @@ async function publicSurvey(slug){
 async function thanksView(slug){
   let s=S.surveys.find(x=>x.slug===slug);
   if(!s&&slug) s=await fetchSurveyBySlug(slug);
-  pubShell(`<div class="sv" style="${s?themeVars(s):''};text-align:center;margin-top:40px">
-    <div style="font-size:52px">🙏</div><h2>${tx('ধন্যবাদ!','Thank you!')}</h2>
-    <p style="white-space:pre-line">${esc(s?s.thanks:tx('ধন্যবাদ!','Thank you!'))}</p>
-    <a class="btn" href="/">${tx('হোমপেজে ফিরুন','Back to home')}</a>
-    ${s?`<details style="margin-top:22px;text-align:left"><summary class="muted small">${tx('আমার তথ্য মুছতে চাই','I want my data deleted')}</summary>
+  const L=s?sl(s):sl({lang:UL});
+  const thanksText=s?(L.en&&s.thanks==='আপনার মতামতের জন্য ধন্যবাদ!'?'Thank you for your response!':s.thanks):L.thanks;
+  pubShell(`<div class="sv" style="${s?themeVars(s):''};text-align:center;margin-top:40px" lang="${L.lang}">
+    <div style="font-size:52px">🙏</div><h2>${esc(L.thanks)}</h2>
+    <p style="white-space:pre-line">${esc(thanksText)}</p>
+    <a class="btn" href="/">${esc(L.home)}</a>
+    ${s?`<details style="margin-top:22px;text-align:left"><summary class="muted small">${esc(L.delTitle)}</summary>
       <form data-form="delreq" data-id="${s.id}" class="stack" style="margin-top:10px" novalidate>
-        <div class="field"><label class="lbl">${tx('আপনার নাম বা মোবাইল','Your name or mobile')}</label><input name="contact" required></div>
-        <div class="field"><label class="lbl">${tx('বার্তা','Message')}</label><textarea name="message"></textarea></div>
+        <div class="field"><label class="lbl">${esc(L.delContact)}</label><input name="contact" required></div>
+        <div class="field"><label class="lbl">${esc(L.delMsg)}</label><textarea name="message"></textarea></div>
         <p class="err" data-err></p>
-        <button class="btn">${tx('অনুরোধ পাঠান','Send request')}</button>
-      </form></details>`:''}
+        <button class="btn">${esc(L.delSend)}</button>
+      </form></details>
+    ${shareBlockHTML(s,L)}`:''}
   </div>`);
+  if(s) paintQRBoxes($('#root'),s);
 }
 /* ---------- builder ---------- */
 function renderEditor(s){
@@ -1652,7 +1832,7 @@ function renderEditor(s){
     <div class="field"><label class="lbl" for="f_desc">${tx('বিবরণ','Description')}</label><textarea id="f_desc" data-f="desc">${esc(s.desc)}</textarea></div>
     <div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
       <div class="field"><label class="lbl" for="f_lang">${tx('সার্ভের ভাষা','Survey language')}</label>
-        <select id="f_lang" data-f="lang" style="width:100%"><option value="bn" ${s.lang==='bn'?'selected':''}>বাংলা</option><option value="en" ${s.lang==='en'?'selected':''}>English</option></select></div>
+        <select id="f_lang" data-f="lang" style="width:100%"><option value="bn" ${s.lang==='bn'?'selected':''}>বাংলা</option><option value="en" ${s.lang==='en'?'selected':''}>English</option><option value="both" ${s.lang==='both'?'selected':''}>${tx('দুটোই (বাংলা + English)','Both (Bangla + English)')}</option></select></div>
       <div class="field"><label class="lbl" for="f_slug">${tx('লিংক (Slug)','Link (slug)')}</label><input id="f_slug" data-f="slug" value="${esc(s.slug)}"></div>
     </div>
     <label class="chk"><input type="checkbox" data-f="bnDigits" ${s.bnDigits?'checked':''}> ${tx('বাংলা সংখ্যা (১, ২, ৩) দেখান','Show Bengali numerals')}</label>
@@ -1692,7 +1872,9 @@ function renderEditor(s){
         <option value="off" ${s.dedupe==='off'?'selected':''}>${tx('বন্ধ','Off')}</option>
         <option value="device" ${s.dedupe==='device'?'selected':''}>${tx('ডিভাইস অনুযায়ী (একবার)','Per device (once)')}</option>
         <option value="mobile" ${s.dedupe==='mobile'?'selected':''} ${mobReq?'':'disabled'}>${tx('মোবাইল অনুযায়ী (একবার)','Per mobile (once)')}${mobReq?'':' · '+tx('মোবাইল বাধ্যতামূলক করুন','set mobile to required')}</option>
-      </select></div>
+        <option value="ip" ${s.dedupe==='ip'?'selected':''}>${tx('IP অনুযায়ী (একবার)','Per IP (once)')}</option>
+      </select>
+      <p class="muted small" style="margin:4px 0 0">${tx('IP মোডে একই নেটওয়ার্ক/IP থেকে একবারই উত্তর দেওয়া যাবে; নেটওয়ার্ক বদলালে আবার দেওয়া যাবে। IP পাওয়া না গেলে ডিভাইস অনুযায়ী ঠেকানো হবে।','IP mode allows one response per network/IP; a different network can respond again. If the IP cannot be detected, the device guard is used instead.')}</p></div>
   </div>
   <div class="card sec">
     <h3>${tx('৪. প্রশ্ন','4. Questions')} <span class="muted small">(${N(s.questions.length)}/${N(p.questions)})</span></h3>
@@ -1728,8 +1910,7 @@ function renderEditor(s){
   </div>
   <div class="card sec row">
     <span class="grow">${tx('অবস্থা:','Status:')} <span class="pill st-${st}">${STATUS_LABEL[st]()}</span></span>
-    ${st!=='live'?`<button class="btn primary" data-act="pub" data-id="${s.id}">${tx('প্রকাশ করুন','Publish')}</button>`
-                 :`<button class="btn" data-act="unpub" data-id="${s.id}">${tx('বন্ধ করুন','Close')}</button>`}
+    ${surveyActionsHTML(s)}
     <a class="btn" href="/s/${encodeURIComponent(s.slug)}" target="_blank" rel="noopener">${tx('লাইভ দেখুন','Open')}</a>
   </div>`;
 }
@@ -1829,22 +2010,91 @@ function custOverview(u){
     </div>
   </div>`);
 }
+
+/* ---------- survey actions / share / list views ---------- */
+function surveyViewMode(key){
+  try{return localStorage.getItem(key)==='card'?'card':'list';}catch(e){return 'list';}
+}
+function viewToggleHTML(key,act){
+  const v=surveyViewMode(key);
+  return `<div class="view-toggle" role="group" aria-label="${tx('দেখার ধরন','View mode')}">
+    <button type="button" data-act="${act}" data-v="list" aria-pressed="${v==='list'}">${ic('list')}${tx('তালিকা','List')}</button>
+    <button type="button" data-act="${act}" data-v="card" aria-pressed="${v==='card'}">${ic('layers')}${tx('কার্ড','Cards')}</button></div>`;
+}
+function surveyActionsHTML(s,o){
+  o=o||{}; const st=surveyStatus(s), admin=!!o.admin;
+  const btn=(act,icon,label,cls)=>`<button type="button" class="btn sm ${cls||''}" data-act="${act}" data-id="${s.id}" title="${label}" aria-label="${label}">${ic(icon)}${label}</button>`;
+  const parts=[];
+  parts.push(btn('shareopen','share',tx('শেয়ার','Share')));
+  if(!admin){
+    parts.push(`<a class="btn sm" href="/app/builder/${s.id}" title="${tx('এডিট','Edit')}" aria-label="${tx('এডিট','Edit')}">${ic('edit')}${tx('এডিট','Edit')}</a>`);
+    parts.push(`<a class="btn sm" href="/app/responses/${s.id}" title="${tx('উত্তর','Responses')}" aria-label="${tx('উত্তর','Responses')}">${ic('eye')}${tx('উত্তর','Responses')}</a>`);
+    parts.push(`<a class="btn sm" href="/app/report/${s.id}" title="${tx('রিপোর্ট','Report')}" aria-label="${tx('রিপোর্ট','Report')}">${ic('bar')}${tx('রিপোর্ট','Report')}</a>`);
+    parts.push(btn('dup','duplicate',tx('ডুপ্লিকেট','Duplicate')));
+  }else{
+    parts.push(`<a class="btn sm" href="/admin/survey/${s.id}/report" title="${tx('রিপোর্ট','Report')}">${ic('bar')}${tx('রিপোর্ট','Report')}</a>`);
+    parts.push(`<a class="btn sm" href="/admin/survey/${s.id}/responses" title="${tx('উত্তর','Responses')}">${ic('eye')}${tx('উত্তর','Responses')}</a>`);
+  }
+  const closeAct=admin?'adminClose':'unpub', archAct=admin?'adminArchive':'archive', reactAct=admin?'adminReactivate':'svreactivate';
+  if(st==='draft') parts.push(btn(admin?'adminReactivate':'pub','check',tx('প্রকাশ করুন','Publish'),'primary'));
+  if(st==='live') parts.push(btn(closeAct,'ban',tx('বন্ধ করুন','Close')));
+  if(st==='closed'||st==='archived') parts.push(btn(reactAct,'reactivate',tx('আবার চালু করুন','Reactivate'),'primary'));
+  if(st!=='archived') parts.push(btn(archAct,'archive',tx('আর্কাইভ','Archive')));
+  if(!admin) parts.push(btn('del','trash',tx('ট্র্যাশ','Trash'),'danger'));
+  return `<div class="survey-actions">${parts.join('')}</div>`;
+}
+function openShareModal(s){
+  const link=surveyLink(s), st=surveyStatus(s);
+  $('#modal').innerHTML=`<div class="modal-wrap" role="dialog" aria-modal="true" aria-label="${tx('শেয়ার','Share')}">
+    <div class="modal-scrim" data-act="modalclose"></div>
+    <div class="modal-card share-modal">
+      <div class="row"><h2 style="margin:0">${ic('share')} ${tx('শেয়ার করুন','Share')}</h2><div class="grow"></div>
+        <span class="pill st-${st}">${STATUS_LABEL[st]()}</span>
+        <button type="button" class="ghost sm" data-act="modalclose" aria-label="${tx('বন্ধ করুন','Close')}">${ic('x')}</button></div>
+      <p style="margin:8px 0">${esc(s.title)}</p>
+      ${st!=='live'?`<p class="muted small">${tx('সার্ভেটি এখন চালু নেই। উত্তর নিতে আবার চালু/প্রকাশ করুন।','This survey is not live. Reactivate/publish it to collect responses.')}</p>`:''}
+      <div class="row"><input readonly id="sharelnk" value="${esc(link)}" aria-label="${tx('সার্ভের লিংক','Survey link')}" style="flex:1;min-width:0">
+        <button type="button" class="btn primary" data-act="copy" data-target="sharelnk">${ic('copy')}${tx('লিংক কপি','Copy link')}</button></div>
+      <div class="qrbox" data-qrbox style="margin:12px 0">${tx('QR লোড হচ্ছে…','Loading QR…')}</div>
+      <div class="row" style="justify-content:center">
+        <button type="button" class="btn" data-act="svqrdownload" data-id="${s.id}">${tx('QR ডাউনলোড','Download QR')}</button>
+        <button type="button" class="btn" data-act="svqrshare" data-id="${s.id}">${ic('share')}${tx('QR শেয়ার','Share QR')}</button>
+        <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.title+' '+link)}">WhatsApp</a>
+        <a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook</a>
+      </div>
+    </div></div>`;
+  paintQRBoxes($('#modal'),s);
+  const b=$('#modal .modal-card .btn'); if(b) b.focus();
+}
 const surveyRow=s=>{
   const st=surveyStatus(s), n=responsesOf(s).length;
   return `<tr><td><a class="link-t" href="/app/builder/${s.id}">${esc(s.title)}</a><div class="muted small">/${esc(s.slug)}</div></td>
-    <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(n)}</td><td class="muted small">${fmtDay(s.updatedAt)}</td>
-    <td class="acts">
-      <a class="ghost sm" href="/app/responses/${s.id}" title="${tx('উত্তর','Responses')}">${ic('eye')}</a>
-      <a class="ghost sm" href="/app/share/${s.id}" title="${tx('শেয়ার','Share')}">${ic('copy')}</a>
-      <a class="ghost sm" href="/app/report/${s.id}" title="${tx('রিপোর্ট','Report')}">${ic('bar')}</a>
-      <button class="ghost sm" data-act="dup" data-id="${s.id}" title="${tx('ডুপ্লিকেট','Duplicate')}">${ic('layers')}</button>
-      <button class="ghost sm danger" data-act="del" data-id="${s.id}" title="${tx('ট্র্যাশ','Trash')}">${ic('trash')}</button>
-    </td></tr>`;
+    <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(n)}</td><td class="muted small">${fmtDay(s.updatedAt)}</td></tr>
+    <tr class="acts-row"><td colspan="4">${surveyActionsHTML(s)}</td></tr>`;
 };
-function mySurveyRows(){
+const surveyCard=s=>{
+  const st=surveyStatus(s), n=responsesOf(s).length;
+  return `<div class="card survey-card">
+    <div class="row"><a class="link-t grow" href="/app/builder/${s.id}">${esc(s.title)}</a><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></div>
+    <div class="muted small">/${esc(s.slug)} · ${N(n)} ${tx('টি উত্তর','responses')} · ${fmtDay(s.updatedAt)}</div>
+    ${surveyActionsHTML(s)}
+  </div>`;
+};
+function mySurveyList(){
   const u=me(), q=($('#myq')?.value||'').trim().toLowerCase();
-  const list=mySurveys(u).filter(s=>(SF==='all'||surveyStatus(s)===SF)&&(!q||s.title.toLowerCase().includes(q)));
-  return list.length?list.map(surveyRow).join(''):`<tr><td colspan="5" class="muted">${tx('কোনো সার্ভে পাওয়া যায়নি।','No surveys found.')}</td></tr>`;
+  return mySurveys(u).filter(s=>(SF==='all'||surveyStatus(s)===SF)&&(!q||s.title.toLowerCase().includes(q)));
+}
+function mySurveyRows(){
+  const list=mySurveyList();
+  return list.length?list.map(surveyRow).join(''):`<tr><td colspan="4" class="muted">${tx('কোনো সার্ভে পাওয়া যায়নি।','No surveys found.')}</td></tr>`;
+}
+function mySurveyListHTML(){
+  const list=mySurveyList();
+  if(surveyViewMode('mm_survey_view')==='card')
+    return list.length?`<div class="survey-cards">${list.map(surveyCard).join('')}</div>`
+      :`<div class="card muted">${tx('কোনো সার্ভে পাওয়া যায়নি।','No surveys found.')}</div>`;
+  return `<div class="tbl"><table><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('আপডেট','Updated')}</th></tr></thead>
+    <tbody>${mySurveyRows()}</tbody></table></div>`;
 }
 function surveysView(){
   const u=me();
@@ -1853,9 +2103,9 @@ function surveysView(){
     <button class="btn primary" data-act="new">${ic('plus')}${tx('নতুন সার্ভে','New survey')}</button></div>
   <div class="card stack">
     <div class="toolbar"><input id="myq" type="search" placeholder="${tx('সার্ভে খুঁজুন…','Search surveys…')}">
-      <div class="chips">${[['all',tx('সব','All')],['live',tx('চালু','Live')],['draft',tx('খসড়া','Draft')],['closed',tx('বন্ধ','Closed')],['ended',tx('শেষ','Ended')]].map(([k,l])=>`<button class="chip ${SF===k?'on':''}" data-act="sf" data-v="${k}">${l}</button>`).join('')}</div></div>
-    <div class="tbl"><table><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('আপডেট','Updated')}</th><th></th></tr></thead>
-      <tbody id="srow">${mySurveyRows()}</tbody></table></div>
+      <div class="chips">${[['all',tx('সব','All')],['live',tx('চালু','Live')],['draft',tx('খসড়া','Draft')],['closed',tx('বন্ধ','Closed')],['archived',tx('আর্কাইভ','Archived')],['ended',tx('শেষ','Ended')]].map(([k,l])=>`<button class="chip ${SF===k?'on':''}" data-act="sf" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="grow"></div>${viewToggleHTML('mm_survey_view','surveyview')}</div>
+    <div id="slist">${mySurveyListHTML()}</div>
   </div>`);
 }
 function customerTemplates(){
@@ -1889,8 +2139,7 @@ function shareView(s){
         <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.title+' '+link)}">WhatsApp</a>
         <a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook</a>
       </div>
-      <div class="row">${st!=='live'?`<button class="btn primary" data-act="pub" data-id="${s.id}">${tx('প্রকাশ করুন','Publish')}</button>`
-        :`<button class="btn" data-act="unpub" data-id="${s.id}">${tx('বন্ধ করুন','Close')}</button>`}
+      <div class="row">${surveyActionsHTML(s)}
         <a class="btn" href="/app/builder/${s.id}">${tx('এডিটরে ফিরুন','Back to editor')}</a></div>
     </div>
     <div class="card stack">
@@ -2223,20 +2472,40 @@ const allSurveyRow=s=>{
   return `<tr><td>${esc(s.title)}<div class="muted small">/${esc(s.slug)}</div></td>
     <td><a class="link-t" href="/admin/customer/${owner.id||''}">${esc(owner.name||'-')}</a><div class="muted small">${esc(owner.email||'')}</div></td>
     <td><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></td><td>${N(responsesOf(s).length)}</td>
-    <td class="muted small">${fmtDay(s.updatedAt)}</td>
-    <td class="acts"><a class="btn sm" href="/admin/survey/${s.id}/report">${tx('রিপোর্ট','Report')}</a> <a class="btn sm" href="/admin/survey/${s.id}/responses">${tx('উত্তর','Responses')}</a>${st==='live'?` <button class="btn sm danger" data-act="adminClose" data-id="${s.id}">${tx('বন্ধ করুন','Close')}</button>`:''}</td></tr>`;
+    <td class="muted small">${fmtDay(s.updatedAt)}</td></tr>
+    <tr class="acts-row"><td colspan="5">${surveyActionsHTML(s,{admin:true})}</td></tr>`;
 };
-function allSurveyRows(){
+const allSurveyCard=s=>{
+  const owner=S.users.find(u=>u.id===s.ownerId)||{};
+  const st=surveyStatus(s);
+  return `<div class="card survey-card">
+    <div class="row"><b class="grow">${esc(s.title)}</b><span class="pill st-${st}">${STATUS_LABEL[st]()}</span></div>
+    <div class="muted small">/${esc(s.slug)} · ${esc(owner.name||'-')} · ${N(responsesOf(s).length)} ${tx('টি উত্তর','responses')} · ${fmtDay(s.updatedAt)}</div>
+    ${surveyActionsHTML(s,{admin:true})}
+  </div>`;
+};
+function allSurveyList(){
   const q=($('#asq')?.value||'').trim().toLowerCase();
-  const list=S.surveys.filter(s=>!s.deleted&&(!q||s.title.toLowerCase().includes(q)));
-  return list.length?list.map(allSurveyRow).join(''):`<tr><td colspan="6" class="muted">${tx('কোনো সার্ভে নেই।','No surveys.')}</td></tr>`;
+  return S.surveys.filter(s=>!s.deleted&&(!q||s.title.toLowerCase().includes(q)));
+}
+function allSurveyRows(){
+  const list=allSurveyList();
+  return list.length?list.map(allSurveyRow).join(''):`<tr><td colspan="5" class="muted">${tx('কোনো সার্ভে নেই।','No surveys.')}</td></tr>`;
+}
+function allSurveyListHTML(){
+  const list=allSurveyList();
+  if(surveyViewMode('mm_admin_survey_view')==='card')
+    return list.length?`<div class="survey-cards">${list.map(allSurveyCard).join('')}</div>`
+      :`<div class="card muted">${tx('কোনো সার্ভে নেই।','No surveys.')}</div>`;
+  return `<div class="tbl"><table><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('মালিক','Owner')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('আপডেট','Updated')}</th></tr></thead>
+    <tbody>${allSurveyRows()}</tbody></table></div>`;
 }
 function allSurveysView(){
   shell('surveys',tx('সব সার্ভে','All surveys'),`
-  <div class="page-h"><div><h2>${tx('সব গ্রাহকের সার্ভে','All customers\' surveys')}</h2><p class="muted small">${tx('কোন গ্রাহকের কোন সার্ভে চালু আছে, দেখুন ও প্রয়োজনে বন্ধ করুন।','See which surveys are live and close them if needed.')}</p></div></div>
-  <div class="card stack"><div class="toolbar"><input id="asq" type="search" placeholder="${tx('সার্ভে খুঁজুন…','Search surveys…')}"></div>
-    <div class="tbl"><table><thead><tr><th>${tx('শিরোনাম','Title')}</th><th>${tx('মালিক','Owner')}</th><th>${tx('অবস্থা','Status')}</th><th>${tx('উত্তর','Responses')}</th><th>${tx('আপডেট','Updated')}</th><th></th></tr></thead>
-      <tbody id="arows">${allSurveyRows()}</tbody></table></div></div>`);
+  <div class="page-h"><div><h2>${tx('সব গ্রাহকের সার্ভে','All customers\' surveys')}</h2><p class="muted small">${tx('কোন গ্রাহকের কোন সার্ভে চালু আছে, দেখুন ও প্রয়োজনে বন্ধ, আর্কাইভ বা আবার চালু করুন।','See which surveys are live; close, archive or reactivate them if needed.')}</p></div></div>
+  <div class="card stack"><div class="toolbar"><input id="asq" type="search" placeholder="${tx('সার্ভে খুঁজুন…','Search surveys…')}">
+    <div class="grow"></div>${viewToggleHTML('mm_admin_survey_view','adminsurveyview')}</div>
+    <div id="alist">${allSurveyListHTML()}</div></div>`);
 }
 function templatesAdmin(){
   shell('templates',tx('টেমপ্লেট ব্যবস্থাপনা','Template management'),`
@@ -2627,7 +2896,7 @@ function reportsAdmin(){
 const AUDIT_BN={'approved':'অনুমোদন দেওয়া হয়েছে','rejected':'নিবন্ধন বাতিল করা হয়েছে',
  'suspended':'গ্রাহক স্থগিত করা হয়েছে','reactivated':'গ্রাহক আবার চালু করা হয়েছে',
  'survey created':'সার্ভে তৈরি করা হয়েছে','survey published':'সার্ভে প্রকাশ করা হয়েছে',
- 'survey closed':'সার্ভে বন্ধ করা হয়েছে','survey trashed':'সার্ভে ট্র্যাশে পাঠানো হয়েছে',
+ 'survey closed':'সার্ভে বন্ধ করা হয়েছে','survey archived':'সার্ভে আর্কাইভ করা হয়েছে','survey reactivated':'সার্ভে আবার চালু করা হয়েছে','survey trashed':'সার্ভে ট্র্যাশে পাঠানো হয়েছে',
  'survey purged':'সার্ভে স্থায়ীভাবে মোছা হয়েছে','survey duplicated':'সার্ভে ডুপ্লিকেট করা হয়েছে',
  'response deleted':'উত্তর মোছা হয়েছে','profile updated':'প্রোফাইল আপডেট করা হয়েছে',
  'password changed':'পাসওয়ার্ড বদলানো হয়েছে','password reset link sent':'রিসেট লিংক পাঠানো হয়েছে',
@@ -2757,6 +3026,63 @@ const ACT={
       body:tx(`"${s.title}" এখন চালু আছে। শেয়ার পেজ থেকে লিংক বা QR পাঠিয়ে উত্তর নিন।`,`"${s.title}" is now live. Share its link or QR to collect responses.`)});
   },
   unpub(el){const s=ownSurvey(el.dataset.id||CUR);if(!s) return;s.status='closed';audit('survey closed',s.id);save();route();},
+  archive(el){const s=ownSurvey(el.dataset.id||CUR);if(!s) return;s.status='archived';audit('survey archived',s.id);save();toast(tx('আর্কাইভ করা হয়েছে','Archived'));route();},
+  svreactivate(el){
+    const s=ownSurvey(el.dataset.id||CUR); if(!s) return;
+    if(!s.questions.length) return toast(tx('চালু করার আগে কমপক্ষে একটি প্রশ্ন যোগ করুন','Add at least one question first'));
+    const others=liveCount(me())-(surveyStatus(s)==='live'?1:0);
+    if(others>=plan().surveys) return toast(tx('আপনার প্ল্যানের সক্রিয় সার্ভে-সীমা পূর্ণ','Active-survey limit reached for your plan'));
+    s.status='live';audit('survey reactivated',s.id);save();toast(tx('সার্ভে আবার চালু হয়েছে','Survey reactivated'));route();
+  },
+  shareopen(el){
+    const s=S.surveys.find(x=>x.id===el.dataset.id&&!x.deleted);
+    if(!s) return;
+    if(!isSuper(me())&&s.ownerId!==me().id) return;
+    openShareModal(s);
+  },
+  async svcopy(el){
+    const link=el.dataset.link||'';
+    try{await navigator.clipboard.writeText(link);toast(tx('লিংক কপি হয়েছে','Link copied'));}
+    catch(e){
+      const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);
+      t.select();document.execCommand('copy');t.remove();toast(tx('লিংক কপি হয়েছে','Link copied'));
+    }
+  },
+  async svqrdownload(el){
+    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
+    const blob=await qrPngBlob(s).catch(()=>null);
+    if(!blob) return toast(tx('QR তৈরি করা যায়নি','Could not create QR'));
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=s.slug+'-qr.png';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  },
+  async svqrshare(el){
+    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
+    const link=surveyLink(s);
+    try{
+      const blob=await qrPngBlob(s).catch(()=>null);
+      if(blob&&navigator.canShare){
+        const file=new File([blob],s.slug+'-qr.png',{type:'image/png'});
+        if(navigator.canShare({files:[file]})){await navigator.share({title:s.title,text:s.title+' '+link,files:[file]});return;}
+      }
+      if(navigator.share){await navigator.share({title:s.title,text:s.title,url:link});return;}
+      throw new Error('no share');
+    }catch(e){
+      if(e&&e.name==='AbortError') return;
+      try{await navigator.clipboard.writeText(link);toast(tx('লিংক কপি হয়েছে','Link copied'));}
+      catch(e2){toast(link);}
+    }
+  },
+  surveyview(el){
+    try{localStorage.setItem('mm_survey_view',el.dataset.v);}catch(e){}
+    $$('[data-act="surveyview"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===el.dataset.v)));
+    const c=$('#slist');if(c) c.innerHTML=mySurveyListHTML();
+  },
+  adminsurveyview(el){
+    try{localStorage.setItem('mm_admin_survey_view',el.dataset.v);}catch(e){}
+    $$('[data-act="adminsurveyview"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===el.dataset.v)));
+    const c=$('#alist');if(c) c.innerHTML=allSurveyListHTML();
+  },
   qadd(){
     const s=ownSurvey(CUR);if(!s) return;
     if(s.questions.length>=plan().questions) return toast(tx('প্রশ্ন-সীমা পূর্ণ','Question limit reached'));
@@ -2782,7 +3108,7 @@ const ACT={
       ok:tx('মুছে ফেলুন','Delete')})) return;
     S.responses=S.responses.filter(r=>r.id!==el.dataset.id);s.responseCount=Math.max(0,(s.responseCount||1)-1);audit('response deleted',s.id);save();responsesView(s);
   },
-  sf(el){SF=el.dataset.v;$$('.chip[data-act="sf"]').forEach(b=>b.classList.toggle('on',b.dataset.v===SF));$('#srow').innerHTML=mySurveyRows();},
+  sf(el){SF=el.dataset.v;$$('.chip[data-act="sf"]').forEach(b=>b.classList.toggle('on',b.dataset.v===SF));const c=$('#slist');if(c) c.innerHTML=mySurveyListHTML();},
   cf(el){CF=el.dataset.v;$$('.chip[data-act="cf"]').forEach(b=>b.classList.toggle('on',b.dataset.v===CF));$('#crow').innerHTML=custRows();},
   tcat(el){
     TCAT=el.dataset.v;
@@ -2844,8 +3170,19 @@ const ACT={
     save();toast(tx('প্ল্যান মুছে ফেলা হয়েছে','Plan deleted'));route();
   },
   adminClose(el){
+    if(!isSuper(me())) return;
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
     s.status='closed';audit('admin closed survey: '+s.title,s.id);save();route();
+  },
+  adminArchive(el){
+    if(!isSuper(me())) return;
+    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
+    s.status='archived';audit('admin archived survey: '+s.title,s.id);save();toast(tx('আর্কাইভ করা হয়েছে','Archived'));route();
+  },
+  adminReactivate(el){
+    if(!isSuper(me())) return;
+    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s) return;
+    s.status='live';audit('admin reactivated survey: '+s.title,s.id);save();toast(tx('সার্ভে আবার চালু হয়েছে','Survey reactivated'));route();
   },
   tpub(el){const t=S.templates.find(x=>x.id===el.dataset.id);if(!t) return;t.published=!t.published;audit((t.published?'template published: ':'template hidden: ')+t.title);save();route();},
   async tdel(el){
@@ -2929,7 +3266,7 @@ document.addEventListener('click',e=>{
   e.preventDefault();
   fn(el);
 });
-const ROWS={cq:['crow',custRows],myq:['srow',mySurveyRows],asq:['arows',allSurveyRows],aq:['arows',auditRows]};
+const ROWS={cq:['crow',custRows],myq:['slist',mySurveyListHTML],asq:['alist',allSurveyListHTML],aq:['arows',auditRows]};
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id&&ROWS[t.id]) $('#'+ROWS[t.id][0]).innerHTML=ROWS[t.id][1]();

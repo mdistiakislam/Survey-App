@@ -7,7 +7,7 @@ rules_version = '2';
 //
 // Collections:
 //   users/{uid}            role super or customer, approval status, plan
-//   surveys/{id}           ownerId, slug, status draft/live/closed, counters
+//   surveys/{id}           ownerId, slug, status draft/live/closed/archived, counters
 //   responses/{id}         visitor answers, surveyId, ownerId, consentAt
 //   guards/{guardId}       dedupe guard, id is a hash, made with the response
 //   slugs/{slug}           public slug to surveyId lookup, unique by doc id
@@ -240,10 +240,11 @@ service cloud.firestore {
 
     match /surveys/{surveyId} {
       // Owner and master always. Anyone else only when the survey is
-      // live or closed and not deleted, so drafts stay private.
+      // live, closed or archived and not deleted, so drafts stay
+      // private but a closed/archived link shows its message.
       allow read: if isMaster()
         || isOwnerOf(resource.data)
-        || (resource.data.get('status', '') in ['live', 'closed']
+        || (resource.data.get('status', '') in ['live', 'closed', 'archived']
             && resource.data.get('deleted', false) != true);
 
       // Active customers and the master create surveys for themselves.
@@ -318,7 +319,8 @@ service cloud.firestore {
 
       // Created by the visitor in the same batch as the response.
       // The doc id is a hash, so a second submit with the same device
-      // or mobile fails because the guard doc already exists and a
+      // mobile or IP (doc id holds only a hash, never a raw IP)
+      // fails because the guard doc already exists and a
       // create on an existing doc is not allowed here.
       allow create: if request.resource.data.get('surveyId', '') is string
         && request.resource.data.get('surveyId', '').size() > 0

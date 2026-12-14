@@ -126,7 +126,10 @@ a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .pub-top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
 .pub-top .wrap{height:54px;display:flex;align-items:center;gap:6px}
 .pub-top .brand{color:var(--tx);padding:0}
-.pub-nav{display:flex;gap:14px;margin-left:14px;font-size:13.5px}
+.pub-top .brand{min-width:0;flex:none}
+.pub-top .brand span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pub-nav{display:flex;gap:14px;margin:0 8px 0 0;font-size:13.5px;white-space:nowrap}
+.pub-nav a:hover{color:var(--p)}
 .pub-nav a{text-decoration:none;color:var(--mut)}
 .pub-main{min-height:calc(100vh - 140px)}
 .pub-foot{border-top:1px solid var(--line);padding:28px 0 18px;color:var(--mut);font-size:13px;background:var(--card);margin-top:10px}
@@ -144,6 +147,36 @@ a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .mock{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;gap:10px}
 .mock .opt{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:13px}
 .mock .opt.on{border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
+/* hero: three lightweight looping scenes, transform/opacity only */
+.hanim{position:relative;min-height:252px}
+.hscene{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;opacity:0;animation:hscene 15s linear infinite;pointer-events:none}
+.hscene.s1{opacity:1}
+.hscene.s2{animation-delay:5s}
+.hscene.s3{animation-delay:10s}
+@keyframes hscene{0%{opacity:0;transform:translateY(8px)}3%,30%{opacity:1;transform:none}33.33%,100%{opacity:0;transform:translateY(-6px)}}
+.hscene h3{font-size:15px}
+.hstep{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13.5px;font-weight:600;opacity:.38;animation:hstep 15s linear infinite}
+.hstep .hn{width:24px;height:24px;flex:none;border-radius:8px;background:var(--p);color:#fff;display:grid;place-items:center;font-size:12.5px;font-weight:700}
+.hstep:nth-child(2){animation-delay:0s}.hstep:nth-child(3){animation-delay:1.1s}.hstep:nth-child(4){animation-delay:2.2s}.hstep:nth-child(5){animation-delay:3.3s}
+@keyframes hstep{0%,2%{opacity:.38;transform:none}6%,26%{opacity:1;transform:translateX(4px)}32%,100%{opacity:.38;transform:none}}
+.hfield{border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;opacity:0;animation:hfield 15s linear infinite}
+.hfield b{color:var(--tx);font-weight:600}
+.hfield.f1{animation-delay:5.4s}.hfield.f2{animation-delay:6.2s}
+@keyframes hfield{0%,2%{opacity:0;transform:translateY(6px)}6%,26%{opacity:1;transform:none}32%,100%{opacity:0}}
+.hdone{display:flex;align-items:center;gap:8px;font-weight:700;color:#059669;font-size:13.5px;opacity:0;animation:hfield 15s linear infinite;animation-delay:7.2s}
+.hlogin{align-self:flex-start;opacity:0;animation:hfield 15s linear infinite;animation-delay:10.4s}
+.hdash{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hdash .hd{border:1px solid var(--line);border-radius:10px;padding:9px;font-size:12px;color:var(--mut);opacity:0;animation:hfield 15s linear infinite}
+.hdash .hd b{display:block;font-size:17px;color:var(--tx)}
+.hdash .hd:nth-child(1){animation-delay:11.2s}.hdash .hd:nth-child(2){animation-delay:11.6s}.hdash .hd:nth-child(3){animation-delay:12s}
+.hbar{height:7px;border-radius:99px;background:var(--line);overflow:hidden}
+.hbar i{display:block;height:100%;background:var(--p);border-radius:99px;transform-origin:left;transform:scaleX(0);animation:hbar 15s linear infinite;animation-delay:12.4s}
+@keyframes hbar{0%,2%{transform:scaleX(0)}14%,26%{transform:scaleX(.72)}32%,100%{transform:scaleX(0)}}
+.hdots{display:flex;gap:6px;justify-content:center;margin-top:2px}
+.hdots i{width:7px;height:7px;border-radius:99px;background:var(--line);animation:hdot 15s linear infinite}
+.hdots i:nth-child(2){animation-delay:5s}.hdots i:nth-child(3){animation-delay:10s}
+@keyframes hdot{0%,3%{background:var(--line)}6%,30%{background:var(--p)}33.33%,100%{background:var(--line)}}
+body.anim-paused .hscene,body.anim-paused .hstep,body.anim-paused .hfield,body.anim-paused .hdone,body.anim-paused .hlogin,body.anim-paused .hdash .hd,body.anim-paused .hbar i,body.anim-paused .hdots i{animation-play-state:paused}
 .sec-s{padding:26px 18px}
 .sec-s h2{font-size:22px;margin-bottom:12px}
 .feat{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -646,6 +679,7 @@ async function loadRoleData(){
     }
   }catch(e){console.error('role data load',e);toast(authError(e));}
   snapshotSynced();
+  try{purgeOldTrash();}catch(e){console.error('trash purge',e);}
   /* One-time: add the 5 newer seed templates (tpl6-tpl10) to an
      existing live site when Super Admin loads. Flag in settings
      stops repeats, so later edits/deletions are never undone. */
@@ -1103,14 +1137,33 @@ function ownSurvey(id){
   const s=S.surveys.find(x=>x.id===id),u=me();
   return (s&&u&&s.ownerId===u.id)?s:null;
 }
+/* Permanently purge trashed surveys older than 30 days, with their
+   responses. Scope-safe: a customer only ever purges their own
+   surveys; the Super Admin purges all. Runs on dashboard load. */
 function purgeOldTrash(){
+  const u=me();
+  if(!u) return [];
   const cut=Date.now()-30*864e5;
-  const gone=S.surveys.filter(s=>s.deleted&&s.deletedAt&&s.deletedAt<cut).map(s=>s.id);
-  if(gone.length){
-    S.surveys=S.surveys.filter(s=>!gone.includes(s.id));
-    S.responses=S.responses.filter(r=>!gone.includes(r.surveyId));
-    save();
+  const gone=S.surveys.filter(s=>s.deleted&&typeof s.deletedAt==='number'&&s.deletedAt<cut
+    &&(isSuper(u)||s.ownerId===u.id)).map(s=>s.id);
+  if(!gone.length) return gone;
+  S.surveys=S.surveys.filter(s=>!gone.includes(s.id));
+  S.responses=S.responses.filter(r=>!gone.includes(r.surveyId));
+  save();
+  /* Responses beyond the loaded page (limit 2000) would be orphaned;
+     delete any leftovers for these surveys directly. */
+  if(FB.ready&&FB.user){
+    gone.forEach(id=>{
+      FB.db.collection('responses').where('surveyId','==',id).get()
+        .then(snap=>{
+          if(snap.empty) return;
+          const batch=FB.db.batch();
+          snap.docs.forEach(d=>batch.delete(d.ref));
+          return batch.commit();
+        }).catch(e=>console.error('trash purge responses',e));
+    });
   }
+  return gone;
 }
 function lum(hex){
   const v=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)/255).map(x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4));
@@ -1255,8 +1308,8 @@ function pubShell(body){
   const u=me();
   setRoot(`<header class="pub-top"><div class="wrap">
       <a class="brand" href="/"><span class="logo">${logoHTML()}</span><span>${esc(S.site.name)}</span></a>
-      <nav class="pub-nav"><a href="/templates">${tx('টেমপ্লেট','Templates')}</a><a href="/privacy">${tx('গোপনীয়তা','Privacy')}</a></nav>
       <div class="grow"></div>
+      <nav class="pub-nav" aria-label="${tx('পেজ','Pages')}"><a href="/templates">${tx('টেমপ্লেট','Templates')}</a><a href="/privacy">${tx('গোপনীয়তা','Privacy')}</a><a href="/terms">${tx('শর্তাবলী','Terms')}</a></nav>
       <button class="ghost" data-act="lang" aria-label="language">${UL==='bn'?'EN':'বাং'}</button>
       <button class="ghost" data-act="theme" aria-label="${tx('থিম','Theme')}">${ic(isDark()?'sun':'moon')}</button>
       ${u?`<a class="btn sm primary" href="/${isSuper(u)?'admin':'app'}">${tx('ড্যাশবোর্ড','Dashboard')}</a>`
@@ -1291,16 +1344,42 @@ function statusScreen(u){
 
 /* ---------- public pages ---------- */
 function mockHTML(){
-  return `<div class="mock">
-    <div class="row"><span class="pill">${tx('ধাপ ২ / ৪','Step 2 / 4')}</span><div class="grow"></div><span class="muted small">${tx('৫০% সম্পন্ন','50% done')}</span></div>
-    <div class="bar"><i style="width:50%"></i></div>
-    <b style="font-size:15px">${tx('আমাদের সেবায় আপনি কতটা সন্তুষ্ট?','How satisfied are you with our service?')}</b>
-    <div class="row" style="gap:4px;font-size:22px;color:var(--a)">★★★★<span style="color:#c3c3d6">★</span></div>
-    <div class="opt on">${tx('হ্যাঁ, অবশ্যই','Yes, definitely')}</div>
-    <div class="opt">${tx('মাঝে মাঝে','Sometimes')}</div>
-    <div class="row"><div class="grow"></div><span class="btn primary sm">${tx('পরবর্তী','Next')}</span></div>
+  const step=(n,b,e)=>`<div class="hstep"><span class="hn">${tx(n,String(n))}</span>${tx(b,e)}</div>`;
+  return `<div class="mock" role="img" aria-label="${tx('কীভাবে কাজ করে, নিবন্ধন ও ড্যাশবোর্ডের অ্যানিমেশন','Animation of how it works, registration and the dashboard')}">
+    <div class="hanim">
+      <div class="hscene s1">
+        <h3>${tx('কীভাবে কাজ করে','How it works')}</h3>
+        ${step('১','সাইন আপ করুন','Sign up')}
+        ${step('২','সার্ভে বানান','Create a survey')}
+        ${step('৩','লিংক শেয়ার করুন','Share the link')}
+        ${step('৪','রিপোর্ট দেখুন','See the report')}
+      </div>
+      <div class="hscene s2">
+        <h3>${tx('দুই ধাপে নিবন্ধন','Register in two steps')}</h3>
+        <div class="hfield f1"><span>${tx('ধাপ ১ · নাম ও ইমেইল','Step 1 · Name and email')}</span><b>✓</b></div>
+        <div class="hfield f2"><span>${tx('ধাপ ২ · পাসওয়ার্ড দিন','Step 2 · Set a password')}</span><b>✓</b></div>
+        <div class="hdone">✓ ${tx('নিবন্ধন শেষ, অ্যাডমিন অনুমোদনের অপেক্ষা','Registered, waiting for admin approval')}</div>
+        <p class="muted small" style="margin:0">${tx('অনুমোদন পেলেই ড্যাশবোর্ড খুলে যাবে।','Your dashboard opens once approved.')}</p>
+      </div>
+      <div class="hscene s3">
+        <h3>${tx('এক ক্লিকে ড্যাশবোর্ড','Dashboard in one click')}</h3>
+        <span class="btn primary sm hlogin">${tx('লগইন করুন','Log in')} →</span>
+        <div class="hdash">
+          <div class="hd"><b>${tx('৩','3')}</b>${tx('চালু সার্ভে','Live surveys')}</div>
+          <div class="hd"><b>${tx('১২৮','128')}</b>${tx('মোট উত্তর','Responses')}</div>
+          <div class="hd"><b>${tx('৪.৬','4.6')} ★</b>${tx('গড় রেটিং','Avg. rating')}</div>
+        </div>
+        <div class="hbar"><i></i></div>
+        <p class="muted small" style="margin:0">${tx('লগইন করলেই সার্ভে, উত্তর আর রিপোর্ট এক জায়গায়।','Surveys, responses and reports in one place.')}</p>
+      </div>
+    </div>
+    <div class="hdots" aria-hidden="true"><i></i><i></i><i></i></div>
   </div>`;
 }
+/* Pause hero animation while the tab is hidden (saves battery/CPU). */
+document.addEventListener('visibilitychange',()=>{
+  document.body.classList.toggle('anim-paused',document.hidden);
+});
 function homeView(){
   refreshTemplates();
   const site=S.site;
@@ -1319,14 +1398,24 @@ function homeView(){
     [tx('৩','3'),tx('লিংক শেয়ার করুন','Share the link'),tx('লিংক, QR কোড, WhatsApp বা Facebook-এ শেয়ার করুন। উত্তরদাতার অ্যাকাউন্ট লাগবে না।','Share by link, QR code, WhatsApp or Facebook. Respondents need no account.')],
     [tx('৪','4'),tx('রিপোর্ট দেখুন','See the report'),tx('উত্তর আসলেই লাইভ চার্ট, শতাংশ আর সহজ সারাংশ পান।','Get live charts, percentages and a plain summary as answers arrive.')]];
   const faq=[
-    [tx('নিবন্ধনের পর কখন সার্ভে বানাতে পারব?','When can I create surveys after registering?'),
-     tx('অ্যাডমিন আপনার তথ্য যাচাই করে অনুমোদন দিলে আপনি সার্ভে বানাতে পারবেন। সাধারণত অনুমোদনের পর ড্যাশবোর্ড খুলে যায়।','Once an admin verifies and approves your details, your dashboard opens and you can create surveys.')],
+    [tx('নিবন্ধনের পর কতক্ষণে সার্ভে বানাতে পারব?','How soon can I create surveys after registering?'),
+     tx('নিবন্ধনের পর অ্যাডমিন আপনার তথ্য যাচাই করে অনুমোদন দিলেই ড্যাশবোর্ড খুলে যাবে এবং সার্ভে বানাতে পারবেন। অনুমোদন না হওয়া পর্যন্ত লগইন করলে অপেক্ষার বার্তা দেখাবে।','After you register, an admin verifies your details and approves your account. Your dashboard then opens and you can create surveys. Until approval, logging in shows a waiting message.')],
     [tx('উত্তরদাতাদের কি অ্যাকাউন্ট লাগবে?','Do respondents need an account?'),
-     tx('না। উত্তরদাতারা লিংক বা QR খুলে সরাসরি উত্তর দিতে পারেন।','No. Respondents open the link or QR and answer directly.')],
+     tx('না। উত্তরদাতারা লিংক বা QR খুলে নাম দিয়েই উত্তর দিতে পারেন। আপনি চাইলে মোবাইল, ইমেইল, জেলা ইত্যাদি তথ্যও চাইতে পারেন এবং কোনটি বাধ্যতামূলক তা ঠিক করে দিতে পারেন।','No. Respondents open the link or QR and answer with just their name. You can also ask for mobile, email, district and more, and choose which fields are required.')],
+    [tx('সার্ভে কীভাবে শেয়ার করব?','How do I share my survey?'),
+     tx('প্রতিটি সার্ভের নিজের লিংক ও QR কোড থাকে। ড্যাশবোর্ডের Share বাটন থেকে লিংক কপি, QR ডাউনলোড, WhatsApp বা Facebook-এ শেয়ার করতে পারবেন। সার্ভে পেজের নিচেও QR থাকে, স্ক্যান করেই অন্যরা ঢুকতে পারবে।','Every survey has its own link and QR code. From the Share button in your dashboard you can copy the link, download the QR, or share on WhatsApp and Facebook. The survey page also shows a QR at the bottom for instant scanning.')],
+    [tx('একজন কি বারবার উত্তর দিতে পারবে?','Can someone answer again and again?'),
+     tx('আপনি চাইলে ডিভাইস, মোবাইল নম্বর বা IP অনুযায়ী একবারই উত্তর দেওয়ার নিয়ম চালু করতে পারবেন। IP মোডে একই IP থেকে দ্বিতীয়বার উত্তর যাবে না; নেটওয়ার্ক বদলে IP বদলালে আবার দেওয়া যাবে।','You can allow only one response per device, mobile number or IP. In IP mode a second answer from the same IP is blocked; if the network and IP change, they can answer again.')],
+    [tx('সার্ভে বাংলা ও English দুটোতেই করা যাবে?','Can a survey be in both Bangla and English?'),
+     tx('হ্যাঁ। সার্ভের ভাষা বাংলা, English বা দুটোই (Both) রাখতে পারবেন। Both থাকলে উত্তরদাতা নিজে বাংলা বা English বেছে নিয়ে ফর্ম পূরণ করতে পারবে।','Yes. Set the survey language to Bangla, English or Both. With Both, respondents choose Bangla or English themselves before filling the form.')],
+    [tx('রিপোর্ট আর উত্তর কোথায় পাব?','Where do I see reports and responses?'),
+     tx('ড্যাশবোর্ডে উত্তর আসলেই লাইভ চার্ট, শতাংশ আর সহজ সারাংশ দেখা যাবে। উত্তরগুলো Excel (CSV) বা PDF হিসেবেও নামিয়ে নিতে পারবেন, বাংলাসহ ঠিকমতো আসবে।','As answers arrive, your dashboard shows live charts, percentages and a plain summary. You can also download responses as Excel (CSV) or PDF, with Bangla intact.')],
     [tx('আমার তথ্য কি নিরাপদ?','Is my data safe?'),
-     tx('সার্ভে জমার আগে সম্মতি নেওয়া হয়। আপনি যেকোনো উত্তর মুছতে পারেন, এবং সার্ভে মুছলে ৩০ দিন পর স্থায়ীভাবে মুছে যায়।','Consent is taken before submission. You can delete any response, and a deleted survey is permanently removed after 30 days.')],
-    [tx('খরচ কত?','How much does it cost?'),
-     tx('ফ্রি প্ল্যানে শুরু করা যায়। সীমা ও বৈশিষ্ট্য প্ল্যান অনুযায়ী বদলায়।','Start on the free plan. Limits and features vary by plan.')]];
+     tx('উত্তর জমা দেওয়ার আগে উত্তরদাতার সম্মতি নেওয়া হয়। আপনার সার্ভের উত্তর শুধু আপনি আর সুপার অ্যাডমিন দেখতে পারবেন, উত্তরদাতারা অন্যের উত্তর দেখতে পাবেন না।','Consent is taken before a response is submitted. Only you and the Super Admin can see your survey responses; respondents cannot see anyone else\'s answers.')],
+    [tx('তথ্য মুছলে কী হবে?','What happens when I delete data?'),
+     tx('মুছুন ক্লিক করলেই আপনার সার্ভের উত্তর ও তথ্য সঙ্গে সঙ্গে (ইনস্ট্যান্ট) মুছে যাবে। আর ট্র্যাশে পাঠানো সার্ভে ৩০ দিনের মধ্যে ফিরিয়ে না আনলে ৩০ দিন পর নিজে নিজেই স্থায়ীভাবে মুছে যাবে।','Clicking delete removes your survey answers and data instantly. A survey sent to trash is permanently deleted automatically after 30 days if you do not restore it within that time.')],
+    [tx('খরচ কত? ফ্রি প্ল্যানে কী পাব?','How much does it cost? What is in the free plan?'),
+     tx('ফ্রি প্ল্যানে নিবন্ধন করে সার্ভে বানানো, লিংক ও QR শেয়ার আর রিপোর্ট দেখা যায়। সার্ভে, উত্তর ও প্রশ্নের সীমা প্ল্যান অনুযায়ী আলাদা; বেশি লাগলে বড় প্ল্যান নিতে পারবেন।','On the free plan you can register, create surveys, share by link and QR, and see reports. Survey, response and question limits vary by plan; upgrade if you need more.')]];
   pubShell(`
   <section class="hero">
     <div>

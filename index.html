@@ -232,60 +232,47 @@ a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .mock .opt.on{border-color:var(--p);box-shadow:inset 0 0 0 1px var(--p)}
 /* hero: four lightweight looping scenes, transform/opacity only */
 .hanim{position:relative;z-index:1;min-height:330px}
-.hscene{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;opacity:0;animation:hscene 20s cubic-bezier(.22,.61,.36,1) infinite;pointer-events:none}
+.hscene{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;opacity:0;animation:hscene 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:var(--hero-off,0s);pointer-events:none}
 .hscene.s1{opacity:1}
-.hscene.s2{animation-delay:5s}
-.hscene.s3{animation-delay:10s}
-.hscene.s4{animation-delay:15s}
+.hscene.s2{animation-delay:calc(var(--hero-off,0s) + 5s)}
+.hscene.s3{animation-delay:calc(var(--hero-off,0s) + 10s)}
+.hscene.s4{animation-delay:calc(var(--hero-off,0s) + 15s)}
 @keyframes hscene{0%{opacity:0;transform:translateY(10px) scale(.985)}2.5%,22%{opacity:1;transform:none}25%,100%{opacity:0;transform:translateY(-7px) scale(.99)}}
 .hscene h3{font-size:15.5px;letter-spacing:.1px;display:flex;align-items:center;gap:9px}.hscene h3::before{content:"";width:20px;height:5px;flex:none;border-radius:99px;background:linear-gradient(90deg,var(--p),var(--a))}
 .hstep{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);border-radius:13px;padding:8px 11px;font-size:13.5px;font-weight:600;box-shadow:0 4px 14px -10px rgba(22,26,46,.35);opacity:.62;animation:hstep 20s cubic-bezier(.22,.61,.36,1) infinite}
 .hstep .hn{width:25px;height:25px;flex:none;border-radius:9px;background:linear-gradient(135deg,var(--p),var(--a));color:#fff;box-shadow:0 6px 14px -7px rgba(90,47,242,.85);display:grid;place-items:center;font-size:12.5px;font-weight:700}
-.hstep:nth-child(2){animation-delay:0s}.hstep:nth-child(3){animation-delay:.85s}.hstep:nth-child(4){animation-delay:1.7s}.hstep:nth-child(5){animation-delay:2.55s}.hstep:nth-child(6){animation-delay:3.4s}
+.hstep:nth-child(2){animation-delay:calc(var(--hero-off,0s) + 0s)}.hstep:nth-child(3){animation-delay:calc(var(--hero-off,0s) + .85s)}.hstep:nth-child(4){animation-delay:calc(var(--hero-off,0s) + 1.7s)}.hstep:nth-child(5){animation-delay:calc(var(--hero-off,0s) + 2.55s)}.hstep:nth-child(6){animation-delay:calc(var(--hero-off,0s) + 3.4s)}
 @keyframes hstep{0%,1.5%{opacity:.62;transform:none}4.5%,20%{opacity:1;transform:translateX(5px) scale(1.012)}24%,100%{opacity:.62;transform:none}}
 .hfield{border:1px solid var(--line);background:var(--bg);border-radius:12px;box-shadow:0 4px 14px -11px rgba(22,26,46,.35);padding:8px 11px;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;opacity:0;animation:hfield 20s cubic-bezier(.22,.61,.36,1) infinite}
 .hfield b{color:var(--tx);font-weight:600}
-.hfield.f1{animation-delay:5.4s}.hfield.f2{animation-delay:6.2s}
+.hfield.f1{animation-delay:calc(var(--hero-off,0s) + 5.4s)}.hfield.f2{animation-delay:calc(var(--hero-off,0s) + 6.2s)}
 @keyframes hfield{0%,1.5%{opacity:0;transform:translateY(6px)}4.5%,20%{opacity:1;transform:none}24%,100%{opacity:0}}
-.hdone{display:flex;align-items:center;gap:8px;font-weight:700;color:#047857;font-size:13.5px;opacity:0;animation:hfield 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:7.2s}
-.hlogin{align-self:flex-start;opacity:0;animation:hfield 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:10.4s}
-.hscene.s4 .hfield.f1{animation-delay:15.4s}.hscene.s4 .hfield.f2{animation-delay:16.2s}
-.hscene.s4 .hdone{animation-delay:17s}
+.hdone{display:flex;align-items:center;gap:8px;font-weight:700;color:#047857;font-size:13.5px;opacity:0;animation:hfield 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:calc(var(--hero-off,0s) + 7.2s)}
+.hlogin{align-self:flex-start;opacity:0;animation:hfield 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:calc(var(--hero-off,0s) + 10.4s)}
+.hscene.s4 .hfield.f1{animation-delay:calc(var(--hero-off,0s) + 15.4s)}.hscene.s4 .hfield.f2{animation-delay:calc(var(--hero-off,0s) + 16.2s)}
+.hscene.s4 .hdone{animation-delay:calc(var(--hero-off,0s) + 17s)}
 .hdash{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .hdash .hd{border:1px solid var(--line);background:var(--bg);border-radius:13px;box-shadow:0 6px 16px -12px rgba(22,26,46,.4);padding:9px;font-size:12px;color:var(--mut);opacity:0;animation:hfield 20s cubic-bezier(.22,.61,.36,1) infinite}
 .hdash .hd b{display:block;font-size:17px;color:var(--tx)}
-.hdash .hd:nth-child(1){animation-delay:11.2s}.hdash .hd:nth-child(2){animation-delay:11.6s}.hdash .hd:nth-child(3){animation-delay:12s}
+.hdash .hd:nth-child(1){animation-delay:calc(var(--hero-off,0s) + 11.2s)}.hdash .hd:nth-child(2){animation-delay:calc(var(--hero-off,0s) + 11.6s)}.hdash .hd:nth-child(3){animation-delay:calc(var(--hero-off,0s) + 12s)}
 .hbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
-.hbar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--a));box-shadow:0 3px 10px -3px rgba(90,47,242,.8);border-radius:99px;transform-origin:left;transform:scaleX(0);animation:hbar 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:12.4s}
+.hbar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--a));box-shadow:0 3px 10px -3px rgba(90,47,242,.8);border-radius:99px;transform-origin:left;transform:scaleX(0);animation:hbar 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:calc(var(--hero-off,0s) + 12.4s)}
 @keyframes hbar{0%,1.5%{transform:scaleX(0)}10%,20%{transform:scaleX(.72)}24%,100%{transform:scaleX(0)}}
 .hdots{position:relative;z-index:1;display:flex;gap:9px;justify-content:center;margin-top:4px}
-.hdots i{width:7px;height:7px;border-radius:99px;background:var(--line);transform-origin:center;animation:hdot 20s cubic-bezier(.22,.61,.36,1) infinite}
-.hdots i:nth-child(2){animation-delay:5s}.hdots i:nth-child(3){animation-delay:10s}.hdots i:nth-child(4){animation-delay:15s}
+.hdots i{width:7px;height:7px;border-radius:99px;background:var(--line);transform-origin:center;animation:hdot 20s cubic-bezier(.22,.61,.36,1) infinite;animation-delay:var(--hero-off,0s)}
+.hdots i:nth-child(2){animation-delay:calc(var(--hero-off,0s) + 5s)}.hdots i:nth-child(3){animation-delay:calc(var(--hero-off,0s) + 10s)}.hdots i:nth-child(4){animation-delay:calc(var(--hero-off,0s) + 15s)}
 @keyframes hdot{0%,2%{background:var(--line);transform:scaleX(1)}4.5%,22%{background:linear-gradient(90deg,var(--p),var(--a));transform:scaleX(2.7)}25%,100%{background:var(--line);transform:scaleX(1)}}
 .hicons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
 .hchip{border:1px solid var(--line);background:var(--bg);border-radius:14px;box-shadow:0 8px 18px -14px rgba(22,26,46,.45);padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;font-size:11.5px;font-weight:600;color:var(--mut);line-height:1.25;opacity:0;animation:hchip 20s cubic-bezier(.22,.61,.36,1) infinite}
 .hchip .ic{width:22px;height:22px;color:var(--p);filter:drop-shadow(0 4px 7px rgba(90,47,242,.45))}
-.hscene.s1 .hchip:nth-child(1){animation-delay:.3s}.hscene.s1 .hchip:nth-child(2){animation-delay:.7s}.hscene.s1 .hchip:nth-child(3){animation-delay:1.1s}
-.hscene.s2 .hchip:nth-child(1){animation-delay:5.3s}.hscene.s2 .hchip:nth-child(2){animation-delay:5.7s}.hscene.s2 .hchip:nth-child(3){animation-delay:6.1s}
-.hscene.s3 .hchip:nth-child(1){animation-delay:10.3s}.hscene.s3 .hchip:nth-child(2){animation-delay:10.7s}.hscene.s3 .hchip:nth-child(3){animation-delay:11.1s}
-.hscene.s4 .hchip:nth-child(1){animation-delay:15.3s}.hscene.s4 .hchip:nth-child(2){animation-delay:15.7s}.hscene.s4 .hchip:nth-child(3){animation-delay:16.1s}
+.hscene.s1 .hchip:nth-child(1){animation-delay:calc(var(--hero-off,0s) + .3s)}.hscene.s1 .hchip:nth-child(2){animation-delay:calc(var(--hero-off,0s) + .7s)}.hscene.s1 .hchip:nth-child(3){animation-delay:calc(var(--hero-off,0s) + 1.1s)}
+.hscene.s2 .hchip:nth-child(1){animation-delay:calc(var(--hero-off,0s) + 5.3s)}.hscene.s2 .hchip:nth-child(2){animation-delay:calc(var(--hero-off,0s) + 5.7s)}.hscene.s2 .hchip:nth-child(3){animation-delay:calc(var(--hero-off,0s) + 6.1s)}
+.hscene.s3 .hchip:nth-child(1){animation-delay:calc(var(--hero-off,0s) + 10.3s)}.hscene.s3 .hchip:nth-child(2){animation-delay:calc(var(--hero-off,0s) + 10.7s)}.hscene.s3 .hchip:nth-child(3){animation-delay:calc(var(--hero-off,0s) + 11.1s)}
+.hscene.s4 .hchip:nth-child(1){animation-delay:calc(var(--hero-off,0s) + 15.3s)}.hscene.s4 .hchip:nth-child(2){animation-delay:calc(var(--hero-off,0s) + 15.7s)}.hscene.s4 .hchip:nth-child(3){animation-delay:calc(var(--hero-off,0s) + 16.1s)}
 @keyframes hchip{0%,1.5%{opacity:0;transform:translateY(8px) scale(.96)}4.5%,20%{opacity:1;transform:none}24%,100%{opacity:0;transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.hchip{opacity:1}}
 body.anim-paused .mock,body.anim-paused .hscene,body.anim-paused .hstep,body.anim-paused .hfield,body.anim-paused .hdone,body.anim-paused .hlogin,body.anim-paused .hdash .hd,body.anim-paused .hbar i,body.anim-paused .hdots i,body.anim-paused .hchip{animation-play-state:paused}
-.hscene{animation:none;transition:opacity .55s ease,transform .55s ease;transform:translateY(10px) scale(.985);visibility:hidden}
-.hscene.on{opacity:1;transform:none;visibility:visible}
-.hscene .hstep,.hscene .hfield,.hscene .hdone,.hscene .hlogin,.hscene .hdash .hd,.hscene .hchip{animation:none;transition:opacity .45s ease,transform .45s ease}
-.hscene .hfield,.hscene .hdone,.hscene .hlogin,.hscene .hdash .hd,.hscene .hchip{opacity:0;transform:translateY(7px)}
-.hscene.on .hfield,.hscene.on .hdone,.hscene.on .hlogin,.hscene.on .hdash .hd,.hscene.on .hchip{opacity:1;transform:none}
-.hscene.on .hstep{opacity:1}
-.hscene.on .hicons .hchip:nth-child(1){transition-delay:.25s}.hscene.on .hicons .hchip:nth-child(2){transition-delay:.5s}.hscene.on .hicons .hchip:nth-child(3){transition-delay:.75s}
-.hscene.on .hfield.f2{transition-delay:.45s}.hscene.on .hdone{transition-delay:.9s}
-.hscene.on .hdash .hd:nth-child(2){transition-delay:.35s}.hscene.on .hdash .hd:nth-child(3){transition-delay:.6s}
-.hbar i{animation:none;transition:transform 1s ease .7s}
-.hscene.on .hbar i{transform:scaleX(.72)}
-.hdots i{animation:none;transition:all .4s ease}
-.hdots i.on{background:linear-gradient(90deg,var(--p),var(--a));transform:scaleX(2.7)}
-@media (prefers-reduced-motion:reduce){.hscene{transition:none}.hscene.s1{opacity:1;visibility:visible;transform:none}.hscene .hfield,.hscene .hdone,.hscene .hlogin,.hscene .hdash .hd,.hscene .hchip{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hscene,.hstep,.hfield,.hdone,.hlogin,.hdash .hd,.hbar i,.hdots i,.hchip,.mock{animation:none!important}.hscene{opacity:0}.hscene.s1{opacity:1}.hfield,.hdone,.hlogin,.hdash .hd,.hchip{opacity:1}}
 .sec-s{padding:26px 18px}
 .sec-s h2{font-size:22px;margin-bottom:12px}
 .feat{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -771,7 +758,9 @@ let S=blankState();
    against the last synced snapshot and writes only changed
    documents to Firestore, debounced. Visitor response submission
    and first-run setup use explicit atomic batches instead. */
-const FB={ready:false,configOk:false,auth:null,db:null,user:null,setupDone:false,masterUid:'',booted:false};
+const FB={ready:false,configOk:false,auth:null,db:null,user:null,setupDone:false,masterUid:'',booted:false,settingsLoaded:false,settingsFailed:false,authResolved:false,profileResolved:false};
+try{if(localStorage.getItem('mm_setup')==='1')FB.setupDone=true;}catch(e){}
+const setSetupHint=v=>{try{v?localStorage.setItem('mm_setup','1'):localStorage.removeItem('mm_setup');}catch(e){}};
 let SYNCED={users:{},surveys:{},responses:{},templates:{},notifications:{},reports:{},payments:{},adminNotes:{},settings:'',auditIds:new Set()};
 const MEDIA={};
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -962,6 +951,8 @@ async function loadPublic(){
   const db=FB.db;
   try{
     const st=await db.collection('settings').doc('site').get();
+    FB.settingsLoaded=true;
+    if(!st.exists){FB.setupDone=false;setSetupHint(false);}
     if(st.exists){
       const d=st.data();
       if(d.site) S.site=Object.assign(S.site,d.site);
@@ -982,10 +973,10 @@ async function loadPublic(){
       S.seedTemplatesV2=!!d.seedTemplatesV2;
       S.seedTemplatesV3=!!d.seedTemplatesV3;
       S.seedPlansV2=!!d.seedPlansV2;S.seedPlansV3=!!d.seedPlansV3;
-      FB.setupDone=!!d.setupDone;
+      FB.setupDone=!!d.setupDone;setSetupHint(FB.setupDone);
       FB.masterUid=d.masterUid||'';
     }
-  }catch(e){console.error('settings load',e);}
+  }catch(e){FB.settingsFailed=true;console.error('settings load',e);}
   try{
     const snap=await db.collection('templates').where('published','==',true).get();
     if(!snap.empty) S.templates=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
@@ -2630,26 +2621,14 @@ function statusScreen(u){
 }
 
 /* ---------- public pages ---------- */
-let HERO_I=0,HERO_T=null;
-function heroTick(){
-  const scenes=$$('.hscene'),dots=$$('.hdots i');
-  if(!scenes.length)return;
-  scenes.forEach((x,i)=>x.classList.toggle('on',i===HERO_I%scenes.length));
-  dots.forEach((x,i)=>x.classList.toggle('on',i===HERO_I%scenes.length));
-}
-function heroStart(){
-  if(HERO_T||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  HERO_T=setInterval(()=>{if(document.hidden||!$('.hscene'))return;HERO_I=(HERO_I+1)%4;heroTick();},5000);
-}
-document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('anim-paused',document.hidden);});
 function mockHTML(){
   const step=(n,b,e)=>`<div class="hstep"><span class="hn">${tx(n,String(n))}</span>${tx(b,e)}</div>`;
   const chip=(icon,b,e)=>`<div class="hchip">${ic(icon)}<span>${tx(b,e)}</span></div>`;
   const icons=(...cs)=>`<div class="hicons" aria-hidden="true">${cs.join('')}</div>`;
-  setTimeout(()=>{heroTick();heroStart();},0);
-  return `<div class="mock" role="img" aria-label="${tx('কীভাবে কাজ করে, তার ছোট্ট ঝলক','A quick look at how it works')}">
+  const heroOff=(-((performance.now()/1000)%20)).toFixed(2)+'s';
+  return `<div class="mock" style="--hero-off:${heroOff}" role="img" aria-label="${tx('কীভাবে কাজ করে, তার ছোট্ট ঝলক','A quick look at how it works')}">
     <div class="hanim">
-      <div class="hscene s1${HERO_I===0?' on':''}">
+      <div class="hscene s1">
         <h3>${tx('কীভাবে কাজ করে','How it works')}</h3>
         ${step('১','সাইন আপ করুন','Sign up')}
         ${step('২','সার্ভে বানান','Create a survey')}
@@ -2658,14 +2637,14 @@ function mockHTML(){
         ${step('৫','রিপোর্ট দেখুন','See the report')}
         ${icons(chip('qr','QR কোড','QR code'),chip('share','লিংক শেয়ার','Share link'),chip('check','সহজ উত্তর','Easy answers'))}
       </div>
-      <div class="hscene s2${HERO_I===1?' on':''}">
+      <div class="hscene s2">
         <h3>${tx('দুই ধাপে নিবন্ধন','Registration in two steps')}</h3>
         <div class="hfield f1"><span>${tx('নাম ও ইমেইল','Name and email')}</span><b>✓</b></div>
         <div class="hfield f2"><span>${tx('পাসওয়ার্ড','Password')}</span><b>••••••</b></div>
         <div class="hdone">✓ ${tx('অনুমোদনের অপেক্ষা','Waiting for approval')}</div>
         ${icons(chip('userplus','নিবন্ধন','Register'),chip('login','লগইন','Log in'),chip('shield','যাচাই ও অনুমোদন','Check and approval'))}
       </div>
-      <div class="hscene s3${HERO_I===2?' on':''}">
+      <div class="hscene s3">
         <h3>${tx('এক ক্লিকে ড্যাশবোর্ড','Dashboard in one click')}</h3>
         <span class="btn primary sm hlogin">${ic('login')}${tx('লগইন করুন','Log in')}</span>
         <div class="hdash">
@@ -2676,7 +2655,7 @@ function mockHTML(){
         <div class="hbar"><i></i></div>
         ${icons(chip('login','লগইন','Log in'),chip('layout','ড্যাশবোর্ড','Dashboard'),chip('bar','লাইভ রিপোর্ট','Live report'))}
       </div>
-      <div class="hscene s4${HERO_I===3?' on':''}">
+      <div class="hscene s4">
         <h3>${tx('নমুনা রিপোর্ট','Sample report')}</h3>
         <div class="hfield f1"><span>${tx('খুব সন্তুষ্ট','Very satisfied')}</span><b>${N(72)}%</b></div>
         <div class="hbar"><i></i></div>
@@ -2685,7 +2664,7 @@ function mockHTML(){
         ${icons(chip('bar','চার্ট','Charts'),chip('file','Excel / PDF','Excel / PDF'),chip('check','সারাংশ','Summary'))}
       </div>
     </div>
-    <div class="hdots" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${HERO_I===i?'on':''}"></i>`).join('')}</div>
+    <div class="hdots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </div>`;
 }
 function homeView(){
@@ -6439,7 +6418,7 @@ document.addEventListener('submit',async e=>{
         batch.set(FB.db.collection('templates').doc(tpl.id),cleanDoc(tpl));
       });
       await batch.commit();
-      FB.setupDone=true;FB.masterUid=uid2;
+      FB.setupDone=true;setSetupHint(true);FB.masterUid=uid2;
       S.users=[master];S.session=uid2;
       await loadRoleData();
       audit('super admin created',uid2);save();
@@ -6927,7 +6906,7 @@ function routeCustomer(u,b,c){
 }
 function loadingView(){
   const seg=appPath().split('/').filter(Boolean)[0]||'';
-  if(needsBootSkeleton(seg)){
+  if(needsBootSkeleton(seg)||['','login','register','forgot'].includes(seg)){
     const bar=w=>`<div class="skel-bar" style="width:${w}%"></div>`;
     setRoot(`<div class="boot-skel" role="status" aria-label="${tx('লোড হচ্ছে...','Loading...')}">
       <div class="boot-skel-top">${brandHTML()}<div class="spin" style="margin:0 0 0 auto;width:24px;height:24px"></div></div>
@@ -6968,7 +6947,9 @@ function routeInner(){
   if(a==='payment'){if(location.hash==='#verify'){history.replaceState({},'',urlFor('/payment-verify'+location.search));return paymentVerifyView();}return paymentView();}
   if(a==='payment-verify') return paymentVerifyView();
   if(!FB.booted&&(a==='admin'||a==='app')) return loadingView();
-  if(FB.booted&&!FB.setupDone&&!me()&&!FB.user) return setupView();
+  const setupPending=!FB.setupDone&&!FB.settingsFailed&&(!FB.settingsLoaded||!FB.authResolved||!FB.profileResolved);
+  if(setupPending&&['','login','register','forgot','admin','app'].includes(a||'')) return loadingView();
+  if(FB.settingsLoaded&&FB.authResolved&&FB.profileResolved&&!FB.setupDone&&!me()&&!FB.user) return setupView();
   const u=me();
   if(a==='login'||a==='forgot'){
     if(u) return go(isAdminUser(u)?adminHomePath(u):'/app',true);
@@ -7053,11 +7034,11 @@ function route(){
     publicRaw.then(()=>{
       if(!syncTimer&&!syncing) SYNCED.settings=settingsJSON();
       const a=appPath().split('/').filter(Boolean)[0]||'';
-      if(FB.booted&&!['login','register','forgot'].includes(a)) route();
+      route();
     });
     /* Safety net: never stay on Loading forever. */
     setTimeout(()=>{
-      if(!FB.booted){FB.booted=true;route();}
+      if(!FB.booted){FB.booted=true;FB.authResolved=true;FB.profileResolved=true;route();}
     },12000);
     let firstAuth=true,profileUnsub=null,authGen=0,lastAuthUid=null;
     FB.auth.onAuthStateChanged(async user=>{
@@ -7067,7 +7048,7 @@ function route(){
       if(user&&lastAuthUid===user.uid&&me()){FB.user=user;return;}
       lastAuthUid=user?user.uid:null;
       const gen=++authGen;
-      FB.user=user;
+      FB.user=user;FB.authResolved=true;FB.profileResolved=!user;
       setAuthHint(!!user);
       if(profileUnsub){profileUnsub();profileUnsub=null;}
       try{
@@ -7079,7 +7060,7 @@ function route(){
           const doc=await withTimeout(FB.db.collection('users').doc(user.uid).get(),8000);
           if(gen!==authGen) return;
           if(doc&&doc.exists){
-            FB.noProfile=false;const profile=Object.assign({id:doc.id},doc.data());
+            FB.noProfile=false;FB.profileResolved=true;const profile=Object.assign({id:doc.id},doc.data());
             S.users=[profile];S.session=user.uid;
             profile.lastLoginAt=Date.now();profile.emailVerified=!!user.emailVerified;
             profileUnsub=FB.db.collection('users').doc(user.uid).onSnapshot(async snap=>{
@@ -7102,14 +7083,14 @@ function route(){
                so only this rare path waits for public settings. */
             await withTimeout(publicP,8000);
             if(gen!==authGen) return;
-            FB.noProfile=true;S.users=[];S.session=user.uid;S.surveys=[];S.responses=[];
+            FB.noProfile=true;FB.profileResolved=true;S.users=[];S.session=user.uid;S.surveys=[];S.responses=[];
             snapshotSynced();
           }else{
             /* Profile read timed out: keep session, retry data in background. */
             S.session=user.uid;
             FB.db.collection('users').doc(user.uid).get().then(async d2=>{
               if(gen!==authGen||!d2.exists) return;
-              FB.noProfile=false;
+              FB.noProfile=false;FB.profileResolved=true;
               S.users=[Object.assign({id:d2.id},d2.data())];
               await withTimeout(loadRoleData(),12000).catch(e=>console.error('role data',e));
               if(gen===authGen) route();

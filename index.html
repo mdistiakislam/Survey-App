@@ -185,9 +185,9 @@ a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .pub-nav a:hover,.pub-nav .nav-dd-btn:hover{color:var(--p);background:color-mix(in srgb,var(--p) 12%,var(--card));font-weight:600}
 .pub-nav .nav-dd-btn .ic{width:20px;height:20px;transition:transform .18s;pointer-events:none}.nav-dd-btn{min-height:44px}
 .nav-dd{position:relative}
-.nav-dd-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -18px rgba(16,20,40,.35);padding:6px;display:none;flex-direction:column;z-index:40}
-.nav-dd-menu a{display:flex;padding:9px 11px;border-radius:8px;color:var(--tx)}
-@media(hover:hover) and (min-width:901px){.nav-dd:hover .nav-dd-menu,.nav-dd:focus-within .nav-dd-menu{display:flex}}.nav-dd.open .nav-dd-menu{display:flex}
+.nav-dd-menu{position:absolute;top:calc(100% + 4px);left:0;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -18px rgba(16,20,40,.35);padding:6px;display:none;flex-direction:column;z-index:40}
+.nav-dd-menu::before{content:"";position:absolute;left:0;right:0;top:-12px;height:12px}.nav-dd-menu a{display:flex;padding:9px 11px;border-radius:8px;color:var(--tx)}
+@media(hover:hover) and (min-width:901px){.nav-dd:not(.closed):hover .nav-dd-menu,.nav-dd:not(.closed):focus-within .nav-dd-menu{display:flex}}.nav-dd.open .nav-dd-menu{display:flex}
 .nav-dd.open .nav-dd-btn .ic{transform:rotate(180deg)}
 .pub-menu-btn{display:none}
 .wa-float{position:fixed;right:16px;bottom:16px;z-index:45;display:inline-flex;align-items:center;gap:8px;background:#0E7A40;color:#fff;text-decoration:none;font-weight:700;font-size:13.5px;padding:11px 16px;border-radius:99px;box-shadow:0 14px 30px -12px rgba(18,140,75,.65)}
@@ -272,6 +272,20 @@ a.kpi:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 @keyframes hchip{0%,1.5%{opacity:0;transform:translateY(8px) scale(.96)}4.5%,20%{opacity:1;transform:none}24%,100%{opacity:0;transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.hchip{opacity:1}}
 body.anim-paused .mock,body.anim-paused .hscene,body.anim-paused .hstep,body.anim-paused .hfield,body.anim-paused .hdone,body.anim-paused .hlogin,body.anim-paused .hdash .hd,body.anim-paused .hbar i,body.anim-paused .hdots i,body.anim-paused .hchip{animation-play-state:paused}
+.hscene{animation:none;transition:opacity .55s ease,transform .55s ease;transform:translateY(10px) scale(.985);visibility:hidden}
+.hscene.on{opacity:1;transform:none;visibility:visible}
+.hscene .hstep,.hscene .hfield,.hscene .hdone,.hscene .hlogin,.hscene .hdash .hd,.hscene .hchip{animation:none;transition:opacity .45s ease,transform .45s ease}
+.hscene .hfield,.hscene .hdone,.hscene .hlogin,.hscene .hdash .hd,.hscene .hchip{opacity:0;transform:translateY(7px)}
+.hscene.on .hfield,.hscene.on .hdone,.hscene.on .hlogin,.hscene.on .hdash .hd,.hscene.on .hchip{opacity:1;transform:none}
+.hscene.on .hstep{opacity:1}
+.hscene.on .hicons .hchip:nth-child(1){transition-delay:.25s}.hscene.on .hicons .hchip:nth-child(2){transition-delay:.5s}.hscene.on .hicons .hchip:nth-child(3){transition-delay:.75s}
+.hscene.on .hfield.f2{transition-delay:.45s}.hscene.on .hdone{transition-delay:.9s}
+.hscene.on .hdash .hd:nth-child(2){transition-delay:.35s}.hscene.on .hdash .hd:nth-child(3){transition-delay:.6s}
+.hbar i{animation:none;transition:transform 1s ease .7s}
+.hscene.on .hbar i{transform:scaleX(.72)}
+.hdots i{animation:none;transition:all .4s ease}
+.hdots i.on{background:linear-gradient(90deg,var(--p),var(--a));transform:scaleX(2.7)}
+@media (prefers-reduced-motion:reduce){.hscene{transition:none}.hscene.s1{opacity:1;visibility:visible;transform:none}.hscene .hfield,.hscene .hdone,.hscene .hlogin,.hscene .hdash .hd,.hscene .hchip{opacity:1;transform:none}}
 .sec-s{padding:26px 18px}
 .sec-s h2{font-size:22px;margin-bottom:12px}
 .feat{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
@@ -2616,13 +2630,26 @@ function statusScreen(u){
 }
 
 /* ---------- public pages ---------- */
+let HERO_I=0,HERO_T=null;
+function heroTick(){
+  const scenes=$$('.hscene'),dots=$$('.hdots i');
+  if(!scenes.length)return;
+  scenes.forEach((x,i)=>x.classList.toggle('on',i===HERO_I%scenes.length));
+  dots.forEach((x,i)=>x.classList.toggle('on',i===HERO_I%scenes.length));
+}
+function heroStart(){
+  if(HERO_T||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  HERO_T=setInterval(()=>{if(document.hidden||!$('.hscene'))return;HERO_I=(HERO_I+1)%4;heroTick();},5000);
+}
+document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('anim-paused',document.hidden);});
 function mockHTML(){
   const step=(n,b,e)=>`<div class="hstep"><span class="hn">${tx(n,String(n))}</span>${tx(b,e)}</div>`;
   const chip=(icon,b,e)=>`<div class="hchip">${ic(icon)}<span>${tx(b,e)}</span></div>`;
   const icons=(...cs)=>`<div class="hicons" aria-hidden="true">${cs.join('')}</div>`;
+  setTimeout(()=>{heroTick();heroStart();},0);
   return `<div class="mock" role="img" aria-label="${tx('কীভাবে কাজ করে, তার ছোট্ট ঝলক','A quick look at how it works')}">
     <div class="hanim">
-      <div class="hscene s1">
+      <div class="hscene s1${HERO_I===0?' on':''}">
         <h3>${tx('কীভাবে কাজ করে','How it works')}</h3>
         ${step('১','সাইন আপ করুন','Sign up')}
         ${step('২','সার্ভে বানান','Create a survey')}
@@ -2631,14 +2658,14 @@ function mockHTML(){
         ${step('৫','রিপোর্ট দেখুন','See the report')}
         ${icons(chip('qr','QR কোড','QR code'),chip('share','লিংক শেয়ার','Share link'),chip('check','সহজ উত্তর','Easy answers'))}
       </div>
-      <div class="hscene s2">
+      <div class="hscene s2${HERO_I===1?' on':''}">
         <h3>${tx('দুই ধাপে নিবন্ধন','Registration in two steps')}</h3>
         <div class="hfield f1"><span>${tx('নাম ও ইমেইল','Name and email')}</span><b>✓</b></div>
         <div class="hfield f2"><span>${tx('পাসওয়ার্ড','Password')}</span><b>••••••</b></div>
         <div class="hdone">✓ ${tx('অনুমোদনের অপেক্ষা','Waiting for approval')}</div>
         ${icons(chip('userplus','নিবন্ধন','Register'),chip('login','লগইন','Log in'),chip('shield','যাচাই ও অনুমোদন','Check and approval'))}
       </div>
-      <div class="hscene s3">
+      <div class="hscene s3${HERO_I===2?' on':''}">
         <h3>${tx('এক ক্লিকে ড্যাশবোর্ড','Dashboard in one click')}</h3>
         <span class="btn primary sm hlogin">${ic('login')}${tx('লগইন করুন','Log in')}</span>
         <div class="hdash">
@@ -2649,7 +2676,7 @@ function mockHTML(){
         <div class="hbar"><i></i></div>
         ${icons(chip('login','লগইন','Log in'),chip('layout','ড্যাশবোর্ড','Dashboard'),chip('bar','লাইভ রিপোর্ট','Live report'))}
       </div>
-      <div class="hscene s4">
+      <div class="hscene s4${HERO_I===3?' on':''}">
         <h3>${tx('নমুনা রিপোর্ট','Sample report')}</h3>
         <div class="hfield f1"><span>${tx('খুব সন্তুষ্ট','Very satisfied')}</span><b>${N(72)}%</b></div>
         <div class="hbar"><i></i></div>
@@ -2658,7 +2685,7 @@ function mockHTML(){
         ${icons(chip('bar','চার্ট','Charts'),chip('file','Excel / PDF','Excel / PDF'),chip('check','সারাংশ','Summary'))}
       </div>
     </div>
-    <div class="hdots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="hdots" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${HERO_I===i?'on':''}"></i>`).join('')}</div>
   </div>`;
 }
 function homeView(){
@@ -5592,9 +5619,10 @@ const ACT={
   lang(){ACT.ul();},
   navdd(el){
     const dd=el.closest('.nav-dd');if(!dd) return;
-    const open=dd.classList.contains('open');
+    const wasOpen=dd.classList.contains('open')||(!dd.classList.contains('closed')&&dd.matches(':hover')&&matchMedia('(hover:hover) and (min-width:901px)').matches);
     $$('.nav-dd.open').forEach(x=>{x.classList.remove('open');const b=x.querySelector('.nav-dd-btn');if(b)b.setAttribute('aria-expanded','false');});
-    if(!open){dd.classList.add('open');el.setAttribute('aria-expanded','true');}
+    if(wasOpen){dd.classList.add('closed');el.setAttribute('aria-expanded','false');}
+    else{dd.classList.remove('closed');dd.classList.add('open');el.setAttribute('aria-expanded','true');}
   },
   vispreset(el){VIS.preset=el.dataset.v;
     if(VIS.preset==='custom'&&!VIS.from){VIS.to=dhakaToday();VIS.from=dateAdd(VIS.to,-29);}
@@ -6214,9 +6242,10 @@ document.addEventListener('click',e=>{
   e.preventDefault();
   fn(el);
 });
+document.addEventListener('mouseout',e=>{const dd=e.target.closest&&e.target.closest('.nav-dd');if(dd&&!dd.contains(e.relatedTarget))dd.classList.remove('closed');});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
-  $$('.nav-dd.open').forEach(x=>x.classList.remove('open'));
+  $$('.nav-dd.open').forEach(x=>{x.classList.remove('open');x.classList.add('closed');const b=x.querySelector('.nav-dd-btn');if(b){b.setAttribute('aria-expanded','false');b.focus();}});
   const pn=$('#pubnav');if(pn) pn.classList.remove('open');
 });
 const ROWS={cq:['clist',custListHTML],myq:['slist',mySurveyListHTML],asq:['alist',allSurveyListHTML],aq:['arows',auditRows],payq:['paylist',paymentsListHTML],repq:['replist',reportsListHTML]};

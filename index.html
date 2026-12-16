@@ -735,7 +735,7 @@ function seedFaqs(){
     {id:'faq9',qBn:"দাম কেমন? ফ্রি প্ল্যানে কী কী পাব?",qEn:"What does it cost? What do I get for free?",aBn:"ফ্রি প্ল্যানেই নিবন্ধন করে সার্ভে বানানো, লিংক আর QR পাঠানো, রিপোর্ট দেখা, সব করা যায়। মোট কয়টা সার্ভে বানাতে পারবেন তা প্ল্যান অনুযায়ী আলাদা, আর সার্ভে মুছে ফেললেও সেই হিসাব কমে না। আরও বেশি লাগলে বড় প্ল্যান নিলেই হবে, দামের পেজে সব দেওয়া আছে।",aEn:"The free plan already lets you sign up, make surveys, share links and QR codes, and see reports. How many surveys you can create in total depends on your plan, and deleting one does not give the credit back. Need more? A bigger plan is there, and the pricing page spells it all out."},
     {id:'faq10',qBn:"প্ল্যান আপগ্রেড করলে আমার সার্ভে আর উত্তর থাকবে তো?",qEn:"If I upgrade my plan, do my surveys and answers stay?",aBn:"হ্যাঁ, সব আগের মতোই থাকবে, কিছুই হারাবে না। দামের পেজ বা ড্যাশবোর্ড থেকে বড় প্ল্যান বেছে পেমেন্ট করে শুধু নাম আর ট্রানজেকশন আইডিটা পাঠিয়ে দিন। আমরা যাচাই করে দিলেই নতুন প্ল্যানটা একই অ্যাকাউন্টে চালু হয়ে যাবে, ড্যাশবোর্ডে \"পেমেন্ট যাচাই হয়েছে\" লেখাটাও দেখতে পাবেন।",aEn:"Yes, everything stays exactly as it is, nothing is lost. Pick a bigger plan from the pricing page or your dashboard, pay, and send just your name and the transaction ID. Once we verify it, the new plan goes live on the same account, and your dashboard will show Payment verified."}];
 }
-const RULE_DEFAULTS={registrationOpen:true,approvalRequired:true,paidPlans:true,consentDefault:true,shareBeforePublish:false,duplicateProtection:true,respondentInfoRequired:false,publicTemplates:true,faqSection:true,visitorTracking:true,problemReports:true,notifications:true,paymentPage:true,manualVerification:true};
+const RULE_DEFAULTS={registrationOpen:true,approvalRequired:true,emailVerifyReminder:true,passwordReset:true,manualPassword:true,paidPlans:true,lifetimeCredit:true,shareBeforePublish:false,surveyExpiry:true,responseLimit:true,consentDefault:true,respondentInfoRequired:false,duplicateProtection:true,dedupeDevice:true,dedupeMobile:true,dedupeIp:true,loginRequiredOption:true,shuffleOption:true,progressBar:true,redirectOption:true,embedOption:true,qrShare:true,whatsappShare:true,facebookShare:true,archiveOption:true,trashAutoDelete:true,dataDeletionRequest:true,thanksShare:true,publicTemplates:true,customerTemplates:true,faqSection:true,featuresPage:true,pricingPage:true,sampleReport:true,visitorTracking:true,problemReports:true,notifications:true,scheduledNotifications:true,paymentPage:true,paymentMethodsVisible:true,manualVerification:true,refundOption:true,teamAccess:true,auditLog:true,backupExport:true,storageWarnings:true,darkModeToggle:true,languageToggle:true,supportWhatsapp:true};
 const ruleOn=k=>{const r=(S&&S.rules)||{};return k in r?r[k]!==false:RULE_DEFAULTS[k]!==false;};
 const ruleClosedHTML=(bn,en)=>`<div class="wrap" style="padding-top:26px;max-width:640px"><div class="card stack center" style="padding:34px 22px"><h2>${tx(bn[0],en[0])}</h2><p class="muted" style="margin:0">${tx(bn[1],en[1])}</p><div class="row" style="justify-content:center"><a class="btn primary" href="/">${tx('হোমপেজে যান','Go home')}</a></div></div></div>`;
 function blankState(){
@@ -1549,7 +1549,7 @@ const waBtn=(u,msg)=>u&&waPhone(u.mobile).length>=11
   ?`<a class="btn sm" target="_blank" rel="noopener" href="${esc(waLink(u,msg||waApprovedMsg(u)))}">WhatsApp</a>`:'';
 /* WhatsApp support: only when the Super Admin has put a phone number
    in the support contact. No number set, no button anywhere. */
-const supportWa=()=>{
+const supportWa=()=>{if(!ruleOn('supportWhatsapp')) return '';
   const raw=String((S.site&&S.site.support)||'');
   const m=raw.match(/(?:\+?880|0)1[3-9]\d{8}/);
   if(!m) return '';
@@ -1746,6 +1746,7 @@ function surveyLimitAlert(u){
    no path can create past the limit. */
 let creatingSurvey=false;
 function spendSurveyCredit(u){
+  if(!ruleOn('lifetimeCredit')) return true;
   if(!u) return false;
   if(isSuper(u)) return true;
   ensureSurveyCredit(u);
@@ -2073,7 +2074,7 @@ function newSurvey(ownerId,tpl){
     templateId:tpl?tpl.id:'',lang:(pref.lang==='en'||pref.lang==='both')?pref.lang:'bn',bnDigits:false,layout:'one',p:pal[0],a:pal[1],shape:'round',
     fields:{name:ruleOn('respondentInfoRequired')?'required':'optional',mobile:'off',email:'off',age:'off',gender:'off',district:'off',upazila:'off',profession:'off',org:'off',country:'off'},
     dedupe:'off',limit:0,start:'',end:'',consentOn:ruleOn('consentDefault'),consentBn:CONSENT_BN,consentEn:CONSENT_EN,thanks:tx('সময় দিয়ে মতামত জানানোর জন্য অনেক ধন্যবাদ!','Thank you so much for taking the time to share your thoughts!'),
-    questions:[],starts:0,responseCount:0,ownerActive:true,coverMediaId:'',deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
+    shuffle:false,loginRequired:false,redirectUrl:'',questions:[],starts:0,responseCount:0,ownerActive:true,coverMediaId:'',deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
   if(tpl){
     s.title=tplTitle(tpl);s.desc=tplDesc(tpl);
     s.questions=tpl.questions.map(q=>({id:uid(),type:q.type,text:q.text,required:!!q.required,options:[...(q.options||[])],other:!!q.other,showIf:q.showIf||null}));
@@ -2081,7 +2082,7 @@ function newSurvey(ownerId,tpl){
   return s;
 }
 function surveyStatus(s){
-  if(s.status==='live'&&s.end&&dhakaYmd()>s.end) return 'ended';
+  if(ruleOn('surveyExpiry')&&s.status==='live'&&s.end&&dhakaYmd()>s.end) return 'ended';
   return s.status;
 }
 function surveyOpen(s){
@@ -2092,8 +2093,8 @@ function surveyOpen(s){
   if(s.status==='archived') return {ok:false,why:'archived'};
   if(s.status!=='live') return {ok:false,why:'closed'};
   if(s.start&&t<s.start) return {ok:false,why:'notyet'};
-  if(s.end&&t>s.end) return {ok:false,why:'ended'};
-  if(s.limit&&Math.max(responsesOf(s).length,s.responseCount||0)>=s.limit) return {ok:false,why:'full'};
+  if(ruleOn('surveyExpiry')&&s.end&&t>s.end) return {ok:false,why:'ended'};
+  if(ruleOn('responseLimit')&&s.limit&&Math.max(responsesOf(s).length,s.responseCount||0)>=s.limit) return {ok:false,why:'full'};
   return {ok:true};
 }
 
@@ -2150,6 +2151,7 @@ function ownSurvey(id){
    responses. Scope-safe: a customer only ever purges their own
    surveys; the Super Admin purges all. Runs on dashboard load. */
 function purgeOldTrash(){
+  if(!ruleOn('trashAutoDelete')) return [];
   const u=me();
   if(!u) return [];
   const cut=Date.now()-30*864e5;
@@ -2544,7 +2546,7 @@ function paymentView(){
   }
   const wanted=new URLSearchParams(location.search).get('plan')||'';
   const chosenPlan=(S.plans&&S.plans[wanted]&&S.plans[wanted].price>0)?Object.assign({id:wanted},S.plans[wanted]):null;
-  const methods=enabledPayMethods();
+  const methods=ruleOn('paymentMethodsVisible')?enabledPayMethods():[];
   pubShell(`<div class="wrap" style="padding-top:26px;max-width:1120px">
     <div style="text-align:center;max-width:640px;margin:0 auto 22px">
       <span class="chip-s">${pt('payment.chip')}</span>
@@ -2621,7 +2623,7 @@ function statusScreen(u){
     ${u.status==='rejected'&&u.rejectReason?`<p class="small"><b>${tx('কারণ:','Reason:')}</b> ${esc(u.rejectReason)}</p>`:''}
     ${pend?paymentStatusHTML(u):''}
     ${S.site.support?`<p class="small muted">${tx('যোগাযোগ:','Contact:')} ${esc(S.site.support)}</p>`:''}
-    ${FB.user&&!FB.user.emailVerified?`<div class="row" style="justify-content:center"><button class="btn" data-act="verify">${tx('ইমেইল যাচাইয়ের লিংক আবার পাঠান','Resend email verification')}</button></div>`:''}
+    ${ruleOn('emailVerifyReminder')&&FB.user&&!FB.user.emailVerified?`<div class="row" style="justify-content:center"><button class="btn" data-act="verify">${tx('ইমেইল যাচাইয়ের লিংক আবার পাঠান','Resend email verification')}</button></div>`:''}
     <div class="row" style="justify-content:center"><button class="btn" data-act="logout">${ic('logout')}${tx('লগ আউট','Log out')}</button></div>
   </div>`);
 }
@@ -2715,7 +2717,7 @@ function homeView(){
     <div class="feat">${feats.slice(0,4).map(f=>`<div class="card stack" style="gap:6px"><div class="ico" style="color:var(--p)">${ic(f[0])}</div><h3>${f[1]}</h3><p class="muted small" style="margin:0">${f[2]}</p></div>`).join('')}</div>
     <div class="row" style="justify-content:center;margin-top:16px"><a class="btn primary lg" href="/features">${tx('আরো ফিচার দেখুন','See more features')}</a></div>
   </div></section>
-  <section class="sec-s" style="padding-top:0"><div class="wrap">
+  ${ruleOn('sampleReport')?`<section class="sec-s" style="padding-top:0"><div class="wrap">
     <h2>${pt('home.sampleTitle')} <span class="pill">${tx('নমুনা','Sample')}</span></h2>
     <div class="sample-grid">
       <div class="card">
@@ -2733,7 +2735,7 @@ function homeView(){
         <a class="btn primary" href="/register">${tx('নিজের সার্ভে বানান','Make your own survey')}</a>
       </div>
     </div>
-  </div></section>
+  </div></section>`:''}
   <section class="sec-s" style="padding-top:0"><div class="wrap">
     <h2>${pt('home.useTitle')}</h2>
     <div class="feat">${[
@@ -2862,7 +2864,7 @@ function featureSections(){
     ['bell',tx('খবর আর সমস্যা জানানো','News and problem reports'),tx('নতুন খবর ড্যাশবোর্ডেই পাবেন। কোথাও আটকে গেলে স্ক্রিনশটসহ সেখান থেকেই জানাতে পারবেন, উত্তরও সেখানেই পাবেন।','News reaches your dashboard. If you get stuck, tell us from there with a screenshot, and the reply comes back there too.')],
     ['trash',tx('মুছলে সঙ্গে সঙ্গে মুছে যাবে','Delete means gone, right away'),tx('মুছুন ক্লিক করলেই উত্তর আর তথ্য সঙ্গে সঙ্গে মুছে যাবে। ট্র্যাশে রাখা সার্ভে ৩০ দিন পর নিজে নিজেই একেবারে মুছে যাবে। তবে মোট সার্ভে বানানোর হিসাবটা মুছলেও কমবে না।','Click delete and answers and data are gone at once. A survey left in the trash for 30 days is deleted for good on its own. Your lifetime survey count does not go down, though.')]]]];
 }
-function featuresView(){
+function featuresView(){if(!ruleOn('featuresPage')){pubShell(ruleClosedHTML(['ফিচার পেজ আপাতত বন্ধ','এই পেজটা এখন দেখানো হচ্ছে না।'],['Features page is closed','This page is not shown right now.']));return;}
   const secs=featureSections();
   pubShell(`<div class="wrap" style="padding-top:26px">
     <div style="text-align:center;max-width:640px;margin:0 auto 22px">
@@ -2876,7 +2878,7 @@ function featuresView(){
       <a class="btn primary lg" href="/register">${tx('ফ্রি নিবন্ধন করুন','Register for free')}</a></section>
   </div>`);
 }
-async function pricingView(){
+async function pricingView(){if(!ruleOn('pricingPage')&&!(me()&&isSuper(me()))){pubShell(ruleClosedHTML(['দামের পেজ আপাতত বন্ধ','এই পেজটা এখন দেখানো হচ্ছে না।'],['Pricing page is closed','This page is not shown right now.']));return;}
   pubShell(`<div class="wrap" style="padding-top:26px"><div class="auth card stack center" style="margin:0 auto"><div class="spin"></div><p class="muted">${tx('দামগুলো নিয়ে আসছি...','Bringing the prices...')}</p></div></div>`);
   try{await loadPublic();}catch(e){}
   const plans=planList().filter(pl=>ruleOn('paidPlans')||!(pl.price>0)), def=defaultPlanId(), u=me();
@@ -3134,13 +3136,13 @@ function shareBlockHTML(s,L){
   return `<div class="sv-share" data-share-block>
     <h3 style="margin:0 0 4px">${esc(L.shareTitle)}</h3>
     <p style="margin:0 0 10px;opacity:1;font-size:13.5px">${esc(L.shareHint)}</p>
-    <div class="qrbox" data-qrbox aria-label="QR">${L.en?'Loading QR…':'QR লোড হচ্ছে…'}</div>
+    ${ruleOn('qrShare')?`<div class="qrbox" data-qrbox aria-label="QR">${L.en?'Loading QR…':'QR লোড হচ্ছে…'}</div>`:''}
     <div class="row" style="justify-content:center;margin-top:10px">
       <button type="button" class="btn" data-act="svcopy" data-link="${esc(link)}">${ic('link')}${esc(L.copyLink)}</button>
-      <button type="button" class="btn" data-act="svqrdownload" data-id="${s.id}">${esc(L.downloadQr)}</button>
-      <button type="button" class="btn" data-act="svqrshare" data-id="${s.id}">${esc(L.shareQr)}</button>
-      <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.title+' '+link)}">WhatsApp</a>
-      <a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook</a>
+      ${ruleOn('qrShare')?`<button type="button" class="btn" data-act="svqrdownload" data-id="${s.id}">${esc(L.downloadQr)}</button>
+      <button type="button" class="btn" data-act="svqrshare" data-id="${s.id}">${esc(L.shareQr)}</button>`:''}
+      ${ruleOn('whatsappShare')?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.title+' '+link)}">WhatsApp</a>`:''}
+      ${ruleOn('facebookShare')?`<a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook</a>`:''}
     </div>
   </div>`;
 }
@@ -3180,11 +3182,11 @@ function surveyPage(s,o){
     ${s.coverMediaId?mediaImg(s.coverMediaId,'cover-img'):''}
     ${s.brandLogoMediaId?mediaImg(s.brandLogoMediaId,'up-prev'):''}${s.brandName?`<div class="muted small" style="font-weight:700">${esc(s.brandName)}</div>`:''}
     <h2>${esc(s.title||tx('নতুন সার্ভে','New survey'))}</h2>${s.desc?`<p class="svd">${esc(s.desc)}</p>`:''}
-    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0%"></i></div>
-    <div class="sv-prog-meta"><span data-prog-step>${layout==='one'?`${L.step} ${L.en?1:bnNum(1)} ${L.of} ${L.en?total:bnNum(total)}`:''}</span><span data-prog-pct>${L.en?'0% '+L.done:bnNum(0)+'% '+L.done}</span></div>
+    ${ruleOn('progressBar')?`<div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i style="width:0%"></i></div>
+    <div class="sv-prog-meta"><span data-prog-step>${layout==='one'?`${L.step} ${L.en?1:bnNum(1)} ${L.of} ${L.en?total:bnNum(total)}`:''}</span><span data-prog-pct>${L.en?'0% '+L.done:bnNum(0)+'% '+L.done}</span></div>`:''}
     <form data-sv novalidate autocomplete="off">
       ${infoStep(s,L)}
-      ${s.questions.map((q,i)=>qHTML(q,i,s,L)).join('')}
+      ${(ruleOn('shuffleOption')&&s.shuffle?[...s.questions].sort(()=>Math.random()-.5):s.questions).map((q,i)=>qHTML(q,i,s,L)).join('')}
       ${s.consentOn===false?'':`<fieldset class="qc consent" data-step>
         <label class="chk" style="align-items:flex-start"><input type="checkbox" name="consent" data-req style="margin-top:3px">
           <span>${esc(consentText(s,L))} <span class="req">*</span></span></label>
@@ -3229,9 +3231,9 @@ async function publicIpHash(){
 }
 async function guardIdFor(sv,mobRaw,dev){
   if(!ruleOn('duplicateProtection')) return null;
-  if(sv.dedupe==='device') return 'g_'+hash(sv.id+':d:'+dev);
-  if(sv.dedupe==='mobile'&&mobRaw) return 'g_'+hash(sv.id+':m:'+mobRaw);
-  if(sv.dedupe==='ip'){
+  if(sv.dedupe==='device'&&ruleOn('dedupeDevice')) return 'g_'+hash(sv.id+':d:'+dev);
+  if(sv.dedupe==='mobile'&&ruleOn('dedupeMobile')&&mobRaw) return 'g_'+hash(sv.id+':m:'+mobRaw);
+  if(sv.dedupe==='ip'&&ruleOn('dedupeIp')){
     try{
       const ipHash=await publicIpHash();
       return 'g_'+hash(sv.id+':ip:'+ipHash);
@@ -3425,7 +3427,7 @@ function bindSurvey(root,s,o){
     if(sv.webhook&&/^https:\/\//.test(sv.webhook)){try{fetch(sv.webhook,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({survey:sv.title,slug:sv.slug,at:rec.at,answers:rec.answers,source:rec.source})});}catch(e){}}
     SYNCED.surveys[sv.id]=JSON.stringify(cleanDoc(sv));
     try{localStorage.removeItem(draftKey);}catch(e){}
-    go('/thanks/'+encodeURIComponent(sv.slug));
+    if(ruleOn('redirectOption')&&sv.redirectUrl&&/^https:\/\//.test(sv.redirectUrl)) location.href=sv.redirectUrl; else go('/thanks/'+encodeURIComponent(sv.slug));
   });
 }
 async function publicSurvey(slug){
@@ -3441,6 +3443,9 @@ async function publicSurvey(slug){
   }
   const qs=new URLSearchParams(location.search);
   const isTest=qs.get('test')==='1', src=(qs.get('src')||'').slice(0,40);
+  if(ruleOn('loginRequiredOption')&&s.loginRequired&&!isTest&&!me()){
+    pubShell(`<div class="auth card stack center"><h2>${esc(s.title)}</h2><p class="muted">${tx('এই সার্ভেতে উত্তর দিতে আগে লগইন করুন।','Please log in first to answer this survey.')}</p><a class="btn primary" href="/login">${tx('লগইন করুন','Log in')}</a></div>`);return;
+  }
   const ok=isTest?{ok:true}:surveyOpen(s);
   if(!ok.ok){
     const L=sl(s);
@@ -3469,14 +3474,14 @@ async function thanksView(slug){
     ${thanksAnimHTML()}<h2>${esc(L.thanks)}</h2>
     <p style="white-space:pre-line">${esc(thanksText)}</p>
     <a class="btn" href="/">${esc(L.home)}</a>
-    ${s?`<details style="margin-top:22px;text-align:left"><summary class="muted small">${esc(L.delTitle)}</summary>
+    ${s&&ruleOn('dataDeletionRequest')?`<details style="margin-top:22px;text-align:left"><summary class="muted small">${esc(L.delTitle)}</summary>
       <form data-form="delreq" data-id="${s.id}" class="stack" style="margin-top:10px" novalidate>
         <div class="field"><label class="lbl">${esc(L.delContact)}</label><input name="contact" required></div>
         <div class="field"><label class="lbl">${esc(L.delMsg)}</label><textarea name="message"></textarea></div>
         <p class="err" data-err></p>
         <button class="btn">${esc(L.delSend)}</button>
       </form></details>
-    ${shareBlockHTML(s,L)}`:''}
+    ${ruleOn('thanksShare')?shareBlockHTML(s,L):''}`:s&&ruleOn('thanksShare')?shareBlockHTML(s,L):''}
   </div>`);
   if(s) paintQRBoxes($('#root'),s);
 }
@@ -3585,6 +3590,11 @@ function renderEditor(s){
       <div class="field"><label class="lbl" for="f_limit">${tx('সর্বোচ্চ উত্তর (০ = সীমাহীন)','Max responses (0 = unlimited)')}</label><input id="f_limit" type="number" min="0" max="${p.responses}" data-f="limit" value="${s.limit||0}"></div>
     </div>
     <div class="field"><label class="lbl" for="f_thanks">${tx('ধন্যবাদ জানিয়ে যা লিখবেন','Your thank-you note')}</label><textarea id="f_thanks" data-f="thanks">${esc(s.thanks)}</textarea></div>
+    ${ruleOn('redirectOption')?`<div class="field"><label class="lbl" for="f_redirect">${tx('জমা দেওয়ার পর অন্য লিংকে পাঠান (ঐচ্ছিক)','Send to another link after submit (optional)')}</label><input id="f_redirect" data-f="redirectUrl" type="url" placeholder="https://" value="${esc(s.redirectUrl||'')}"></div>`:''}
+    <div class="row" style="flex-wrap:wrap;gap:14px">
+      ${ruleOn('shuffleOption')?`<label class="chk"><input type="checkbox" data-f="shuffle" ${s.shuffle?'checked':''}> ${tx('প্রশ্ন এলোমেলো করে দেখান','Shuffle questions')}</label>`:''}
+      ${ruleOn('loginRequiredOption')?`<label class="chk"><input type="checkbox" data-f="loginRequired" ${s.loginRequired?'checked':''}> ${tx('উত্তর দিতে লগইন লাগবে','Login required to answer')}</label>`:''}
+    </div>
     <div class="field">
       <label class="chk"><input type="checkbox" data-f="consentOn" ${s.consentOn===false?'':'checked'}> ${tx('জমা দেওয়ার আগে সম্মতি নিন','Ask for consent before submit')}</label>
       ${s.consentOn===false?'':`
@@ -3632,6 +3642,9 @@ function editField(el){
     case 'end': s.end=v; break;
     case 'limit': s.limit=Math.max(0,Math.min(+v||0,plan().responses)); break;
     case 'thanks': s.thanks=v; break;
+    case 'redirectUrl': s.redirectUrl=v.trim(); break;
+    case 'shuffle': s.shuffle=!!v; structural=true; break;
+    case 'loginRequired': s.loginRequired=!!v; break;
     case 'consentOn': s.consentOn=!!v; structural=true; break;
     case 'consentBn': s.consentBn=v; break;
     case 'consentEn': s.consentEn=v; break;
@@ -3777,12 +3790,12 @@ function openShareModal(s){
       ${st!=='live'?`<p class="muted small">${tx('সার্ভেটা এখন বন্ধ আছে। উত্তর পেতে আবার চালু করুন।','This survey is off right now. Turn it back on to collect answers.')}</p>`:''}
       <div class="row"><input readonly id="sharelnk" value="${esc(link)}" aria-label="${tx('সার্ভের লিংক','Survey link')}" style="flex:1;min-width:0">
         <button type="button" class="btn primary" data-act="copy" data-target="sharelnk">${ic('copy')}${tx('লিংক কপি','Copy link')}</button></div>
-      <div class="qrbox" data-qrbox style="margin:12px 0">${tx('QR লোড হচ্ছে…','Loading QR…')}</div>
+      ${ruleOn('qrShare')?`<div class="qrbox" data-qrbox style="margin:12px 0">${tx('QR লোড হচ্ছে…','Loading QR…')}</div>`:''}
       <div class="row" style="justify-content:center">
-        <button type="button" class="btn" data-act="svqrdownload" data-id="${s.id}">${tx('QR ডাউনলোড','Download QR')}</button>
-        <button type="button" class="btn" data-act="svqrshare" data-id="${s.id}">${ic('share')}${tx('QR শেয়ার','Share QR')}</button>
-        <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.title+' '+link)}">WhatsApp</a>
-        <a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook</a>
+        ${ruleOn('qrShare')?`<button type="button" class="btn" data-act="svqrdownload" data-id="${s.id}">${tx('QR ডাউনলোড','Download QR')}</button>
+        <button type="button" class="btn" data-act="svqrshare" data-id="${s.id}">${ic('share')}${tx('QR শেয়ার','Share QR')}</button>`:''}
+        ${ruleOn('whatsappShare')?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.title+' '+link)}">WhatsApp</a>`:''}
+        ${ruleOn('facebookShare')?`<a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook</a>`:''}
       </div>
     </div></div>`;
   paintQRBoxes($('#modal'),s);
@@ -3843,7 +3856,7 @@ function surveysView(){
   </div>`);
   const ss=$('#ssort'); if(ss) ss.addEventListener('change',()=>{SURVEY_SORT=ss.value;const c=$('#slist');if(c)c.innerHTML=mySurveyListHTML();});
 }
-function customerTemplates(){
+function customerTemplates(){if(!ruleOn('customerTemplates')){shell('templates',tx('টেমপ্লেট','Templates'),`<div class="card center" style="padding:30px"><h3>${tx('টেমপ্লেট আপাতত বন্ধ আছে','Templates are off for now')}</h3></div>`);return;}
   refreshTemplates();
   const published=S.templates.filter(t=>t.published);
   tplFilterReset(published);
@@ -3883,29 +3896,29 @@ function shareView(s){
       <div class="row"><input readonly id="lnk" value="${esc(link)}" aria-label="${tx('সার্ভের লিংক','Survey link')}" style="flex:1">
         <button class="btn primary" data-act="copy" data-target="lnk">${ic('copy')}${tx('কপি','Copy')}</button></div>
       <div class="row">
-        <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.title+' '+link)}">WhatsApp</a>
-        <a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook</a>
+        ${ruleOn('whatsappShare')?`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.title+' '+link)}">WhatsApp</a>`:''}
+        ${ruleOn('facebookShare')?`<a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook</a>`:''}
       </div>
       <h3>${tx('কোথা থেকে উত্তর এলো, বুঝতে','See where answers come from')}</h3>
-      ${[['whatsapp','WhatsApp'],['facebook','Facebook'],['email','Email'],['qr','QR'],['poster',tx('পোস্টার','Poster')]].map(([src,l])=>`<div class="row"><span class="grow small">${l}</span><input readonly id="trk-${src}" value="${esc(link+'?src='+src)}" style="flex:2;min-width:0"><button class="btn sm" data-act="copy" data-target="trk-${src}">${tx('কপি','Copy')}</button></div>`).join('')}
+      ${[['whatsapp','WhatsApp'],['facebook','Facebook'],['email','Email'],['qr','QR'],['poster',tx('পোস্টার','Poster')]].filter(([src])=>src==='whatsapp'?ruleOn('whatsappShare'):src==='facebook'?ruleOn('facebookShare'):(src==='qr'||src==='poster')?ruleOn('qrShare'):true).map(([src,l])=>`<div class="row"><span class="grow small">${l}</span><input readonly id="trk-${src}" value="${esc(link+'?src='+src)}" style="flex:2;min-width:0"><button class="btn sm" data-act="copy" data-target="trk-${src}">${tx('কপি','Copy')}</button></div>`).join('')}
       <div class="row"><span class="grow small">${tx('টেস্ট লিংক (উত্তর সেভ হবে না)','Test link (answers are not saved)')}</span><input readonly id="trk-test" value="${esc(link+'?test=1')}" style="flex:2;min-width:0"><button class="btn sm" data-act="copy" data-target="trk-test">${tx('কপি','Copy')}</button></div>
-      <div class="field"><label class="lbl" for="inviteNums">${tx('WhatsApp আমন্ত্রণ: নম্বরগুলো প্রতি লাইনে লিখুন','WhatsApp invites: one number per line')}</label>
+      ${ruleOn('whatsappShare')?`<div class="field"><label class="lbl" for="inviteNums">${tx('WhatsApp আমন্ত্রণ: নম্বরগুলো প্রতি লাইনে লিখুন','WhatsApp invites: one number per line')}</label>
         <textarea id="inviteNums" placeholder="01XXXXXXXXX">${esc((()=>{try{return (JSON.parse(localStorage.getItem('mm_contacts')||'[]')).join('\n');}catch(e){return '';}})())}</textarea>
         <button type="button" class="btn sm" data-act="invitelinks" data-id="${s.id}">${tx('আমন্ত্রণ লিংক বানান','Make invite links')}</button>
-        <div id="inviteOut" class="stack" style="gap:4px"></div></div>
+        <div id="inviteOut" class="stack" style="gap:4px"></div></div>`:''}
       <div class="row">${surveyActionsHTML(s)}
         <a class="btn" href="/app/builder/${s.id}">${tx('এডিটরে ফিরুন','Back to editor')}</a></div>
     </div>
     <div class="card stack">
-      <h3>QR</h3>
+      ${ruleOn('qrShare')?`<h3>QR</h3>
       <div id="qr" class="qr" style="background:#fff;padding:12px;border-radius:10px;display:grid;place-items:center;color:#000">${tx('QR লোড হচ্ছে…','Loading QR…')}</div>
-      <div class="row noprint"><button class="btn" data-act="poster">${tx('QR পোস্টার প্রিন্ট','Print QR poster')}</button></div>
-      <h3 style="margin-top:4px">${tx('ওয়েবসাইটে বসানোর কোড','Code to put on a website')}</h3>
+      <div class="row noprint"><button class="btn" data-act="poster">${tx('QR পোস্টার প্রিন্ট','Print QR poster')}</button></div>`:''}
+      ${ruleOn('embedOption')?`<h3 style="margin-top:4px">${tx('ওয়েবসাইটে বসানোর কোড','Code to put on a website')}</h3>
       <textarea readonly id="emb" aria-label="${tx('ওয়েবসাইটে বসানোর কোড','Code to put on a website')}">&lt;iframe src="${esc(link)}" width="100%" height="900" style="border:0"&gt;&lt;/iframe&gt;</textarea>
-      <div class="row"><button class="btn" data-act="copy" data-target="emb">${ic('copy')}${tx('কোড কপি করুন','Copy the code')}</button></div>
+      <div class="row"><button class="btn" data-act="copy" data-target="emb">${ic('copy')}${tx('কোড কপি করুন','Copy the code')}</button></div>`:''}
     </div>
   </div>`);
-  renderQR(s,link,0);
+  if(ruleOn('qrShare')) renderQR(s,link,0);
 }
 function renderQR(s,link,tries){
   const el=$('#qr'); if(!el) return;
@@ -4173,7 +4186,7 @@ function settingsView(){
       <h3>${tx('লগইন ও নিরাপত্তা','Sign-in and security')}</h3>
       <p class="muted small" style="margin:0">${tx('শেষ লগইন','Last sign-in')}: ${u.lastLoginAt?fmtTime(u.lastLoginAt):'-'} · ${FB.user&&FB.user.emailVerified?tx('ইমেইল যাচাই করা আছে','Email verified'):tx('ইমেইল যাচাই বাকি','Email not verified yet')}</p>
       <p class="muted small" style="margin:0">${tx('সন্দেহ হলে পাসওয়ার্ড বদলে ফেলুন, তাহলে পুরনো লগইন আর কাজ করবে না।','If anything looks odd, change your password and old sign-ins will stop working.')}</p>
-      ${FB.user&&!FB.user.emailVerified?`<div class="row"><button type="button" class="btn sm primary" data-act="verify">${tx('ইমেইল যাচাইয়ের লিংক পাঠান','Send email verification link')}</button></div>`:''}
+      ${ruleOn('emailVerifyReminder')&&FB.user&&!FB.user.emailVerified?`<div class="row"><button type="button" class="btn sm primary" data-act="verify">${tx('ইমেইল যাচাইয়ের লিংক পাঠান','Send email verification link')}</button></div>`:''}
     </div>
     ${sup?'':`<div class="card stack">
       <h3>${tx('আমার তথ্য','My data')}</h3>
@@ -4429,7 +4442,7 @@ function customerDetail(id){
       </div>
       <div class="stack" style="gap:6px">
         <b>${tx('অপশন ২: নিজে নতুন পাসওয়ার্ড বসান','Option 2: Set a new password manually')}</b>
-        ${pwServerUrl?`
+        ${ruleOn('manualPassword')&&pwServerUrl?`
         <p class="muted small" style="margin:0">${tx('নতুন পাসওয়ার্ড বসিয়ে গ্রাহককে জানিয়ে দিন। এরপর তিনি এই পাসওয়ার্ড দিয়েই লগইন করবেন।','Set a new password and let the customer know. They will log in with it from now on.')}</p>
         <form class="row" data-form="manualpw" data-id="${u.id}" novalidate>
           <input type="password" name="newPassword" minlength="8" required placeholder="${tx('নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)','New password (min 8 chars)')}" style="max-width:240px" autocomplete="new-password">
@@ -5090,32 +5103,71 @@ function siteView(){
 }
 
 const RULE_SECTIONS=[
- [['নিবন্ধন ও অনুমোদন','Registration & approval'],[
-  ['registrationOpen','নতুন নিবন্ধন চালু','Registration open','বন্ধ করলে কেউ নতুন অ্যাকাউন্ট খুলতে পারবে না।','Off stops new accounts from being created.'],
-  ['approvalRequired','অ্যাডমিন অনুমোদন লাগবে','Admin approval required','বন্ধ করলে ফ্রি প্ল্যানে নিবন্ধন করলেই ড্যাশবোর্ড খুলবে। টাকার প্ল্যানে পেমেন্ট যাচাই আগের মতোই লাগবে।','Off opens the dashboard right after free registration. Paid plans still need payment verification.'],
-  ['paidPlans','টাকার প্ল্যান চালু','Paid plans enabled','বন্ধ করলে শুধু ফ্রি প্ল্যান দেখা যাবে, টাকার প্ল্যান বেছে নেওয়া যাবে না।','Off shows only the free plan; paid plans cannot be chosen.']]],
- [['সার্ভে','Survey'],[
-  ['consentDefault','নতুন সার্ভেতে সম্মতি চালু থাকবে','Consent on for new surveys','নতুন সার্ভে বানালে সম্মতির অপশনটা শুরু থেকেই চালু থাকবে কিনা।','Whether new surveys start with consent switched on.'],
-  ['shareBeforePublish','প্রকাশের আগেই শেয়ার করা যাবে','Share before publishing','চালু করলে খসড়া সার্ভের লিংক আর QR আগেই শেয়ার করা যাবে। উত্তর নেওয়া শুরু হবে প্রকাশের পরই।','On lets a draft link and QR be shared early. Answers still start only after publishing.'],
-  ['duplicateProtection','একজন একবার উত্তর দেওয়ার নিয়ম','One-answer protection','বন্ধ করলে সার্ভেতে ডিভাইস, মোবাইল বা IP দিয়ে একবার উত্তর দেওয়ার নিয়ম বসানো যাবে না।','Off removes the per-device, mobile or IP one-answer option from surveys.'],
-  ['respondentInfoRequired','নতুন সার্ভেতে নাম বাধ্যতামূলক','Name required on new surveys','চালু করলে নতুন সার্ভেতে উত্তরদাতার নাম অবশ্যই দিতে হবে।','On makes the respondent name required on new surveys.']]],
- [['কনটেন্ট','Content'],[
-  ['publicTemplates','ওয়েবসাইটে টেমপ্লেট দেখানো','Public templates','বন্ধ করলে ওয়েবসাইটের টেমপ্লেট পেজ আর হোমের টেমপ্লেট অংশ লুকিয়ে যাবে। গ্রাহকের ড্যাশবোর্ডে থাকবে।','Off hides the public templates page and home section. Customer dashboards keep them.'],
-  ['faqSection','হোমে প্রশ্নোত্তর অংশ','FAQ section on home','বন্ধ করলে হোমপেজে প্রশ্নোত্তর অংশটা দেখা যাবে না।','Off hides the FAQ section on the home page.'],
-  ['visitorTracking','ভিজিটর হিসাব রাখা','Visitor tracking','বন্ধ করলে নতুন ভিজিটের হিসাব আর রাখা হবে না।','Off stops recording new visits.']]],
+ [['অ্যাকাউন্ট ও লগইন','Account & login'],[
+  ['registrationOpen','নতুন নিবন্ধন চালু','Registration open','বন্ধ করলে কেউ নতুন অ্যাকাউন্ট খুলতে পারবে না।','Off disables this.'],
+  ['approvalRequired','অ্যাডমিন অনুমোদন লাগবে','Admin approval required','বন্ধ করলে ফ্রি প্ল্যানে নিবন্ধন করলেই ড্যাশবোর্ড খুলবে।','Off disables this.'],
+  ['emailVerifyReminder','ইমেইল যাচাইয়ের মনে করিয়ে দেওয়া','Email verification reminder','বন্ধ করলে ইমেইল যাচাইয়ের লিংক পাঠানোর অপশন দেখা যাবে না।','Off disables this.'],
+  ['passwordReset','পাসওয়ার্ড রিসেট লিংক','Password reset link','বন্ধ করলে পাসওয়ার্ড ভুলে গেছেন পেজ বন্ধ থাকবে।','Off disables this.'],
+  ['manualPassword','নিজে পাসওয়ার্ড বসানো','Manual password setting','বন্ধ করলে Super Admin গ্রাহকের পাসওয়ার্ড নিজে বসাতে পারবেন না।','Off disables this.']]],
+ [['প্ল্যান ও সীমা','Plans & limits'],[
+  ['paidPlans','টাকার প্ল্যান চালু','Paid plans','বন্ধ করলে শুধু ফ্রি প্ল্যান দেখা যাবে।','Off disables this.'],
+  ['lifetimeCredit','প্রকাশেই হিসাব, মোছায় ফেরত নেই','Lifetime publish credit','বন্ধ করলে প্রকাশে সীমার হিসাব কাটবে না।','Off disables this.'],
+  ['shareBeforePublish','প্রকাশের আগেই শেয়ার','Share before publishing','চালু করলে খসড়ার লিংক/QR আগেই শেয়ার করা যাবে।','Off disables this.'],
+  ['surveyExpiry','সার্ভের মেয়াদ শেষ হওয়া','Survey expiry dates','বন্ধ করলে শেষ তারিখ পেরোলেও সার্ভে চালু থাকবে।','Off disables this.'],
+  ['responseLimit','উত্তরের সীমা','Response limit','বন্ধ করলে উত্তরের সর্বোচ্চ সীমা কাজ করবে না।','Off disables this.']]],
+ [['সার্ভে বানানো','Survey building'],[
+  ['consentDefault','নতুন সার্ভেতে সম্মতি চালু','Consent default','নতুন সার্ভেতে সম্মতি শুরু থেকে চালু থাকবে কিনা।','Off disables this.'],
+  ['respondentInfoRequired','নতুন সার্ভেতে নাম বাধ্যতামূলক','Name required default','চালু করলে নতুন সার্ভেতে নাম অবশ্যই লাগবে।','Off disables this.'],
+  ['duplicateProtection','একজন একবার উত্তর','One-answer protection','বন্ধ করলে একবার উত্তর দেওয়ার নিয়ম বসানো যাবে না।','Off disables this.'],
+  ['dedupeDevice','ডিভাইস দিয়ে একবার','Device duplicate check','ডিভাইস দেখে দ্বিতীয় উত্তর আটকানো।','Off disables this.'],
+  ['dedupeMobile','মোবাইল দিয়ে একবার','Mobile duplicate check','মোবাইল নম্বর দেখে দ্বিতীয় উত্তর আটকানো।','Off disables this.'],
+  ['dedupeIp','IP দিয়ে একবার','IP duplicate check','IP দেখে দ্বিতীয় উত্তর আটকানো।','Off disables this.'],
+  ['loginRequiredOption','লগইন লাগবে অপশন','Login-required option','Builder-এ উত্তর দিতে লগইন লাগবে অপশন।','Off disables this.'],
+  ['shuffleOption','প্রশ্ন এলোমেলো অপশন','Shuffle option','Builder-এ প্রশ্ন এলোমেলো করার অপশন।','Off disables this.'],
+  ['progressBar','প্রগ্রেস বার','Progress bar','উত্তরদাতার পেজে প্রগ্রেস বার দেখানো।','Off disables this.'],
+  ['redirectOption','শেষে অন্য পেজে পাঠানো','Redirect option','ধন্যবাদের পর অন্য লিংকে পাঠানোর অপশন।','Off disables this.'],
+  ['archiveOption','আর্কাইভ করা','Archive surveys','সার্ভে আর্কাইভ করার অপশন।','Off disables this.'],
+  ['trashAutoDelete','ট্র্যাশ ৩০ দিনে নিজে মোছা','Trash auto-delete','ট্র্যাশের সার্ভে ৩০ দিন পর নিজে মুছে যাওয়া।','Off disables this.']]],
+ [['শেয়ার ও উত্তরদাতা','Sharing & respondents'],[
+  ['embedOption','এমবেড কোড','Embed code','শেয়ার পেজে এমবেড কোড দেখানো।','Off disables this.'],
+  ['qrShare','QR কোড শেয়ার','QR sharing','QR কোড দেখানো ও নামানো।','Off disables this.'],
+  ['whatsappShare','WhatsApp শেয়ার','WhatsApp sharing','WhatsApp-এ শেয়ার বাটন।','Off disables this.'],
+  ['facebookShare','Facebook শেয়ার','Facebook sharing','Facebook-এ শেয়ার বাটন।','Off disables this.'],
+  ['dataDeletionRequest','তথ্য মোছার অনুরোধ','Data deletion request','ধন্যবাদ পেজে তথ্য মোছার অনুরোধ।','Off disables this.'],
+  ['thanksShare','ধন্যবাদ পেজে শেয়ার','Thank-you sharing','উত্তর দেওয়ার পর শেয়ার অংশ।','Off disables this.']]],
+ [['ওয়েবসাইটের কনটেন্ট','Website content'],[
+  ['publicTemplates','ওয়েবসাইটে টেমপ্লেট','Public templates','ওয়েবসাইটে টেমপ্লেট পেজ ও অংশ।','Off disables this.'],
+  ['customerTemplates','গ্রাহকের টেমপ্লেট','Customer templates','গ্রাহক ড্যাশবোর্ডে টেমপ্লেট।','Off disables this.'],
+  ['faqSection','হোমে প্রশ্নোত্তর','FAQ section','হোমপেজে প্রশ্নোত্তর অংশ।','Off disables this.'],
+  ['featuresPage','ফিচার পেজ','Features page','ওয়েবসাইটের ফিচার পেজ।','Off disables this.'],
+  ['pricingPage','দামের পেজ','Pricing page','ওয়েবসাইটের দাম ও প্ল্যান পেজ।','Off disables this.'],
+  ['sampleReport','নমুনা রিপোর্ট অংশ','Sample report','হোমে নমুনা রিপোর্ট দেখানো।','Off disables this.'],
+  ['visitorTracking','ভিজিটর হিসাব','Visitor tracking','নতুন ভিজিটের হিসাব রাখা।','Off disables this.']]],
  [['সাপোর্ট','Support'],[
-  ['problemReports','সমস্যা রিপোর্ট করা যাবে','Problem reports','বন্ধ করলে গ্রাহক নতুন সমস্যা রিপোর্ট পাঠাতে পারবে না। আগের রিপোর্ট দেখা যাবে।','Off stops new problem reports. Old reports stay visible.'],
-  ['notifications','নোটিফিকেশন পাঠানো যাবে','Notifications','বন্ধ করলে নতুন নোটিফিকেশন পাঠানো যাবে না।','Off stops sending new notifications.']]],
+  ['problemReports','সমস্যা রিপোর্ট','Problem reports','গ্রাহকের সমস্যা রিপোর্ট পাঠানো।','Off disables this.'],
+  ['notifications','নোটিফিকেশন পাঠানো','Notifications','নতুন নোটিফিকেশন পাঠানো।','Off disables this.'],
+  ['scheduledNotifications','সময় ঠিক করে নোটিফিকেশন','Scheduled notifications','পরে পাঠানোর জন্য নোটিফিকেশন রাখা।','Off disables this.']]],
  [['পেমেন্ট','Payment'],[
-  ['paymentPage','পেমেন্ট পেজ চালু','Payment page','বন্ধ করলে পেমেন্টের মাধ্যমের পেজটা গ্রাহকদের দেখানো হবে না।','Off hides the payment methods page from customers.'],
-  ['manualVerification','নাম আর ট্রানজেকশন আইডি দিয়ে যাচাই','Manual verification','বন্ধ করলে পেমেন্ট যাচাইয়ের ফর্মটা বন্ধ থাকবে।','Off closes the payment verification form.']]]];
+  ['paymentPage','পেমেন্ট পেজ','Payment page','পেমেন্টের মাধ্যমের পেজ।','Off disables this.'],
+  ['paymentMethodsVisible','পেমেন্টের মাধ্যম দেখানো','Payment methods visible','গ্রাহকদের পেমেন্টের মাধ্যম দেখানো।','Off disables this.'],
+  ['manualVerification','নাম ও ট্রানজেকশন আইডি যাচাই','Manual verification','পেমেন্ট যাচাইয়ের ফর্ম।','Off disables this.'],
+  ['refundOption','টাকা ফেরত / প্ল্যান বাতিল','Refund / revoke','Admin থেকে ফেরত হিসেবে ধরা।','Off disables this.']]],
+ [['অ্যাডমিন ও সিস্টেম','Admin & system'],[
+  ['teamAccess','টিম অ্যাক্সেস','Team access','টিম সদস্যদের অনুমতি দেওয়া।','Off disables this.'],
+  ['auditLog','কে কী করেছেন তালিকা','Audit log','অ্যাডমিন কাজের তালিকা দেখা।','Off disables this.'],
+  ['backupExport','ব্যাকআপ নামানো','Backup export','JSON ব্যাকআপ নামানো।','Off disables this.'],
+  ['storageWarnings','স্টোরেজ সতর্কতা','Storage warnings','স্টোরেজ ভরে গেলে সতর্কতা।','Off disables this.']]],
+ [['ব্র্যান্ড ও চেহারা','Brand & appearance'],[
+  ['darkModeToggle','ডার্ক মোড বাটন','Dark mode toggle','থিম বদলানোর বাটন।','Off disables this.'],
+  ['languageToggle','ভাষা বদলানোর বাটন','Language toggle','বাংলা/English বদলানোর বাটন।','Off disables this.'],
+  ['supportWhatsapp','সাপোর্ট WhatsApp বাটন','Support WhatsApp','ভাসমান WhatsApp সাপোর্ট বাটন।','Off disables this.']]]];
 function rulesView(){
   shell('rules',tx('নিয়মকানুন','Rules'),`
   <div class="page-h"><div><h2>${tx('নিয়মকানুন','Rules')}</h2>
     <p class="muted small">${tx('সাইটের কোন নিয়ম চালু থাকবে, কোনটা বন্ধ, এখান থেকে ঠিক করুন। বদলালেই সঙ্গে সঙ্গে সেভ হয়ে যাবে।','Choose which site rules stay on and which stay off. Every change saves right away.')}</p></div></div>
-  <div class="settings-stack">
+  <div class="settings-stack"><div class="card"><input id="rulesearch" type="search" placeholder="${tx('নিয়ম খুঁজুন','Search rules')}" oninput="document.querySelectorAll('.rule-row').forEach(r=>r.style.display=r.dataset.search.includes(this.value.toLowerCase())?'':'none')" style="width:100%"></div>
   ${RULE_SECTIONS.map(([sec,items])=>`<div class="card stack"><h3>${tx(sec[0],sec[1])}</h3>
-    ${items.map(([k,bn,en,dbn,den])=>`<div class="rule-row"><div class="grow"><b>${tx(bn,en)}</b>
+    ${items.map(([k,bn,en,dbn,den])=>`<div class="rule-row" data-search="${(bn+' '+en+' '+k).toLowerCase()}"><div class="grow"><b>${tx(bn,en)}</b>
       <p class="muted small" style="margin:2px 0 0">${tx(dbn,den)}</p></div>
       <span class="pill ${ruleOn(k)?'st-active':'st-draft'}">${ruleOn(k)?tx('চালু','On'):tx('বন্ধ','Off')}</span>
       <button type="button" class="rule-sw" role="switch" aria-checked="${ruleOn(k)}" aria-label="${tx(bn,en)}" data-act="ruletoggle" data-k="${k}"><i></i></button></div>`).join('')}
@@ -5140,7 +5192,7 @@ function systemView(){
     <div class="card stack">
       <h3>${tx('অ্যাকাউন্ট নিরাপত্তা','Account security')}</h3>
       <p class="small" style="margin:0">${FB.user&&FB.user.emailVerified?tx('ইমেইল যাচাই করা আছে।','Email verified.'):tx('ইমেইল এখনো যাচাই হয়নি।','Email is not verified yet.')}</p>
-      ${FB.user&&!FB.user.emailVerified?`<div class="row"><button type="button" class="btn sm primary" data-act="verify">${tx('যাচাইয়ের লিংক পাঠান','Send verification link')}</button></div>`:''}
+      ${ruleOn('emailVerifyReminder')&&FB.user&&!FB.user.emailVerified?`<div class="row"><button type="button" class="btn sm primary" data-act="verify">${tx('যাচাইয়ের লিংক পাঠান','Send verification link')}</button></div>`:''}
       <p class="muted small" style="margin:0">${tx('ব্যাকআপ নামানো, পেমেন্টের মাধ্যম আর প্ল্যান সেভ করার আগে পাসওয়ার্ড দিয়ে নিশ্চিত করতে হয়।','Downloading a backup, and saving payment methods or plans, asks for your password first.')}</p>
     </div>
     ${incomplete.length?`<div class="card stack warn-card">
@@ -5214,7 +5266,7 @@ function storageView(){
     <div class="bar" style="height:10px"><i style="width:${Math.max(pct,0.4)}%"></i></div>
     <p class="muted small" style="margin:0">${tx('এটা আনুমানিক হিসাব। আসল হিসাব Firebase-এ দেখা যাবে। ছবির মাপ সরাসরি ছবি থেকেই নেওয়া হয়েছে।','This is a rough estimate. The exact figure lives in Firebase. Image sizes are measured from the images themselves.')}</p>
   </div>
-  ${pct>=70?`<div class="card stack warn-card" style="margin-bottom:12px"><b>${pct>=90
+  ${ruleOn('storageWarnings')&&pct>=70?`<div class="card stack warn-card" style="margin-bottom:12px"><b>${pct>=90
     ?tx('স্টোরেজ প্রায় শেষ, এখনই ব্যবস্থা নিন','Storage is nearly full. Act now')
     :tx('স্টোরেজ অনেকটা ভরে গেছে','Storage is filling up')}</b>
     <span class="small">${tx('ব্যবহার','Usage')}: ${N(pct.toFixed(1))}% · ${fmtBytes(total)} / 1 GB</span></div>`:''}
@@ -5361,10 +5413,10 @@ function notificationsAdmin(){
         <input id="ncta" name="ctaUrl" value="${esc(ed?ed.ctaUrl||'':'')}" placeholder="/pricing"></div>
       <div class="field"><label class="lbl" for="nctal">${tx('বাটনের লেখা','Button text')}</label>
         <input id="nctal" name="ctaLabel" value="${esc(ed?ed.ctaLabel||'':'')}" placeholder="${tx('যেমন: প্ল্যান দেখুন','e.g. See plans')}"></div>
-      <div class="field"><label class="lbl" for="nsched">${tx('কখন পাঠাবেন (খালি রাখলে এখনই)','When to send (empty means now)')}</label>
-        <input id="nsched" type="datetime-local" name="scheduledAt" value="${ed&&ed.scheduledAt&&!ed.sentAt?new Date(ed.scheduledAt-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):''}"></div>
+      ${ruleOn('scheduledNotifications')?`<div class="field"><label class="lbl" for="nsched">${tx('কখন পাঠাবেন (খালি রাখলে এখনই)','When to send (empty means now)')}</label>
+        <input id="nsched" type="datetime-local" name="scheduledAt" value="${ed&&ed.scheduledAt&&!ed.sentAt?new Date(ed.scheduledAt-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):''}"></div>`:''}
     </div>
-    <p class="muted small" style="margin:0">${tx('সময় ঠিক করে রাখলে, ওই সময়ের পর আপনি অ্যাডমিন প্যানেল খুললেই নোটিফিকেশনটা যাবে।','If you schedule it, it goes out the next time you open the admin panel after that time.')}</p>
+    ${ruleOn('scheduledNotifications')?`<p class="muted small" style="margin:0">${tx('সময় ঠিক করে রাখলে, ওই সময়ের পর আপনি অ্যাডমিন প্যানেল খুললেই নোটিফিকেশনটা যাবে।','If you schedule it, it goes out the next time you open the admin panel after that time.')}</p>`:''}
     <p class="err" data-err></p>
     <div class="row">
       ${ed?`<button type="button" class="btn" data-act="notifcanceledit">${tx('বাতিল','Cancel')}</button>`:''}
@@ -5579,7 +5631,7 @@ function teamPresetBtns(){
     <button type="button" class="btn sm" data-act="teampreset" data-v="none">${tx('কিছুই নয়','None')}</button>
   </div>`;
 }
-function teamView(){
+function teamView(){if(!ruleOn('teamAccess')){shell('team',tx('টিম অ্যাক্সেস','Team access'),`<div class="card center" style="padding:30px"><h3>${tx('টিম অ্যাক্সেস বন্ধ আছে','Team access is off')}</h3><p class="muted">${tx('নিয়মকানুন থেকে চালু করুন।','Turn it on in Rules.')}</p></div>`);return;}
   if(!isSuper(me())) return noAccessView('team');
   const members=customers().filter(u=>adminPermList(u).length);
   const others=customers().filter(u=>!adminPermList(u).length);
@@ -5610,7 +5662,7 @@ function teamView(){
   </form>`).join(''):`<div class="card"><p class="muted" style="margin:0">${tx('এখনো কাউকে টিম অ্যাক্সেস দেওয়া হয়নি।','Nobody has team access yet.')}</p></div>`}`);
 }
 
-function auditView(){
+function auditView(){if(!ruleOn('auditLog')){shell('audit',tx('কে কী করেছেন','Audit log'),`<div class="card center" style="padding:30px"><h3>${tx('এই তালিকা বন্ধ আছে','Audit log is off')}</h3></div>`);return;}
   shell('audit',tx('কে কী করেছেন','Who did what'),`
   <div class="page-h"><div><p class="muted small">${tx('কে, কখন, কী বদলেছেন, সব এখানে থাকবে।','Every change, with who made it and when.')}</p></div><div class="grow"></div>
     <button class="btn" data-act="auditcsv">${tx('তালিকা নামান (CSV)','Download list (CSV)')}</button>
@@ -5654,7 +5706,7 @@ const ACT={
     toast(tx('অনুমতি তুলে নেওয়া হয়েছে','Access revoked'));
   },
   ul(){UL=UL==='bn'?'en':'bn';localStorage.setItem('mm_ul',UL);route();},
-  lang(){ACT.ul();},
+  lang(){if(!ruleOn('languageToggle')) return;ACT.ul();},
   navdd(el){
     const dd=el.closest('.nav-dd');if(!dd) return;
     const wasOpen=dd.classList.contains('open')||(!dd.classList.contains('closed')&&dd.matches(':hover')&&matchMedia('(hover:hover) and (min-width:901px)').matches);
@@ -5674,7 +5726,7 @@ const ACT={
     const open=nav.classList.toggle('open');
     el.setAttribute('aria-expanded',String(open));
   },
-  theme(){const d=isDark()?'light':'dark';document.documentElement.dataset.theme=d;localStorage.setItem('mm_theme',d);route();},
+  theme(){if(!ruleOn('darkModeToggle')) return;const d=isDark()?'light':'dark';document.documentElement.dataset.theme=d;localStorage.setItem('mm_theme',d);route();},
   dd(){const d=$('#dd');const bp=$('#bellpanel');if(bp) bp.hidden=true;if(d) d.hidden=!d.hidden;},
   sheet(){const s=$('#sheet');if(s) s.hidden=!s.hidden;},
   sidetoggle(){
@@ -5832,7 +5884,7 @@ const ACT={
       body:tx(`"${s.title}" এখন চালু আছে। শেয়ার পেজ থেকে লিংক বা QR পাঠিয়ে উত্তর নিন।`,`"${s.title}" is now live. Share its link or QR to collect responses.`)});
   },
   unpub(el){const s=ownSurvey(el.dataset.id||CUR);if(!s) return;s.status='closed';audit('survey closed',s.id);save();route();},
-  archive(el){const s=ownSurvey(el.dataset.id||CUR);if(!s) return;refundCountedDraft(s);s.status='archived';audit('survey archived',s.id);save();toast(tx('আর্কাইভে রাখা হয়েছে','Moved to archive'));route();},
+  archive(el){if(!ruleOn('archiveOption')) return toast(tx('আর্কাইভ বন্ধ আছে','Archive is off'));const s=ownSurvey(el.dataset.id||CUR);if(!s) return;refundCountedDraft(s);s.status='archived';audit('survey archived',s.id);save();toast(tx('আর্কাইভে রাখা হয়েছে','Moved to archive'));route();},
   svreactivate(el){
     const s=ownSurvey(el.dataset.id||CUR); if(!s) return;
     if(!surveyCounted(s)&&!canCreateSurvey(me())) return surveyLimitAlert(me());
@@ -5869,7 +5921,7 @@ const ACT={
       t.select();document.execCommand('copy');t.remove();toast(tx('লিংক কপি হয়ে গেছে','Link copied'));
     }
   },
-  async svqrdownload(el){
+  async svqrdownload(el){if(!ruleOn('qrShare')) return toast(tx('QR শেয়ার বন্ধ আছে','QR sharing is off'));
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s||(s.status==='draft'&&!ruleOn('shareBeforePublish'))) return toast(tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'));
     const blob=await qrPngBlob(s).catch(()=>null);
     if(!blob) return toast(tx('QR কোডটা তৈরি করা গেল না','Could not make the QR code'));
@@ -5877,7 +5929,7 @@ const ACT={
     a.download=s.slug+'-qr.png';document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
   },
-  async svqrshare(el){
+  async svqrshare(el){if(!ruleOn('qrShare')) return toast(tx('QR শেয়ার বন্ধ আছে','QR sharing is off'));
     const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s||(s.status==='draft'&&!ruleOn('shareBeforePublish'))) return toast(tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'));
     const link=surveyLink(s);
     try{
@@ -6221,7 +6273,7 @@ const ACT={
     audit('report deleted: '+r.title);save();toast(tx('রিপোর্ট মুছে ফেলা হয়েছে','Report deleted'));route();
   },
   payfstatus(el){PAYF.status=el.dataset.v;paymentsAdmin();},
-  async payrefund(el){
+  async payrefund(el){if(!ruleOn('refundOption')) return toast(tx('ফেরতের অপশন বন্ধ আছে','Refunds are off'));
     if(!hasPerm(me(),'payments')) return;
     const x=(S.payments||[]).find(y=>y.id===el.dataset.id);if(!x||x.status!=='approved') return;
     const reason=await promptDialog({title:tx('টাকা ফেরত / প্ল্যান বাতিল','Refund / revoke plan'),
@@ -6269,6 +6321,7 @@ const ACT={
     download('motamot-audit-'+ymd(new Date())+'.csv','\ufeff'+rows.join('\n'),'text/csv;charset=utf-8');
   },
   async backup(){
+    if(!ruleOn('backupExport')) return toast(tx('ব্যাকআপ বন্ধ আছে','Backup is off'));
     if(!hasPerm(me(),'audit')) return;
     if(!await reauthDialog(tx('পুরো প্ল্যাটফর্মের ব্যাকআপ নামাচ্ছেন।','You are downloading a full platform backup.'))) return;
     try{localStorage.setItem('mm_last_backup',String(Date.now()));}catch(e){}
@@ -6445,7 +6498,7 @@ document.addEventListener('submit',async e=>{
     }catch(ex){return formError(f,authError(ex));}
     return;
   }
-  if(kind==='forgot'){
+  if(kind==='forgot'){if(!ruleOn('passwordReset')) return formError(f,tx('পাসওয়ার্ড রিসেট আপাতত বন্ধ আছে','Password reset is closed for now'));
     if(!emailOk(d.email)) return formError(f,tx('সঠিক ইমেইল দিন','Enter a valid email'));
     try{
       await FB.auth.sendPasswordResetEmail(d.email.trim());
@@ -6453,7 +6506,7 @@ document.addEventListener('submit',async e=>{
       return go('/login');
     }catch(ex){return formError(f,authError(ex));}
   }
-  if(kind==='delreq'){
+  if(kind==='delreq'){if(!ruleOn('dataDeletionRequest')) return formError(f,tx('তথ্য মোছার অনুরোধ বন্ধ আছে','Data deletion requests are off'));
     const s=S.surveys.find(x=>x.id===f.dataset.id);
     if(!s) return;
     if(!String(d.contact||'').trim()) return formError(f,tx('আপনার নাম বা মোবাইল লিখুন','Enter your name or mobile'));
@@ -6599,7 +6652,7 @@ document.addEventListener('submit',async e=>{
     x.surveysCreated=n;x.creditV2=true;x.creditV3=true;
     audit('survey credit set to '+n,x.id);save();toast(tx('সার্ভের হিসাব বসানো হয়েছে','Survey count updated'));route();
   }
-  else if(kind==='manualpw'){
+    else if(kind==='manualpw'){if(!ruleOn('manualPassword')) return formError(f,tx('নিজে পাসওয়ার্ড বসানো বন্ধ আছে','Manual password setting is off'));
     if(!isSuper(u)) return;
     const x=flipUser(f.dataset.id);if(!x) return;
     const pwUrl=String(S.site.passwordServerUrl||'').trim();
@@ -6697,7 +6750,7 @@ document.addEventListener('submit',async e=>{
     const ctaUrl=String(d.ctaUrl||'').trim(), ctaLabel=String(d.ctaLabel||'').trim();
     if(ctaUrl&&!/^(https:\/\/|\/)/.test(ctaUrl))
       return formError(f,tx('বাটনের লিংক https:// দিয়ে, নয়তো / দিয়ে শুরু হতে হবে','The button link must start with https:// or /'));
-    const scheduledAt=d.scheduledAt?new Date(d.scheduledAt).getTime():0;
+    const scheduledAt=ruleOn('scheduledNotifications')&&d.scheduledAt?new Date(d.scheduledAt).getTime():0;
     const editing=NOTIF_EDIT?(S.notifications||[]).find(n=>n.id===NOTIF_EDIT):null;
     if(!editing&&!await confirmDialog({icon:'🔔',
       title:scheduledAt&&scheduledAt>Date.now()?tx('সময় ঠিক করে রাখবেন?','Schedule this notification?'):tx('নোটিফিকেশন পাঠাবেন?','Send this notification?'),

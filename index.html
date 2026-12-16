@@ -65,6 +65,7 @@ select{width:auto;min-width:120px}
 input[type=color]{width:44px;min-height:32px;padding:3px;min-width:44px}
 ::placeholder{color:var(--mut);opacity:1}input[type=checkbox],input[type=radio]{width:16px;height:16px;min-height:0;accent-color:var(--p)}
 .chk{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13.5px}
+.rule-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-top:1px solid var(--line)}.rule-row:first-of-type{border-top:0}.rule-sw{position:relative;flex:none;width:48px;height:27px;border-radius:99px;border:1px solid var(--line);background:var(--bg);cursor:pointer;padding:0}.rule-sw i{position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:.2s}.rule-sw[aria-checked=true]{background:linear-gradient(135deg,var(--p),var(--a));border-color:transparent}.rule-sw[aria-checked=true] i{left:23px}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .lbl{font-weight:600;font-size:12.5px;color:var(--mut)}
 .req{color:#D10F3F}
@@ -734,6 +735,9 @@ function seedFaqs(){
     {id:'faq9',qBn:"দাম কেমন? ফ্রি প্ল্যানে কী কী পাব?",qEn:"What does it cost? What do I get for free?",aBn:"ফ্রি প্ল্যানেই নিবন্ধন করে সার্ভে বানানো, লিংক আর QR পাঠানো, রিপোর্ট দেখা, সব করা যায়। মোট কয়টা সার্ভে বানাতে পারবেন তা প্ল্যান অনুযায়ী আলাদা, আর সার্ভে মুছে ফেললেও সেই হিসাব কমে না। আরও বেশি লাগলে বড় প্ল্যান নিলেই হবে, দামের পেজে সব দেওয়া আছে।",aEn:"The free plan already lets you sign up, make surveys, share links and QR codes, and see reports. How many surveys you can create in total depends on your plan, and deleting one does not give the credit back. Need more? A bigger plan is there, and the pricing page spells it all out."},
     {id:'faq10',qBn:"প্ল্যান আপগ্রেড করলে আমার সার্ভে আর উত্তর থাকবে তো?",qEn:"If I upgrade my plan, do my surveys and answers stay?",aBn:"হ্যাঁ, সব আগের মতোই থাকবে, কিছুই হারাবে না। দামের পেজ বা ড্যাশবোর্ড থেকে বড় প্ল্যান বেছে পেমেন্ট করে শুধু নাম আর ট্রানজেকশন আইডিটা পাঠিয়ে দিন। আমরা যাচাই করে দিলেই নতুন প্ল্যানটা একই অ্যাকাউন্টে চালু হয়ে যাবে, ড্যাশবোর্ডে \"পেমেন্ট যাচাই হয়েছে\" লেখাটাও দেখতে পাবেন।",aEn:"Yes, everything stays exactly as it is, nothing is lost. Pick a bigger plan from the pricing page or your dashboard, pay, and send just your name and the transaction ID. Once we verify it, the new plan goes live on the same account, and your dashboard will show Payment verified."}];
 }
+const RULE_DEFAULTS={registrationOpen:true,approvalRequired:true,paidPlans:true,consentDefault:true,shareBeforePublish:false,duplicateProtection:true,respondentInfoRequired:false,publicTemplates:true,faqSection:true,visitorTracking:true,problemReports:true,notifications:true,paymentPage:true,manualVerification:true};
+const ruleOn=k=>{const r=(S&&S.rules)||{};return k in r?r[k]!==false:RULE_DEFAULTS[k]!==false;};
+const ruleClosedHTML=(bn,en)=>`<div class="wrap" style="padding-top:26px;max-width:640px"><div class="card stack center" style="padding:34px 22px"><h2>${tx(bn[0],en[0])}</h2><p class="muted" style="margin:0">${tx(bn[1],en[1])}</p><div class="row" style="justify-content:center"><a class="btn primary" href="/">${tx('হোমপেজে যান','Go home')}</a></div></div></div>`;
 function blankState(){
   return {users:[],surveys:[],responses:[],guards:[],audit:[],deleteRequests:[],notifications:[],reports:[],payments:[],adminNotes:[],session:null,templates:seedTemplates(),
     site:{name:'মতামত',tagline:'',logoMediaId:'',primary:'#5A2FF2',accent:'#D63A16',
@@ -744,7 +748,7 @@ function blankState(){
       support:'',passwordServerUrl:'',
       privacy:'আপনার তথ্য শুধু যে কাজের জন্য দিয়েছেন, সেই কাজেই ব্যবহার হবে।',
       terms:'মতামত ব্যবহারের সহজ কিছু নিয়ম নিচে দেওয়া আছে।'},
-    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),defaultPlanId:'free',seedTemplatesV2:false,seedTemplatesV3:false,seedPlansV2:false,seedPlansV3:false,faqs:seedFaqs(),pageTexts:{},
+    plans:JSON.parse(JSON.stringify(PLAN_DEFAULT)),rules:Object.assign({},RULE_DEFAULTS),defaultPlanId:'free',seedTemplatesV2:false,seedTemplatesV3:false,seedPlansV2:false,seedPlansV3:false,faqs:seedFaqs(),pageTexts:{},
     paymentMethods:[
       {id:'bkash',name:'bKash Personal',type:'bkash',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
       {id:'nagad',name:'Nagad Personal',type:'nagad',account:'',accountName:'',instructions:'',enabled:false,qrMediaId:''},
@@ -791,7 +795,7 @@ function authError(e){
   return m[code]||tx('দুঃখিত, কিছু একটা গণ্ডগোল হয়েছে। আরেকবার চেষ্টা করে দেখুন।','Sorry, something went wrong. Please try once more.');
 }
 function settingsJSON(){
-  return JSON.stringify({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedTemplatesV3:!!S.seedTemplatesV3,seedPlansV2:!!S.seedPlansV2,seedPlansV3:!!S.seedPlansV3,setupDone:FB.setupDone,masterUid:FB.masterUid});
+  return JSON.stringify({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},rules:S.rules||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedTemplatesV3:!!S.seedTemplatesV3,seedPlansV2:!!S.seedPlansV2,seedPlansV3:!!S.seedPlansV3,setupDone:FB.setupDone,masterUid:FB.masterUid});
 }
 let syncTimer=null,syncing=false,syncAgain=false;
 function snapshotSynced(){
@@ -899,7 +903,7 @@ async function runSync(){
     });
     if(hasSettingsPerm(me())&&SYNCED.settings!==settingsJSON()){
       ops.push({type:'set',ref:db.collection('settings').doc('site'),
-        data:cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedTemplatesV3:!!S.seedTemplatesV3,seedPlansV2:!!S.seedPlansV2,seedPlansV3:!!S.seedPlansV3,setupDone:FB.setupDone,masterUid:FB.masterUid}),
+        data:cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:Array.isArray(S.faqs)?S.faqs:seedFaqs(),pageTexts:S.pageTexts||{},rules:S.rules||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:!!S.seedTemplatesV2,seedTemplatesV3:!!S.seedTemplatesV3,seedPlansV2:!!S.seedPlansV2,seedPlansV3:!!S.seedPlansV3,setupDone:FB.setupDone,masterUid:FB.masterUid}),
         coll:'settings',id:'site',json:settingsJSON()});
     }
     S.audit.forEach(a=>{
@@ -971,6 +975,7 @@ async function loadPublic(){
       if(Array.isArray(d.paymentMethods)) S.paymentMethods=d.paymentMethods;
       if(Array.isArray(d.faqs)) S.faqs=d.faqs;
       if(d.pageTexts&&typeof d.pageTexts==='object') S.pageTexts=d.pageTexts;
+      if(d.rules&&typeof d.rules==='object') S.rules=Object.assign({},RULE_DEFAULTS,d.rules);
       S.seedTemplatesV2=!!d.seedTemplatesV2;
       S.seedTemplatesV3=!!d.seedTemplatesV3;
       S.seedPlansV2=!!d.seedPlansV2;S.seedPlansV3=!!d.seedPlansV3;
@@ -1973,7 +1978,7 @@ function paletteCardsHTML(selectedIdx,act){
 
 /* ---------- notifications helpers ---------- */
 function autoNotify(userId,title,body){
-  if(!userId) return;
+  if(!userId||!ruleOn('notifications')) return;
   S.notifications=[...(S.notifications||[]),{id:uid(),title,body,targetType:'users',targetIds:[userId],division:'',district:'',audienceIds:[userId],readBy:[],createdBy:me()?me().id:'system',createdAt:Date.now(),auto:true}];
 }
 function myNotifications(){
@@ -2066,8 +2071,8 @@ function newSurvey(ownerId,tpl){
   const id=uid();
   const s={id,ownerId,title:tpl?tplTitle(tpl):'',desc:'',slug:id.slice(0,8),status:'draft',counted:false,views:0,tag:'',webhook:'',brandName:(pref.brand&&pref.brand.orgName)||'',brandLogoMediaId:(pref.brand&&pref.brand.logoMediaId)||'',brandFooter:(pref.brand&&pref.brand.footer)||'',hideBranding:!!(pref.brand&&pref.brand.hideBranding),
     templateId:tpl?tpl.id:'',lang:(pref.lang==='en'||pref.lang==='both')?pref.lang:'bn',bnDigits:false,layout:'one',p:pal[0],a:pal[1],shape:'round',
-    fields:{name:'optional',mobile:'off',email:'off',age:'off',gender:'off',district:'off',upazila:'off',profession:'off',org:'off',country:'off'},
-    dedupe:'off',limit:0,start:'',end:'',consentOn:true,consentBn:CONSENT_BN,consentEn:CONSENT_EN,thanks:tx('সময় দিয়ে মতামত জানানোর জন্য অনেক ধন্যবাদ!','Thank you so much for taking the time to share your thoughts!'),
+    fields:{name:ruleOn('respondentInfoRequired')?'required':'optional',mobile:'off',email:'off',age:'off',gender:'off',district:'off',upazila:'off',profession:'off',org:'off',country:'off'},
+    dedupe:'off',limit:0,start:'',end:'',consentOn:ruleOn('consentDefault'),consentBn:CONSENT_BN,consentEn:CONSENT_EN,thanks:tx('সময় দিয়ে মতামত জানানোর জন্য অনেক ধন্যবাদ!','Thank you so much for taking the time to share your thoughts!'),
     questions:[],starts:0,responseCount:0,ownerActive:true,coverMediaId:'',deleted:false,createdAt:Date.now(),updatedAt:Date.now()};
   if(tpl){
     s.title=tplTitle(tpl);s.desc=tplDesc(tpl);
@@ -2330,6 +2335,7 @@ const NAV_SUPER=[
   {k:'storage',l:['স্টোরেজ স্ট্যাটাস','Storage Status'],ic:'database',h:'/admin/storage',g:['সিস্টেম','System']},
   {k:'audit',l:['কে কী করেছেন','Who did what'],ic:'shield',h:'/admin/audit',g:['সিস্টেম','System']},
   {k:'system',l:['সিস্টেম সেটিংস','System settings'],ic:'settings',h:'/admin/system',g:['সিস্টেম','System']},
+  {k:'system',l:['নিয়মকানুন','Rules'],ic:'shield',h:'/admin/rules',g:['সিস্টেম','System']},
   {k:'team',l:['টিম অ্যাক্সেস','Team access'],ic:'users',h:'/admin/team',g:['সিস্টেম','System']},
   {k:'profile',l:['আমার প্রোফাইল','My profile'],ic:'user',h:'/admin/profile',g:['আমার অ্যাকাউন্ট','My account']},
   {k:'settings',l:['সেটিংস','Settings'],ic:'settings',h:'/admin/settings',g:['আমার অ্যাকাউন্ট','My account']}];
@@ -2342,7 +2348,7 @@ const navItems=(list,active,pendN)=>list.map(n=>{
   if(n.k==='notifications') badge=unreadNotifCount();
   if(n.k==='reports'&&hasPerm(me(),'reports')) badge=(S.reports||[]).filter(r=>r.status==='new').length;
   if(n.k==='trash') badge=trashedSurveys().filter(x=>isSuper(me())||hasPerm(me(),'surveys')&&appPath().startsWith('/admin')||x.ownerId===(me()||{}).id).length;
-  return {...n,badge,on:n.k===active};
+  return {...n,badge,on:n.h===appPath()||(n.k===active&&n.h!=='/admin/rules')};
 });
 function ddHTML(u,sup,pendN,adm){
   return `<div class="dd" id="dd" hidden>
@@ -2525,6 +2531,7 @@ function paymentOwnerCard(){
 }
 function paymentView(){
   const u=me();
+  if(!ruleOn('paymentPage')&&!(u&&isSuper(u))){pubShell(ruleClosedHTML(['পেমেন্ট পেজ আপাতত বন্ধ','পেমেন্টের মাধ্যমগুলো এখন দেখানো হচ্ছে না।'],['Payment page is closed for now','Payment methods are not shown right now.']));return;}
   if(u&&isSuper(u)){
     pubShell(`<div class="wrap" style="padding-top:26px;max-width:760px">
       <div style="text-align:center;max-width:640px;margin:0 auto 22px">
@@ -2563,6 +2570,7 @@ function paymentView(){
 }
 function paymentVerifyView(){
   const u=me();
+  if(!ruleOn('manualVerification')&&!(u&&isSuper(u))){pubShell(ruleClosedHTML(['পেমেন্ট যাচাই আপাতত বন্ধ','নাম আর ট্রানজেকশন আইডি দিয়ে যাচাই এখন বন্ধ আছে।'],['Payment verification is closed for now','Verification by name and transaction ID is closed right now.']));return;}
   if(u&&isSuper(u)){
     pubShell(`<div class="wrap" style="padding-top:26px;max-width:760px">
       <div style="text-align:center;max-width:640px;margin:0 auto 22px">
@@ -2685,7 +2693,7 @@ function homeView(){
     [tx('২','2'),tx('সার্ভে বানান','Create a survey'),tx('রেডি টেমপ্লেট থেকে শুরু করুন, নয়তো নিজের প্রশ্ন নিজেই লিখুন। পাশে দেখতে দেখতে রং ঠিক করে নিন।','Start from a ready template or write your own questions. Pick your colours while you watch it take shape.')],
     [tx('৩','3'),tx('লিংক শেয়ার করুন','Share the link'),tx('লিংক, QR কোড, WhatsApp বা Facebook, যেভাবে খুশি পাঠান। উত্তর দিতে অ্যাকাউন্ট লাগবে না।','Send it by link, QR code, WhatsApp or Facebook. Answering needs no account.')],
     [tx('৪','4'),tx('রিপোর্ট দেখুন','See the report'),tx('উত্তর আসা শুরু হলেই চার্ট, শতাংশ আর সহজ ভাষায় সারাংশ পেয়ে যাবেন।','As answers come in, you get charts, percentages and a summary in plain words.')]];
-  const faq=faqList();
+  const faq=ruleOn('faqSection')?faqList():[];
   pubShell(`
   <section class="hero">
     <div>
@@ -2735,11 +2743,11 @@ function homeView(){
       ['calendar',tx('ইভেন্ট ও অনুষ্ঠান','Events and programmes'),tx('নিবন্ধন আর অনুষ্ঠান শেষে মতামত, দুটোই এক লিংকে।','Registration and after-event feedback, both from one link.')]
     ].map(c=>`<div class="card stack" style="gap:6px"><div class="use-ico">${ic(c[0])}</div><h3>${c[1]}</h3><p class="muted small" style="margin:0">${c[2]}</p></div>`).join('')}</div>
   </div></section>
-  <section class="sec-s" style="padding-top:0" id="templates"><div class="wrap">
+  ${ruleOn('publicTemplates')?`<section class="sec-s" style="padding-top:0" id="templates"><div class="wrap">
     <h2>${pt('home.templatesTitle')}</h2>
     <div class="compact-grid">${S.templates.filter(t=>t.published).slice(0,4).map(t=>tplCard(t,`<a class="btn sm" href="/register">${tx('এটা দিয়ে শুরু করুন','Use')}</a>`)).join('')}</div>
     <div class="row" style="justify-content:center;margin-top:16px"><a class="btn primary lg" href="/templates">${tx('আরো টেমপ্লেট দেখুন','See more templates')}</a></div>
-  </div></section>
+  </div></section>`:''}
   ${faq.length?`<section class="sec-s" style="padding-top:0"><div class="wrap faq">
     <h2>${pt('home.faqTitle')}</h2>
     <div class="faq-cols">${[faq.slice(0,Math.ceil(faq.length/2)),faq.slice(Math.ceil(faq.length/2))].map(col=>`<div>${col.map(f=>`<details><summary>${esc(UL==='bn'?(f.qBn||f.qEn):(f.qEn||f.qBn))}</summary><p class="muted" style="margin:8px 0 0">${esc(UL==='bn'?(f.aBn||f.aEn):(f.aEn||f.aBn))}</p></details>`).join('')}</div>`).join('')}</div>
@@ -2813,6 +2821,7 @@ function tplCard(t,btn){
     <div class="row" style="margin-top:auto"><span class="pill">${esc(tplCat(t))}</span><span class="muted small">${N(t.questions.length)} ${tx('প্রশ্ন','questions')} · ${N(Math.max(1,Math.round(t.questions.length*0.5)))} ${tx('মিনিট','min')}</span><div class="grow"></div><button type="button" class="btn sm" data-act="tplpreview" data-id="${t.id}">${tx('আগে দেখুন','Preview')}</button>${btn}</div></div>`;
 }
 function publicTemplates(){
+  if(!ruleOn('publicTemplates')){pubShell(ruleClosedHTML(['টেমপ্লেট আপাতত দেখানো হচ্ছে না','টেমপ্লেটগুলো এখন ওয়েবসাইটে দেখা যাবে না।'],['Templates are hidden for now','Templates are not shown on the website right now.']));return;}
   refreshTemplates();
   const published=S.templates.filter(t=>t.published);
   tplFilterReset(published);
@@ -2870,7 +2879,7 @@ function featuresView(){
 async function pricingView(){
   pubShell(`<div class="wrap" style="padding-top:26px"><div class="auth card stack center" style="margin:0 auto"><div class="spin"></div><p class="muted">${tx('দামগুলো নিয়ে আসছি...','Bringing the prices...')}</p></div></div>`);
   try{await loadPublic();}catch(e){}
-  const plans=planList(), def=defaultPlanId(), u=me();
+  const plans=planList().filter(pl=>ruleOn('paidPlans')||!(pl.price>0)), def=defaultPlanId(), u=me();
   const lim=p=>[
     tx(`মোট ${bnNum(p.surveys)}টি সার্ভে প্রকাশ করতে পারবেন`,`Publish up to ${p.surveys} surveys in total`),
     tx(`প্রতি সার্ভেতে উত্তর ${bnNum(p.responses)}টা পর্যন্ত`,`Up to ${p.responses} answers per survey`),
@@ -3011,9 +3020,10 @@ function setupView(){
     </form></div>`);
 }
 function registerView(){
+  if(!ruleOn('registrationOpen')){pubShell(ruleClosedHTML(['নিবন্ধন আপাতত বন্ধ','নতুন নিবন্ধন এখন নেওয়া হচ্ছে না। কিছুদিন পর আবার চেষ্টা করুন।'],['Registration is closed for now','New registrations are not being taken right now. Please try again later.']));return;}
   const gu=(FB.user&&!me())?FB.user:null;
   const wanted=new URLSearchParams(location.search).get('plan')||'';
-  const chosen=(S.plans&&S.plans[wanted])?wanted:defaultPlanId();
+  const chosen=(ruleOn('paidPlans')&&S.plans&&S.plans[wanted])?wanted:defaultPlanId();
   const chosenPlan=Object.assign({id:chosen},S.plans[chosen]);
   const orgOpts=ORG_TYPES.map(o=>`<option value="${o[0]}">${tx(o[1],o[2])}</option>`).join('');
   const distOpts=districtOptionsHTML('',{placeholder:tx('বেছে নিন','Select')});
@@ -3032,7 +3042,7 @@ function registerView(){
         <div class="field"><label class="lbl" for="rd">${tx('জেলা *','District *')}</label><select id="rd" name="district" style="width:100%" data-search>${distOpts}</select></div>
       </div>
       <div class="field"><label class="lbl" for="rplan">${tx('কোন প্ল্যান নেবেন? *','Which plan? *')}</label>
-        <select id="rplan" name="plan" style="width:100%">${planList().map(pl=>`<option value="${pl.id}" ${pl.id===chosen?'selected':''}>${esc(pl.name)} (${planPrice(pl)})</option>`).join('')}</select>
+        <select id="rplan" name="plan" style="width:100%">${planList().filter(pl=>ruleOn('paidPlans')||!(pl.price>0)).map(pl=>`<option value="${pl.id}" ${pl.id===chosen?'selected':''}>${esc(pl.name)} (${planPrice(pl)})</option>`).join('')}</select>
         <span class="muted small">${tx('টাকা লাগে এমন প্ল্যান বেছে নিলে নিবন্ধনের পর পেমেন্টের তথ্য দিতে হবে।','Pick a paid plan and you will send payment details right after registering.')}</span></div>
       <div class="field"><label class="lbl" for="rpu">${tx('কী কাজে ব্যবহার করতে চান? *','What will you use it for? *')}</label><textarea id="rpu" name="purpose" required placeholder="${tx('যেমন: স্কুলের অভিভাবক মতামত নিতে চাই','e.g. Collect parent feedback for our school')}"></textarea></div>
       ${gu?'':`<div class="grid-cards" style="grid-template-columns:1fr 1fr;gap:10px">
@@ -3218,6 +3228,7 @@ async function publicIpHash(){
   }finally{clearTimeout(timer);}
 }
 async function guardIdFor(sv,mobRaw,dev){
+  if(!ruleOn('duplicateProtection')) return null;
   if(sv.dedupe==='device') return 'g_'+hash(sv.id+':d:'+dev);
   if(sv.dedupe==='mobile'&&mobRaw) return 'g_'+hash(sv.id+':m:'+mobRaw);
   if(sv.dedupe==='ip'){
@@ -3525,7 +3536,7 @@ function renderEditor(s){
         ${['off','optional','required'].map(m=>`<option value="${m}" ${s.fields[f.k]===m?'selected':''}>${({off:tx('বন্ধ','Off'),optional:tx('ঐচ্ছিক','Optional'),required:tx('বাধ্যতামূলক','Required')})[m]}</option>`).join('')}
       </select></div>`).join('')}
     <div class="field" style="margin-top:10px"><label class="lbl" for="f_dedupe">${tx('একজন যেন একবারই উত্তর দিতে পারে','Let each person answer once')}</label>
-      <select id="f_dedupe" data-f="dedupe" style="width:auto">
+      <select id="f_dedupe" data-f="dedupe" style="width:auto" ${ruleOn('duplicateProtection')?'':'disabled'}>
         <option value="off" ${s.dedupe==='off'?'selected':''}>${tx('বন্ধ','Off')}</option>
         <option value="device" ${s.dedupe==='device'?'selected':''}>${tx('ডিভাইস অনুযায়ী (একবার)','Per device (once)')}</option>
         <option value="mobile" ${s.dedupe==='mobile'?'selected':''} ${mobReq?'':'disabled'}>${tx('মোবাইল অনুযায়ী (একবার)','Per mobile (once)')}${mobReq?'':' · '+tx('মোবাইল বাধ্যতামূলক করুন','set mobile to required')}</option>
@@ -3588,7 +3599,7 @@ function renderEditor(s){
   <div class="card sec row">
     <span class="grow">${tx('অবস্থা:','Status:')} <span class="pill st-${st}">${STATUS_LABEL[st]()}</span></span>
     ${surveyActionsHTML(s)}
-    ${s.status==='draft'?`<span class="muted small">${tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish')}</span>`:`<a class="btn" href="/s/${encodeURIComponent(s.slug)}" target="_blank" rel="noopener">${tx('লাইভ দেখুন','Open')}</a>`}
+    ${s.status==='draft'&&!ruleOn('shareBeforePublish')?`<span class="muted small">${tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish')}</span>`:`<a class="btn" href="/s/${encodeURIComponent(s.slug)}" target="_blank" rel="noopener">${tx('লাইভ দেখুন','Open')}</a>`}
   </div>`;
 }
 function renderPreview(s){
@@ -3729,7 +3740,7 @@ function viewToggleHTML(key,act){
 function surveyActionsHTML(s,o){
   o=o||{}; const st=surveyStatus(s), admin=!!o.admin;
   const btn=(act,icon,label,cls)=>`<button type="button" class="btn sm ${cls||''}" data-act="${act}" data-id="${s.id}" title="${label}" aria-label="${label}">${ic(icon)}${label}</button>`;
-  const shareBtn=st==='draft'
+  const shareBtn=st==='draft'&&!ruleOn('shareBeforePublish')
     ?`<button type="button" class="btn sm" disabled title="${tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish')}" aria-label="${tx('শেয়ার','Share')}">${ic('share')}${tx('শেয়ার','Share')}</button>`
     :btn('shareopen','share',tx('শেয়ার','Share'));
   const parts=[], more=[];
@@ -3846,7 +3857,7 @@ function builder(s){
   CUR=s.id;
   shell('surveys',s.title||tx('নতুন সার্ভে','New survey'),`<div class="bld"><div id="ed"></div><div class="prev" id="pv" aria-label="${tx('সাথে সাথে দেখুন','See it live')}"></div></div>`,
     `<span id="saveState" class="muted small">${tx('সেভ হয়েছে','Saved')}</span>
-     ${s.status==='draft'?`<button type="button" class="btn sm" disabled title="${tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish')}">${tx('শেয়ার','Share')}</button>`:`<a class="btn sm" href="/app/share/${s.id}">${tx('শেয়ার','Share')}</a>`}
+     ${s.status==='draft'&&!ruleOn('shareBeforePublish')?`<button type="button" class="btn sm" disabled title="${tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish')}">${tx('শেয়ার','Share')}</button>`:`<a class="btn sm" href="/app/share/${s.id}">${tx('শেয়ার','Share')}</a>`}
      <a class="btn sm" href="/app/responses/${s.id}">${tx('উত্তর','Responses')}</a>`);
   renderEditor(s);
   enhanceSelects($('#ed'));
@@ -3855,7 +3866,7 @@ function builder(s){
 function shareView(s){
   const link=surveyLink(s), st=surveyStatus(s);
   const issues=publishIssues(s);
-  if(st==='draft'){
+  if(st==='draft'&&!ruleOn('shareBeforePublish')){
     shell('surveys',tx('শেয়ার','Share'),`<div class="card stack"><h3>${tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish')}</h3><p class="muted" style="margin:0">${tx('এটা এখনো খসড়া। প্রকাশ করার পর লিংক, QR আর শেয়ারের সব অপশন চালু হবে।','This is still a draft. Publish it and the link, QR and every sharing option will turn on.')}</p><a class="btn primary" href="/app/builder/${s.id}">${tx('এডিটরে ফিরুন','Back to editor')}</a></div>`);
     return;
   }
@@ -4637,6 +4648,7 @@ const dateAdd=(ds,n)=>{const[y,m,d]=ds.split('-').map(Number);
 const dateDiff=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
 let lastTrackedPath='';
 function trackVisit(page){
+  if(!ruleOn('visitorTracking')) return;
   try{
     if(!FB.ready||!FB.db||!VIS_PAGES[page]) return;
     if(navigator.webdriver) return;
@@ -5076,6 +5088,40 @@ function siteView(){
     <div class="row"><div class="grow"></div><button class="btn primary">${tx('সব বদল সেভ করুন','Save all changes')}</button></div>
   </form>`);
 }
+
+const RULE_SECTIONS=[
+ [['নিবন্ধন ও অনুমোদন','Registration & approval'],[
+  ['registrationOpen','নতুন নিবন্ধন চালু','Registration open','বন্ধ করলে কেউ নতুন অ্যাকাউন্ট খুলতে পারবে না।','Off stops new accounts from being created.'],
+  ['approvalRequired','অ্যাডমিন অনুমোদন লাগবে','Admin approval required','বন্ধ করলে ফ্রি প্ল্যানে নিবন্ধন করলেই ড্যাশবোর্ড খুলবে। টাকার প্ল্যানে পেমেন্ট যাচাই আগের মতোই লাগবে।','Off opens the dashboard right after free registration. Paid plans still need payment verification.'],
+  ['paidPlans','টাকার প্ল্যান চালু','Paid plans enabled','বন্ধ করলে শুধু ফ্রি প্ল্যান দেখা যাবে, টাকার প্ল্যান বেছে নেওয়া যাবে না।','Off shows only the free plan; paid plans cannot be chosen.']]],
+ [['সার্ভে','Survey'],[
+  ['consentDefault','নতুন সার্ভেতে সম্মতি চালু থাকবে','Consent on for new surveys','নতুন সার্ভে বানালে সম্মতির অপশনটা শুরু থেকেই চালু থাকবে কিনা।','Whether new surveys start with consent switched on.'],
+  ['shareBeforePublish','প্রকাশের আগেই শেয়ার করা যাবে','Share before publishing','চালু করলে খসড়া সার্ভের লিংক আর QR আগেই শেয়ার করা যাবে। উত্তর নেওয়া শুরু হবে প্রকাশের পরই।','On lets a draft link and QR be shared early. Answers still start only after publishing.'],
+  ['duplicateProtection','একজন একবার উত্তর দেওয়ার নিয়ম','One-answer protection','বন্ধ করলে সার্ভেতে ডিভাইস, মোবাইল বা IP দিয়ে একবার উত্তর দেওয়ার নিয়ম বসানো যাবে না।','Off removes the per-device, mobile or IP one-answer option from surveys.'],
+  ['respondentInfoRequired','নতুন সার্ভেতে নাম বাধ্যতামূলক','Name required on new surveys','চালু করলে নতুন সার্ভেতে উত্তরদাতার নাম অবশ্যই দিতে হবে।','On makes the respondent name required on new surveys.']]],
+ [['কনটেন্ট','Content'],[
+  ['publicTemplates','ওয়েবসাইটে টেমপ্লেট দেখানো','Public templates','বন্ধ করলে ওয়েবসাইটের টেমপ্লেট পেজ আর হোমের টেমপ্লেট অংশ লুকিয়ে যাবে। গ্রাহকের ড্যাশবোর্ডে থাকবে।','Off hides the public templates page and home section. Customer dashboards keep them.'],
+  ['faqSection','হোমে প্রশ্নোত্তর অংশ','FAQ section on home','বন্ধ করলে হোমপেজে প্রশ্নোত্তর অংশটা দেখা যাবে না।','Off hides the FAQ section on the home page.'],
+  ['visitorTracking','ভিজিটর হিসাব রাখা','Visitor tracking','বন্ধ করলে নতুন ভিজিটের হিসাব আর রাখা হবে না।','Off stops recording new visits.']]],
+ [['সাপোর্ট','Support'],[
+  ['problemReports','সমস্যা রিপোর্ট করা যাবে','Problem reports','বন্ধ করলে গ্রাহক নতুন সমস্যা রিপোর্ট পাঠাতে পারবে না। আগের রিপোর্ট দেখা যাবে।','Off stops new problem reports. Old reports stay visible.'],
+  ['notifications','নোটিফিকেশন পাঠানো যাবে','Notifications','বন্ধ করলে নতুন নোটিফিকেশন পাঠানো যাবে না।','Off stops sending new notifications.']]],
+ [['পেমেন্ট','Payment'],[
+  ['paymentPage','পেমেন্ট পেজ চালু','Payment page','বন্ধ করলে পেমেন্টের মাধ্যমের পেজটা গ্রাহকদের দেখানো হবে না।','Off hides the payment methods page from customers.'],
+  ['manualVerification','নাম আর ট্রানজেকশন আইডি দিয়ে যাচাই','Manual verification','বন্ধ করলে পেমেন্ট যাচাইয়ের ফর্মটা বন্ধ থাকবে।','Off closes the payment verification form.']]]];
+function rulesView(){
+  shell('rules',tx('নিয়মকানুন','Rules'),`
+  <div class="page-h"><div><h2>${tx('নিয়মকানুন','Rules')}</h2>
+    <p class="muted small">${tx('সাইটের কোন নিয়ম চালু থাকবে, কোনটা বন্ধ, এখান থেকে ঠিক করুন। বদলালেই সঙ্গে সঙ্গে সেভ হয়ে যাবে।','Choose which site rules stay on and which stay off. Every change saves right away.')}</p></div></div>
+  <div class="settings-stack">
+  ${RULE_SECTIONS.map(([sec,items])=>`<div class="card stack"><h3>${tx(sec[0],sec[1])}</h3>
+    ${items.map(([k,bn,en,dbn,den])=>`<div class="rule-row"><div class="grow"><b>${tx(bn,en)}</b>
+      <p class="muted small" style="margin:2px 0 0">${tx(dbn,den)}</p></div>
+      <span class="pill ${ruleOn(k)?'st-active':'st-draft'}">${ruleOn(k)?tx('চালু','On'):tx('বন্ধ','Off')}</span>
+      <button type="button" class="rule-sw" role="switch" aria-checked="${ruleOn(k)}" aria-label="${tx(bn,en)}" data-act="ruletoggle" data-k="${k}"><i></i></button></div>`).join('')}
+  </div>`).join('')}
+  </div>`);
+}
 function systemView(){
   const st=S.site;
   const incomplete=payMethods().filter(m=>m.enabled&&!payMethodComplete(m));
@@ -5269,6 +5315,12 @@ function notificationsView(){
 }
 function notificationsAdmin(){
   const list=myNotifications();
+  if(!ruleOn('notifications')){
+    shell('notifications',tx('নোটিফিকেশন','Notifications'),`<div class="card stack center" style="padding:30px"><h3>${tx('নোটিফিকেশন বন্ধ আছে','Notifications are off')}</h3><p class="muted" style="margin:0">${tx('নতুন নোটিফিকেশন পাঠাতে হলে নিয়মকানুন থেকে চালু করুন।','Turn notifications on in Rules to send new ones.')}</p><div class="row" style="justify-content:center"><a class="btn primary" href="/admin/rules">${tx('নিয়মকানুনে যান','Go to Rules')}</a></div></div>
+    <h3 style="margin:14px 0 10px">${tx('পাঠানো নোটিফিকেশন','Sent notifications')} (${N(list.length)})</h3>
+    ${list.length?list.map(n=>notifItemHTML(n,true)).join(''):`<div class="card center muted" style="padding:26px">${ic('bell')}<p>${tx('এখনো কোনো নোটিফিকেশন পাঠানো হয়নি।','No notifications sent yet.')}</p></div>`}`);
+    return;
+  }
   const cs=customers().filter(x=>x.status==='active').sort((a,b)=>a.name.localeCompare(b.name));
   const ed=NOTIF_EDIT?(S.notifications||[]).find(n=>n.id===NOTIF_EDIT):null;
   const tt=ed?ed.targetType:'all';
@@ -5346,6 +5398,13 @@ const reportTypeLabel=k=>{const t=REPORT_TYPES.find(x=>x[0]===k);return t?tx(t[1
 let REPORT_SHOT=null;
 function reportsView(){
   const u=me();
+  if(!ruleOn('problemReports')){
+    const mine0=(S.reports||[]).filter(r=>r.ownerId===u.id).sort((a,b)=>b.createdAt-a.createdAt);
+    shell('reports',tx('সমস্যা রিপোর্ট','Report a problem'),`<div class="card stack center" style="padding:30px"><h3>${tx('সমস্যা রিপোর্ট আপাতত বন্ধ','Problem reports are closed for now')}</h3><p class="muted" style="margin:0">${tx('নতুন রিপোর্ট এখন পাঠানো যাবে না। আগের রিপোর্টগুলো নিচে দেখতে পারবেন।','New reports cannot be sent right now. Your earlier reports are below.')}</p></div>
+    <h3 style="margin:14px 0 10px">${tx('আমার রিপোর্ট','My reports')} (${N(mine0.length)})</h3>
+    ${mine0.length?mine0.map(r=>reportItemHTML(r,false)).join(''):`<div class="card center muted" style="padding:26px">${ic('flag')}<p>${tx('এখনো কোনো সমস্যার কথা জানাননি।','You have not reported anything yet.')}</p></div>`}`);
+    return;
+  }
   const mine=(S.reports||[]).filter(r=>r.ownerId===u.id).sort((a,b)=>b.createdAt-a.createdAt);
   shell('reports',tx('সমস্যা রিপোর্ট','Report a problem'),`
   <div class="page-h"><div><h2>${tx('সমস্যা রিপোর্ট করুন','Report a problem')}</h2>
@@ -5502,7 +5561,7 @@ const TEAM_PRESETS={
   full:ADMIN_TAB_KEYS.slice()
 };
 function teamPermChecks(perms){
-  const tabs=NAV_SUPER.filter(n=>ADMIN_TAB_KEYS.includes(n.k));
+  const tabs=NAV_SUPER.filter((n,i,a)=>ADMIN_TAB_KEYS.includes(n.k)&&a.findIndex(x=>x.k===n.k)===i);
   let lastG='';
   return `<div class="stack" style="gap:6px">${tabs.map(n=>{
     const head=tx(n.g[0],n.g[1])!==lastG?`<b class="small" style="margin-top:6px">${tx(n.g[0],n.g[1])}</b>`:'';
@@ -5638,8 +5697,8 @@ const ACT={
   async logout(){
     setAuthHint(false);
     try{await FB.auth.signOut();}catch(e){}
-    const site=S.site,plans=S.plans,templates=S.templates,dp=S.defaultPlanId,sp2=S.seedPlansV2,sp3=S.seedPlansV3,st2=S.seedTemplatesV2,st3=S.seedTemplatesV3,pm=S.paymentMethods,fq=S.faqs,ptx=S.pageTexts;
-    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedPlansV3=sp3;S.seedTemplatesV2=st2;S.seedTemplatesV3=st3;S.paymentMethods=pm;S.faqs=fq;S.pageTexts=ptx;S.session=null;
+    const site=S.site,plans=S.plans,templates=S.templates,rules=S.rules,dp=S.defaultPlanId,sp2=S.seedPlansV2,sp3=S.seedPlansV3,st2=S.seedTemplatesV2,st3=S.seedTemplatesV3,pm=S.paymentMethods,fq=S.faqs,ptx=S.pageTexts;
+    S=blankState();S.site=site;S.plans=plans;S.templates=templates;S.rules=rules;S.defaultPlanId=dp;S.seedPlansV2=sp2;S.seedPlansV3=sp3;S.seedTemplatesV2=st2;S.seedTemplatesV3=st3;S.paymentMethods=pm;S.faqs=fq;S.pageTexts=ptx;S.session=null;
     snapshotSynced();go('/');route();
   },
   async google(){
@@ -5782,11 +5841,22 @@ const ACT={
     if(!maybeCountSurvey(s)) return;
     s.status='live';audit('survey reactivated',s.id);save();toast(tx('সার্ভেটা আবার চালু হয়েছে','Survey is live again'));route();
   },
+  async ruletoggle(el){
+    if(!hasPerm(me(),'system')) return;
+    const k=el.dataset.k; if(!(k in RULE_DEFAULTS)) return;
+    S.rules=Object.assign({},RULE_DEFAULTS,S.rules||{});
+    S.rules[k]=!ruleOn(k);
+    audit('rule '+(S.rules[k]?'on: ':'off: ')+k);
+    route();
+    const failures=await flushSave();
+    if(failures.length) toast(syncErrorText(failures));
+    else toast(tx('নিয়ম সেভ হয়েছে','Rule saved'));
+  },
   shareopen(el){
     const s=S.surveys.find(x=>x.id===el.dataset.id&&!x.deleted);
     if(!s) return;
     if(!isSuper(me())&&s.ownerId!==me().id) return;
-    if(s.status==='draft') return showPopup({icon:'🔒',title:tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'),body:tx('এটা এখনো খসড়া। প্রকাশ করার পর লিংক, QR আর শেয়ারের সব অপশন চালু হবে।','This is still a draft. Publish it and the link, QR and every sharing option will turn on.'),btn:tx('ঠিক আছে','OK')});
+    if(s.status==='draft'&&!ruleOn('shareBeforePublish')) return showPopup({icon:'🔒',title:tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'),body:tx('এটা এখনো খসড়া। প্রকাশ করার পর লিংক, QR আর শেয়ারের সব অপশন চালু হবে।','This is still a draft. Publish it and the link, QR and every sharing option will turn on.'),btn:tx('ঠিক আছে','OK')});
     const issues=publishIssues(s);
     if(issues.length&&surveyStatus(s)!=='live') return showPopup({icon:'📋',title:tx('শেয়ারের আগে এগুলো ঠিক করুন','Fix these before sharing'),body:issues.join(' '),btn:tx('ঠিক আছে','OK')});
     openShareModal(s);
@@ -5800,7 +5870,7 @@ const ACT={
     }
   },
   async svqrdownload(el){
-    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s||s.status==='draft') return toast(tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'));
+    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s||(s.status==='draft'&&!ruleOn('shareBeforePublish'))) return toast(tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'));
     const blob=await qrPngBlob(s).catch(()=>null);
     if(!blob) return toast(tx('QR কোডটা তৈরি করা গেল না','Could not make the QR code'));
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);
@@ -5808,7 +5878,7 @@ const ACT={
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
   },
   async svqrshare(el){
-    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s||s.status==='draft') return toast(tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'));
+    const s=S.surveys.find(x=>x.id===el.dataset.id);if(!s||(s.status==='draft'&&!ruleOn('shareBeforePublish'))) return toast(tx('প্রকাশ করলেই শেয়ার করা যাবে','Sharing opens once you publish'));
     const link=surveyLink(s);
     try{
       const blob=await qrPngBlob(s).catch(()=>null);
@@ -6413,7 +6483,7 @@ document.addEventListener('submit',async e=>{
       const batch=FB.db.batch();
       batch.set(FB.db.collection('users').doc(uid2),cleanDoc(master));
       batch.set(FB.db.collection('settings').doc('site'),
-        cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:seedFaqs(),pageTexts:{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:true,seedTemplatesV3:true,seedPlansV2:true,seedPlansV3:true,setupDone:true,masterUid:uid2}));
+        cleanDoc({site:S.site,plans:S.plans,paymentMethods:S.paymentMethods||[],faqs:seedFaqs(),pageTexts:{},rules:S.rules||{},defaultPlanId:S.defaultPlanId,seedTemplatesV2:true,seedTemplatesV3:true,seedPlansV2:true,seedPlansV3:true,setupDone:true,masterUid:uid2}));
       seedTemplates().forEach(tpl=>{
         batch.set(FB.db.collection('templates').doc(tpl.id),cleanDoc(tpl));
       });
@@ -6427,6 +6497,7 @@ document.addEventListener('submit',async e=>{
     }catch(ex){console.error('setup',ex);return formError(f,authError(ex));}
   }
   if(kind==='register'){
+    if(!ruleOn('registrationOpen')) return formError(f,tx('নিবন্ধন আপাতত বন্ধ আছে','Registration is closed for now'));
     const gu=(FB.user&&!me())?FB.user:null;
     if(!String(d.name||'').trim()) return formError(f,tx('আপনার নাম লিখুন','Enter your name'));
     if(!emailOk(d.email)) return formError(f,tx('সঠিক ইমেইল দিন','Enter a valid email'));
@@ -6447,7 +6518,7 @@ document.addEventListener('submit',async e=>{
       }
       const x={id:authUser.uid,role:'customer',name:d.name.trim(),email:(authUser.email||d.email).trim(),
         mobile:d.mobile.trim(),orgType:d.orgType||'individual',org:(d.org||'').trim(),district:d.district,division:d.division||divisionOfDistrict(d.district),
-        purpose:d.purpose.trim(),status:'pending',surveysCreated:0,creditV2:true,creditV3:true,plan:(S.plans&&S.plans[d.plan])?d.plan:defaultPlanId(),prefs:{pal:0,lang:'bn'},
+        purpose:d.purpose.trim(),status:(!ruleOn('approvalRequired')&&!((S.plans[d.plan]||{}).price>0))?'active':'pending',surveysCreated:0,creditV2:true,creditV3:true,plan:(ruleOn('paidPlans')&&S.plans&&S.plans[d.plan])?d.plan:defaultPlanId(),prefs:{pal:0,lang:'bn'},
         createdAt:Date.now(),lastLoginAt:Date.now()};
       await createUserWithClientId(x);
       S.users=[x];S.session=x.id;
@@ -6610,6 +6681,7 @@ document.addEventListener('submit',async e=>{
 
   else if(kind==='notifsend'){
     if(!hasPerm(u,'notifications')) return;
+    if(!ruleOn('notifications')) return formError(f,tx('নোটিফিকেশন পাঠানো বন্ধ আছে। নিয়মকানুন থেকে চালু করুন।','Notifications are switched off. Turn them on in Rules.'));
     const title=String(d.title||'').trim(), body=String(d.body||'').trim();
     if(!title) return formError(f,tx('শিরোনাম লিখুন','Enter a title'));
     if(!body) return formError(f,tx('বার্তা লিখুন','Enter a message'));
@@ -6657,6 +6729,7 @@ document.addEventListener('submit',async e=>{
     }
   }
   else if(kind==='report'){
+    if(!ruleOn('problemReports')) return formError(f,tx('সমস্যা রিপোর্ট আপাতত বন্ধ আছে','Problem reports are closed for now'));
     const title=String(d.title||'').trim(), desc=String(d.desc||'').trim();
     if(!title) return formError(f,tx('শিরোনাম লিখুন','Enter a title'));
     if(desc.length<10) return formError(f,tx('সমস্যাটা আরেকটু বিস্তারিত লিখুন','Tell us a little more about the problem'));
@@ -6713,6 +6786,7 @@ document.addEventListener('submit',async e=>{
     else showPopup({icon:'ℹ️',title:tx('পেমেন্টের অবস্থা','Payment status'),body:''});
   }
   else if(kind==='paysubmit'){
+    if(!ruleOn('manualVerification')) return formError(f,tx('পেমেন্ট যাচাই আপাতত বন্ধ আছে','Payment verification is closed for now'));
     const planId=f.dataset.plan||d.planId||'';
     const pl=(S.plans&&S.plans[planId])?Object.assign({id:planId},S.plans[planId]):null;
     if(!pl||pl.price<=0) return formError(f,tx('একটা প্ল্যান বেছে নিন','Pick a plan'));
@@ -6840,7 +6914,7 @@ document.addEventListener('submit',async e=>{
 });
 
 /* ---------- router ---------- */
-const ADMIN_ROUTE_TAB={'':'overview',customers:'customers',customer:'customers',approvals:'approvals',finance:'finance',visitors:'visitors',system:'system',payments:'payments','payment-methods':'payment-methods',faq:'faq',pages:'pages',surveys:'surveys',survey:'surveys',trash:'surveys',templates:'templates',plans:'plans',notifications:'notifications',reports:'reports',storage:'storage',brand:'brand',site:'brand',audit:'audit',team:'team',profile:'profile',settings:'settings',setting:'settings'};
+const ADMIN_ROUTE_TAB={'':'overview',customers:'customers',customer:'customers',approvals:'approvals',finance:'finance',visitors:'visitors',system:'system',rules:'system',payments:'payments','payment-methods':'payment-methods',faq:'faq',pages:'pages',surveys:'surveys',survey:'surveys',trash:'surveys',templates:'templates',plans:'plans',notifications:'notifications',reports:'reports',storage:'storage',brand:'brand',site:'brand',audit:'audit',team:'team',profile:'profile',settings:'settings',setting:'settings'};
 function noAccessView(tab){
   const u=me();
   shell(tab||'overview',tx('অনুমতি নেই','No access'),`
@@ -6866,6 +6940,7 @@ function routeSuper(b,c,d){
   if(b==='finance') return financeView();
   if(b==='visitors') return visitorsView();
   if(b==='system') return systemView();
+  if(b==='rules') return rulesView();
   if(b==='payments') return paymentsAdmin();
   if(b==='payment-methods') return paymentMethodsAdmin();
   if(b==='faq') return faqAdmin();
